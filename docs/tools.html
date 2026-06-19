@@ -236,7 +236,7 @@
   transition: color 0.15s;
 }
 .log-clear:hover { color: var(--text); }
-#log, #popup-log, #files-log {
+#log, #popup-log, #files-log, #share-log {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -252,9 +252,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
 }
-#log .log-ts, #popup-log .log-ts, #files-log .log-ts { color: var(--text-subtle); }
-#log .log-ok, #popup-log .log-ok, #files-log .log-ok { color: var(--secondary); }
-#log .log-err, #popup-log .log-err, #files-log .log-err { color: #FF6B6B; }
+#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts { color: var(--text-subtle); }
+#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok { color: var(--secondary); }
+#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err { color: #FF6B6B; }
 
 /* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
 .scroll-fixture {
