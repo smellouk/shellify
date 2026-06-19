@@ -317,6 +317,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Files** | `<input type="file">` picker — single, multiple, `accept` filters, cancel-then-retry, and from a popup window |
 | **Scrolling** | Inner scroll container, iframe and touch-drag fixtures with a page-load counter — scrolling must never trigger pull-to-refresh; a message field checks the keyboard inset |
 | **Page State** | Text, counter and page ID that must survive fold/unfold, rotation, split screen, resizing and dark mode; shows the live viewport and colour scheme |
+| **Cookie Sharing** | Per-category shared-space storage — writes a tagged cookie + localStorage + IndexedDB marker in one app, then verifies another app in the same shared category sees it (renders a **SHARED ✓ / NOT SHARED ✗** verdict) |
 
 ---
 
