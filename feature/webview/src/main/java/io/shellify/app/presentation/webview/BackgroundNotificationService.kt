@@ -13,7 +13,11 @@ import android.view.View
 import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import io.shellify.app.core.clientcert.ClientCertificateManager
+import io.shellify.app.core.clientcert.ClientCertificateRequest
+import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.engine.BrowserEngineCallback
+import io.shellify.app.core.engine.GeckoCertificatePromptDelegate
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.NotificationDelegateFactory
 import io.shellify.app.core.engine.applyUserAgent
@@ -61,6 +65,7 @@ class BackgroundNotificationService : Service() {
     private var backgroundSession: GeckoSession? = null
     private var backgroundAppId: Long = -1L
     private var backgroundIsolationId: String? = null
+    private var backgroundCertificates: ClientCertificateSession? = null
 
     // Overridden in tests: Gecko itself does not run on the JVM.
     @VisibleForTesting
@@ -257,7 +262,8 @@ class BackgroundNotificationService : Service() {
         isolationId: String,
         userAgent: UserAgentMode,
     ) {
-        val cb = buildCallback(webApp, dispatcher)
+        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = isolationId))
+        val cb = buildCallback(webApp, dispatcher, provider.clientCertificates, certificates)
         val runtime = provider.geckoEngineManager.getRuntime()
         runtime.setWebNotificationDelegate(object : WebNotificationDelegate {
             override fun onShowNotification(notification: WebNotification) {
@@ -272,6 +278,8 @@ class BackgroundNotificationService : Service() {
             .build()
         val session = sessionFactory(settings)
         session.settings.applyUserAgent(userAgent)
+        // A site behind mTLS gets the remembered certificate. Nobody is here to choose another one.
+        session.promptDelegate = GeckoCertificatePromptDelegate(cb)
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
         session.loadUri(webApp.url)
@@ -279,11 +287,19 @@ class BackgroundNotificationService : Service() {
         backgroundSession = session
         backgroundAppId = webApp.id
         backgroundIsolationId = isolationId
+        backgroundCertificates = certificates
         Log.i(TAG, "Background session started (appId=${webApp.id})")
     }
 
-    private fun buildCallback(webApp: WebApp, dispatcher: PwaNotificationDispatcher): BrowserEngineCallback =
+    private fun buildCallback(
+        webApp: WebApp,
+        dispatcher: PwaNotificationDispatcher,
+        clientCertificates: ClientCertificateManager,
+        certificates: ClientCertificateSession,
+    ): BrowserEngineCallback =
         object : BrowserEngineCallback {
+            override fun onClientCertificateRequested(request: ClientCertificateRequest) =
+                clientCertificates.request(certificates, request)
             override fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?) {
                 scope.launch { dispatcher.dispatch(webApp, title, body, iconUrl, tag) }
             }
@@ -310,9 +326,12 @@ class BackgroundNotificationService : Service() {
     // Must be called on the main thread.
     private fun closeBackgroundSession() {
         backgroundSession?.close()
+        (backgroundSession?.promptDelegate as? GeckoCertificatePromptDelegate)?.abandonCertificatePrompts()
         backgroundSession = null
         backgroundAppId = -1L
         backgroundIsolationId = null
+        backgroundCertificates?.let { (application as WebViewServiceProvider).clientCertificates.endSession(it) }
+        backgroundCertificates = null
         backgroundTorToken?.let { (application as WebViewServiceProvider).torManager.release(it) }
         backgroundTorToken = null
     }

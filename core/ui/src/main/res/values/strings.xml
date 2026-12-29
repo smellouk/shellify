@@ -206,6 +206,12 @@
     <string name="settings_applock">App Lock</string>
     <string name="settings_lock_password">App password (set in Settings)</string>
     <string name="settings_lock_system">System lock (fingerprint / PIN)</string>
+    <string name="settings_client_certificates">Client certificates</string>
+    <string name="settings_client_certificates_hint">If a site asks for a certificate, you choose one that is installed in Android. The choice is remembered here.</string>
+    <string name="settings_client_certificates_incognito">If a site asks for a certificate, you choose one each time the app is opened. Nothing is remembered.</string>
+    <string name="settings_client_certificates_tor">Never sent, because a certificate tells the site who you are.</string>
+    <string name="settings_client_certificate_reset">Reset</string>
+    <string name="settings_client_certificate_reset_for">Reset the certificate for %1$s</string>
     <string name="settings_disable_lock_title">Disable App Lock</string>
     <string name="settings_disable_lock_body">Enter your current password to disable App Lock.</string>
     <string name="settings_danger_zone">Danger zone</string>

@@ -69,6 +69,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
+import io.shellify.app.core.clientcert.ClientCertificateRequest
+import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.download.DownloadRequest
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
@@ -110,6 +112,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -202,6 +205,7 @@ class WebViewActivity : FragmentActivity() {
     private val fileChooser = FileChooserLauncher(this) {
         Toast.makeText(this, R.string.webview_file_chooser_unavailable, Toast.LENGTH_LONG).show()
     }
+    private lateinit var certificates: ClientCertificateLauncher
     private val downloads = DownloadLauncher(this) { (applicationContext as WebViewServiceProvider).downloads }
 
     @VisibleForTesting
@@ -311,6 +315,7 @@ class WebViewActivity : FragmentActivity() {
                 // The link it showed, or was still to show, moves on to the new session.
                 launchLink = launchLink ?: viewModel.linkForNextSession
                 viewModel.onSessionEnd()
+                app.clientCertificates.endSession(viewModel.certificateSession)
                 viewModelStore.clear()
                 viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
             }
@@ -319,6 +324,8 @@ class WebViewActivity : FragmentActivity() {
         viewModel.onEngineCreated(launchLink)
         // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
         val sessionIsolationId = viewModel.sessionIsolationId
+        val sessionApp = pwaApp.copy(isolationId = sessionIsolationId)
+        certificates = ClientCertificateLauncher(this, app.clientCertificates, ClientCertificateSession.of(sessionApp))
         // Logger is only created for real app sessions (appId != -1L).
         // Preview sessions have no app identity, so network logging is skipped entirely: the null
         // check in the engine callback is the guard. Incognito and Tor apps log in memory only.
@@ -379,7 +386,7 @@ class WebViewActivity : FragmentActivity() {
             setOnRefreshListener { engine.reload() }
         }
 
-        val engineView = engine.createView(this, pwaApp.copy(isolationId = sessionIsolationId), buildCallback())
+        val engineView = engine.createView(this, sessionApp, buildCallback())
 
         if (engine is SystemWebViewEngine) {
             val wv = (engine as SystemWebViewEngine).getWebView()
@@ -468,6 +475,9 @@ class WebViewActivity : FragmentActivity() {
         applyStatusBarColor(effectiveThemeColor)
         applyTaskDescription(pwaApp, effectiveThemeColor)
 
+        certificates.showWhile(viewModel.uiState.map { it.authState == AuthState.Authenticated })
+        // The app was read from the database after the activity had come to the front.
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) enterFront()
         observeState(app, pwaApp)
         collectCommands()
 
@@ -1081,6 +1091,10 @@ class WebViewActivity : FragmentActivity() {
 
             override fun onDownload(request: DownloadRequest) = downloads.launch(request)
 
+            override fun onClientCertificateRequested(request: ClientCertificateRequest) = certificates.request(request)
+
+            override fun onConnectionRefused(url: String) = certificates.onConnectionRefused(url)
+
             override fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?) {
                 viewModel.onNotificationReceived(title, body, iconUrl, tag)
             }
@@ -1267,6 +1281,7 @@ class WebViewActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        enterFront()
         if (::viewModel.isInitialized) viewModel.onSessionStart()
         val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
@@ -1280,6 +1295,18 @@ class WebViewActivity : FragmentActivity() {
                 .apply { action = BackgroundNotificationService.ACTION_STOP }
             startService(stopIntent)
         }
+    }
+
+    /** In split screen both apps are started, and only this tells which one is being used. */
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (isTopResumedActivity) enterFront()
+    }
+
+    private fun enterFront() {
+        if (!::engine.isInitialized || !::certificates.isInitialized) return
+        certificates.enter()
+        engine.onHostStarted()
     }
 
     override fun onStop() {
@@ -1311,6 +1338,7 @@ class WebViewActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
+        enterFront()
         // viewModel is initialized asynchronously for appId launches: guard until ready.
         if (::viewModel.isInitialized) {
             viewModel.uiState.value.app?.let { applyTaskDescription(it, effectiveThemeColorHex) }
@@ -1329,6 +1357,7 @@ class WebViewActivity : FragmentActivity() {
         // unregisterActiveApp was already called in onStop(); engine.destroy() closes the session.
         fileChooser.cancelPending()
         if (::engine.isInitialized) engine.destroy()
+        if (::certificates.isInitialized && !isChangingConfigurations) certificates.endSession()
         super.onDestroy()
     }
 

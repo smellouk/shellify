@@ -1,6 +1,7 @@
 package io.shellify.app.presentation.webview
 
 import io.shellify.app.core.adblock.AdBlocker
+import io.shellify.app.core.clientcert.ClientCertificateManager
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.isolation.IsolatedDataCleaner
@@ -50,6 +51,7 @@ interface WebViewServiceProvider {
     val torManager: TorManager
     val torExit: TorExit
     val downloads: DownloadController
+    val clientCertificates: ClientCertificateManager
 
     // Active-app tracking: called by WebViewActivity to coordinate with BackgroundNotificationService.
     val activeWebViewApps: StateFlow<Set<Long>>

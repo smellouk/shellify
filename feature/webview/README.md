@@ -72,6 +72,10 @@ The window is edge-to-edge, so the Activity pads `container` with the system bar
 
 `FileChooserLauncher` owns the system file picker for `<input type="file">` on both engines. It accepts only `content://` URIs that do not belong to Shellify itself, so another app cannot trick a page into receiving Shellify's private files. Cancelling, a device without a picker and Activity teardown all answer the page, so it can ask again.
 
+**Client certificates (mTLS)**
+
+`ClientCertificateLauncher` connects the Activity to the process-wide `ClientCertificateManager` (see `core/engine/README.md`). The manager may open Android's certificate chooser only while the app is resumed and unlocked. A question that is open during an Activity recreation is asked again in the new Activity. Closing the app ends its certificate session, after the engine is destroyed. `BackgroundNotificationService` uses a remembered certificate or none, and never asks.
+
 **Links**
 
 The control center shares, copies and opens links. `WebViewLinkActions` owns the system UI (share sheet, clipboard, dialog); `WebViewViewModel` decides what may happen.
@@ -116,6 +120,7 @@ interface WebViewServiceProvider {
     val updateWebApp: UpdateWebApp
     val getWebAppById: GetWebAppById
     val downloads: DownloadController
+    val clientCertificates: ClientCertificateManager
 }
 ```
 

@@ -5,6 +5,7 @@ import io.mockk.every
 import io.mockk.coVerify
 import io.mockk.verify
 import io.mockk.mockk
+import io.shellify.app.core.clientcert.ClientCertificateManager
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
@@ -40,6 +41,8 @@ class WebViewViewModelTest {
     private val repository = mockk<WebAppRepository>(relaxed = true)
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
 
+    private val clientCertificates = mockk<ClientCertificateManager>(relaxed = true)
+
     private val app = WebApp(id = 1L, name = "Test", url = "https://test.com", lockType = LockType.NONE)
 
     @Before
@@ -59,7 +62,15 @@ class WebViewViewModelTest {
         isolationManager = isolationManager,
         updateWebApp = UpdateWebAppUseCase(repository),
         passwordManager = passwordManager,
+        clientCertificates = clientCertificates,
     )
+
+    @Test
+    fun `clearing the data also forgets the client certificates of the session`() {
+        val vm = newVm()
+        vm.onClearData()
+        coVerify(exactly = 1) { clientCertificates.clear(vm.certificateSession) }
+    }
 
     // ── isPageLoaded ──────────────────────────────────────────────────────────
 

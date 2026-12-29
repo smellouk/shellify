@@ -8,13 +8,17 @@ import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
+import io.shellify.app.core.clientcert.ClientCertificateRequest
+import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -180,6 +184,30 @@ class BackgroundNotificationPartitionTest {
         verify(exactly = 1) { opened[0].session.close() }
         released(waits[0])
         assertEquals(1, waits.size)
+    }
+
+    @Test
+    fun `a certificate request goes to a session that cannot ask, which ends with the page`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+        val delegate = slot<GeckoSession.PromptDelegate>()
+        verify { opened[0].session.promptDelegate = capture(delegate) }
+        every { opened[0].session.promptDelegate } returns delegate.captured
+
+        val prompt = mockk<GeckoSession.PromptDelegate.CertificateRequest>(relaxed = true)
+        delegate.captured.onRequestCertificate(opened[0].session, prompt)
+
+        val certificates = provider.clientCertificates
+        val session = ClientCertificateSession.inBackground(webApp(useTor = false))
+        assertFalse(session.canAsk)
+        val request = slot<ClientCertificateRequest>()
+        verify(exactly = 1) { certificates.request(session, capture(request)) }
+        partition.value = null
+        waitUntil { isStopped }
+        verify(exactly = 1) { certificates.endSession(session) }
+        // Gecko would remember "none" for the app itself.
+        request.captured.answer(null)
+        verify(exactly = 0) { prompt.confirm(any<String>()) }
     }
 
     @Test

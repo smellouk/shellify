@@ -3,6 +3,8 @@ package io.shellify.app.presentation.webview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.shellify.app.core.clientcert.ClientCertificateManager
+import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
@@ -51,7 +53,10 @@ class WebViewViewModel(
      * from [WebApp.isolationId] because the session's id must never replace the stored one.
      */
     val sessionIsolationId: String = initialApp.isolationId,
+    private val clientCertificates: ClientCertificateManager? = null,
 ) : ViewModel() {
+
+    val certificateSession = ClientCertificateSession.of(initialApp.copy(isolationId = sessionIsolationId))
 
     sealed interface PermissionDialogState {
         data object Hidden : PermissionDialogState
@@ -276,6 +281,7 @@ class WebViewViewModel(
 
     private suspend fun clearSessionData() {
         setOf(sessionIsolationId, initialApp.isolationId).forEach { isolationManager.clearData(it) }
+        clientCertificates?.clear(certificateSession)
     }
 
     /** Makes the session's cookies visible to other apps in the same partition. */
@@ -697,6 +703,7 @@ class WebViewViewModel(
                 themeManager = services.themeManager,
                 torManager = services.torManager,
                 sessionIsolationId = sessionIsolationId,
+                clientCertificates = services.clientCertificates,
             ) as T
     }
 }
