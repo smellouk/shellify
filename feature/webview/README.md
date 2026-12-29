@@ -41,7 +41,7 @@ To open a page in a saved app always use `openLinkIntent`. `previewIntent` knows
 - `documentLaunchMode="intoExisting"` and the `shellify://app/<id>` data send a link for an open app to that Activity (`onNewIntent`), so there is one session per app.
 - The link is dropped once the engine has been told to load it. Saved state keeps only a link that is still waiting, so a recreated Activity does not load it over where the user has gone since.
 - When the app moves to another partition (see *Session partition*), the page is closed, so its link goes with it: `linkForNextSession` is opened once in the new session. An incognito session passes on only a link that is still waiting, never one it has shown, because a normal session would store the address. From `onPartitionLeft()` until the restart the old session loads nothing, and a link that arrives then waits for the new one.
-- `commands` replays its last value when the Activity returns to the foreground. `onLoadHandled` clears a `LoadUrl` from it for the same reason.
+- `commands` replays its last value when the Activity returns to the foreground. `onLoadHandled` clears a `LoadUrl` from it for the same reason, and `onPageCommandHandled` a `Reload` or `LoadReadingMode`.
 - If the app no longer exists, the Activity says so and closes with its task.
 
 **Lifecycle responsibilities**

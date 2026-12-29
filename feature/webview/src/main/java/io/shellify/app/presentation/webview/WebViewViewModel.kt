@@ -346,6 +346,12 @@ class WebViewViewModel(
     }
 
     /**
+     * The same for [WebViewCommand.Reload] and [WebViewCommand.LoadReadingMode]. A finished page load
+     * replaces them as the last value, but the user can leave and come back before that.
+     */
+    fun onPageCommandHandled(command: WebViewCommand) = dropReplayed { it == command }
+
+    /**
      * The app now belongs to another partition, and the Activity restarts as soon as it is visible.
      * Until then this session must not load anything more, neither a waiting page nor a new link.
      */
@@ -360,7 +366,9 @@ class WebViewViewModel(
         if (appAwaitingTor != null) torTimeout?.cancel()
         appAwaitingTor = null
         hasLoadFailedWithoutTor = false
-        dropReplayed { it is WebViewCommand.LoadUrl }
+        dropReplayed {
+            it is WebViewCommand.LoadUrl || it is WebViewCommand.Reload || it is WebViewCommand.LoadReadingMode
+        }
         onOpenLinkDismissed()
     }
 

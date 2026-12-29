@@ -13,7 +13,10 @@ import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -192,6 +195,77 @@ class WebViewViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.uiState.value.isReadingModeActive)
         assertEquals(WebViewCommand.Reload, vm.commands.replayCache.last())
+    }
+
+    // ── returning to the app ──────────────────────────────────────────────────
+
+    @Test
+    fun `a reload that is still loading is not repeated on return`() = runTest(dispatcher) {
+        val vm = newVm()
+        val firstVisit = visit(vm)
+        vm.onRetry()
+        assertEquals(listOf(WebViewCommand.Reload), firstVisit.leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+    }
+
+    @Test
+    fun `leaving reading mode does not reload again on return`() = runTest(dispatcher) {
+        val vm = newVm()
+        val firstVisit = visit(vm)
+        vm.toggleReadingMode()
+        vm.toggleReadingMode()
+        assertEquals(listOf(WebViewCommand.LoadReadingMode, WebViewCommand.Reload), firstVisit.leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+    }
+
+    @Test
+    fun `reading mode is not applied again on return`() = runTest(dispatcher) {
+        val vm = newVm()
+        val firstVisit = visit(vm)
+        vm.toggleReadingMode()
+        assertEquals(listOf(WebViewCommand.LoadReadingMode), firstVisit.leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+    }
+
+    @Test
+    fun `a reload asked for in the background runs once on return`() = runTest(dispatcher) {
+        val vm = newVm()
+        vm.onRetry()
+        assertFalse("It already brings the new user agent", vm.onUserAgentChanged())
+        assertEquals(listOf(WebViewCommand.Reload), visit(vm).leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+        assertTrue("Nothing is waiting any more", vm.onUserAgentChanged())
+    }
+
+    @Test
+    fun `a reload skipped for a left partition does not run in the next session`() = runTest(dispatcher) {
+        val vm = newVm()
+        vm.onPartitionLeft()
+        vm.onRetry()
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+        vm.onEngineCreated(null)
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+    }
+
+    /** Collects the commands as the Activity does while it is visible. No page load ever finishes here. */
+    private fun TestScope.visit(vm: WebViewViewModel): Visit {
+        val handled = mutableListOf<WebViewCommand>()
+        val job = backgroundScope.launch(dispatcher) {
+            vm.commands.collect { command ->
+                if (vm.isPartitionLeft) return@collect
+                handled += command
+                vm.onPageCommandHandled(command)
+            }
+        }
+        return Visit(job, handled)
+    }
+
+    private class Visit(private val job: Job, private val handled: List<WebViewCommand>) {
+        fun leave(): List<WebViewCommand> {
+            job.cancel()
+            return handled
+        }
     }
 
     @Test

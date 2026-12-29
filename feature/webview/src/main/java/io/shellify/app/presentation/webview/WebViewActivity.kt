@@ -708,7 +708,10 @@ class WebViewActivity : FragmentActivity() {
                         }
                         WebViewCommand.Reload -> {
                             userAgentCheck?.join()
-                            if (!viewModel.isPartitionLeft) engine.reload()
+                            if (!viewModel.isPartitionLeft) {
+                                engine.reload()
+                                viewModel.onPageCommandHandled(command)
+                            }
                         }
                         WebViewCommand.Finish -> finish()
                         WebViewCommand.PageFinished -> pageFinishedCallback?.invoke()
@@ -725,6 +728,7 @@ class WebViewActivity : FragmentActivity() {
                                 val noContent = getString(R.string.webview_reader_no_content)
                                 engine.evaluateJavascript(ReadingModeBridge.buildScript(readabilityJs, noContent), null)
                             }.onFailure { e -> Log.e("WebViewActivity", "Failed to inject reading mode script", e) }
+                            viewModel.onPageCommandHandled(command)
                         }
                     }
                 }
