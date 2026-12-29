@@ -25,7 +25,10 @@ trim = true
 conventional_commits = true
 filter_unconventional = true
 split_commits = false
-commit_preprocessors = []
+commit_preprocessors = [
+  # The changelog and website avoid the em dash; older commit messages contain it.
+  { pattern = " \\x{2014} ", replace = ": " },
+]
 commit_parsers = [
   { message = "^feat", group = "Features" },
   { message = "^fix", group = "Bug Fixes" },

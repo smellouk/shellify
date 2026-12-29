@@ -17,7 +17,7 @@ import java.io.File
 object ShortcutIconBuilder {
 
     private const val SIZE = 192
-    private const val ADAPTIVE_SIZE = 432   // 108dp at 4× — safe for all densities
+    private const val ADAPTIVE_SIZE = 432   // 108dp at 4×: safe for all densities
     private const val SVG_ICON_SIZE = 108  // ~56% of canvas, centered
 
     fun build(context: Context, app: WebApp): Bitmap {

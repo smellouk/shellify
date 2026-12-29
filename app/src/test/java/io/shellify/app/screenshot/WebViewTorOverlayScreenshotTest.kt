@@ -49,8 +49,8 @@ class WebViewTorOverlayScreenshotTest {
     /**
      * Renders the overlay content in isolation.
      *
-     * @param isConnecting true when Tor is in [TorState.Connecting] — shows spinner branch.
-     * @param errorMessage non-null when Tor is in [TorState.Error] — shows warning branch.
+     * @param isConnecting true when Tor is in [TorState.Connecting]: shows spinner branch.
+     * @param errorMessage non-null when Tor is in [TorState.Error]: shows warning branch.
      * @param titleText the headline string to display (mirrors the string-resource selection
      *   in the Activity: [R.string.webview_tor_connecting] or [R.string.webview_tor_loading]).
      */

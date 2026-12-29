@@ -462,7 +462,7 @@ fun AddScreen(
 
                     Spacer(Modifier.weight(1f))
 
-                    // Theme color swatch + label — tappable
+                    // Theme color swatch + label: tappable
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(Dimens.cornerLg))

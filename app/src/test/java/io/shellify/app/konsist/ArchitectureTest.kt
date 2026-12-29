@@ -16,12 +16,12 @@ import org.junit.Test
  *   core is a shared infrastructure layer; it may depend on domain but not on data or presentation.
  *
  * Layer access rule (enforced below):
- *   presentation → domain.usecase (only) — never domain.repository directly
- *   domain.usecase → domain.model + domain.repository (only) — never core/data/presentation
+ *   presentation → domain.usecase (only), never domain.repository directly
+ *   domain.usecase → domain.model + domain.repository (only), never core/data/presentation
  */
 class ArchitectureTest {
 
-    // Production source files only — excludes test files and .claude worktree artifacts
+    // Production source files only: excludes test files and .claude worktree artifacts
     private val mainScope = Konsist.scopeFromProduction()
     private val projectFiles = mainScope.files.filter { !it.path.contains("/.claude/") }
     private val projectClasses = mainScope.classes().filter { !it.containingFile.path.contains("/.claude/") }
@@ -83,7 +83,7 @@ class ArchitectureTest {
         projectFiles
             .withPackage("io.shellify.app.domain.usecase")
             .assertFalse(
-                additionalMessage = "Use cases must only import from domain — never core, data, or presentation"
+                additionalMessage = "Use cases must only import from domain, never core, data, or presentation"
             ) { file ->
                 file.imports.any { import ->
                     import.name.startsWith("io.shellify.app.core") ||
@@ -266,9 +266,9 @@ class ArchitectureTest {
         )
         val featureDirRegex = Regex("/feature/([^/]+)/src/main/")
         // Pre-existing violations excluded from enforcement until each owning feature is refactored.
-        // Do NOT add new entries here — new cross-feature imports must be fixed before merging.
+        // Do NOT add new entries here: new cross-feature imports must be fixed before merging.
         val knownViolations = setOf(
-            "AddScreen",       // imports feature:webview.WebViewActivity — tracked in deferred-items
+            "AddScreen",       // imports feature:webview.WebViewActivity, tracked in deferred-items
             "HomeScreen",      // imports feature:webview.WebViewActivity, feature:share.AppShareSheet
             "AppSettingsScreen", // imports feature:share.AppShareSheet, feature:add.ColorPickerDialog
             "ShortcutActivity", // imports feature:webview.WebViewActivity
@@ -277,7 +277,7 @@ class ArchitectureTest {
             .filter { featureDirRegex.containsMatchIn(it.path) }
             .filter { file -> file.name !in knownViolations }
             .assertFalse(
-                additionalMessage = "feature:* modules must not import from other feature:* modules — extract " +
+                additionalMessage = "feature:* modules must not import from other feature:* modules. Extract " +
                     "an interface in core:* and inject the implementation via ShellifyApplication's " +
                     "*ServiceProvider (see core:navigation.WebViewIntentFactory for the canonical pattern)"
             ) { file ->

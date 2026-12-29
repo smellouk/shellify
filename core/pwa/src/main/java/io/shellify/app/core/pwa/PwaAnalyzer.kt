@@ -36,14 +36,14 @@ class PwaAnalyzer(private val client: OkHttpClient) {
             // When the manifest had no icons, harvest from HTML link/meta tags
             icons = manifest.icons.ifEmpty {
                 buildList {
-                    // <link rel="apple-touch-icon"> — highest quality fallback
+                    // <link rel="apple-touch-icon">: highest quality fallback
                     extractLinkHref(html, "apple-touch-icon", url)?.let {
                         add(PwaIcon(src = it, sizes = "180x180"))
                     }
                     extractLinkHref(html, "apple-touch-icon-precomposed", url)?.let {
                         add(PwaIcon(src = it, sizes = "180x180"))
                     }
-                    // og:image — Open Graph image used by most modern sites
+                    // og:image: Open Graph image used by most modern sites
                     extractMeta(html, "og:image")?.let { raw ->
                         val absolute = resolveUrl(raw, url)
                         add(PwaIcon(src = absolute))

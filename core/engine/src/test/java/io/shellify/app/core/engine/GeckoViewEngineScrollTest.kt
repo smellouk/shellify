@@ -9,7 +9,7 @@ import org.junit.Test
  * Unit tests for GeckoViewEngine.canScrollUp().
  *
  * GeckoSession and GeckoRuntime require native libraries unavailable in the JVM unit test
- * environment. The GeckoViewEngine constructor only stores its arguments — it does not
+ * environment. The GeckoViewEngine constructor only stores its arguments; it does not
  * touch GeckoSession or GeckoRuntime until createView() is called.
  *
  * We therefore:
@@ -35,7 +35,7 @@ class GeckoViewEngineScrollTest {
 
     @Test
     fun canScrollUp_returnsFalse_whenGeckoScrollYIsZero() {
-        // Arrange: initial state — no scroll has occurred yet
+        // Arrange: initial state, no scroll has occurred yet
         val engine = buildEngine()
         // geckoScrollY is 0 by default; no mutation needed
 

@@ -1,15 +1,15 @@
 # gradle
 
-> Gradle infrastructure — the wrapper that pins the build tool version and the version catalog that centralises every library declaration.
+> Gradle infrastructure: the wrapper that pins the build tool version and the version catalog that centralises every library declaration.
 
 ## Overview
 
 The `gradle/` directory contains two things:
 
-- `wrapper/` — Gradle Wrapper scripts and properties; ensures every developer and CI agent uses the same Gradle version without a local installation
-  - `gradle-wrapper.properties` — distribution URL and checksum validation settings
-  - `gradle-wrapper.jar` — bootstrap jar committed to VCS (do not edit manually)
-- `libs.versions.toml` — Gradle Version Catalog; single source of truth for 100+ library and plugin versions; consumed by `build-logic` convention plugins and all module `build.gradle.kts` files
+- `wrapper/`: Gradle Wrapper scripts and properties; ensures every developer and CI agent uses the same Gradle version without a local installation
+  - `gradle-wrapper.properties`: distribution URL and checksum validation settings
+  - `gradle-wrapper.jar`: bootstrap jar committed to VCS (do not edit manually)
+- `libs.versions.toml`: Gradle Version Catalog; single source of truth for 100+ library and plugin versions; consumed by `build-logic` convention plugins and all module `build.gradle.kts` files
 
 Current Gradle version: **8.14.4**
 
@@ -42,7 +42,7 @@ The Gradle Wrapper guarantees reproducible builds: `./gradlew` downloads the exa
 
 ### Running a build
 
-Use `./gradlew` (Unix) or `gradlew.bat` (Windows) — never a locally installed `gradle` binary:
+Use `./gradlew` (Unix) or `gradlew.bat` (Windows), never a locally installed `gradle` binary:
 
 ```bash
 ./gradlew assembleDebug
@@ -108,8 +108,8 @@ plugins {
 
 `libs.versions.toml` is consumed by:
 
-- `build-logic/settings.gradle.kts` — imported into the included build via `versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }`
-- Root `settings.gradle.kts` — Gradle auto-generates a `libs` accessor for all modules in the main build
+- `build-logic/settings.gradle.kts`: imported into the included build via `versionCatalogs { create("libs") { from(files("../gradle/libs.versions.toml")) } }`
+- Root `settings.gradle.kts`: Gradle auto-generates a `libs` accessor for all modules in the main build
 
 Nothing depends on `gradle/wrapper/` at compile time; the wrapper JAR is only executed by the `gradlew` shell script.
 
@@ -148,10 +148,10 @@ flowchart TD
 ### libs.versions.toml structure
 
 ```
-[versions]   — named version strings (e.g. kotlin = "2.0.21")
-[libraries]  — artifact coordinates referencing a version
-[plugins]    — Gradle plugin IDs referencing a version
-[bundles]    — (not currently used) groups of libraries applied together
+[versions]: named version strings (e.g. kotlin = "2.0.21")
+[libraries]: artifact coordinates referencing a version
+[plugins]: Gradle plugin IDs referencing a version
+[bundles]: (not currently used) groups of libraries applied together
 ```
 
-Avoid declaring a version inline in `[libraries]` — always use `version.ref` to keep the version string in `[versions]` where it is easy to find and update.
+Avoid declaring a version inline in `[libraries]`. Always use `version.ref` to keep the version string in `[versions]` where it is easy to find and update.

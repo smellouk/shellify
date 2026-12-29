@@ -4,7 +4,7 @@
 
 ## Overview
 
-`core:backup` lets users export the entirety of their Shellify data — installed PWAs, icons, theme settings, and isolated per-app cookies — into a single password-protected `.pwab` archive. The archive is portable across devices. Restoration decrypts and re-imports everything, re-generating device-specific secrets locally.
+`core:backup` lets users export the entirety of their Shellify data (installed PWAs, icons, theme settings, and isolated per-app cookies) into a single password-protected `.pwab` archive. The archive is portable across devices. Restoration decrypts and re-imports everything, re-generating device-specific secrets locally.
 
 - Namespace: `io.shellify.core.backup`
 - Convention plugin: `shellify.android.library`
@@ -29,12 +29,12 @@
 
 ```
 .pwab (ZIP container, AES-256-GCM encrypted entries)
-├── header.json          — version, Argon2id salt, GCM nonce
-├── database.dump        — SQLite dump of core:database
-├── icons/               — PNG/SVG icon files
-├── theme.json           — ThemeMode, accentColor, selectedLanguage
-├── cookies/             — Encrypted per-app cookie jars (re-encrypted under backup key)
-└── profiles/            — WebView profile dirs (API 33+ only)
+├── header.json: version, Argon2id salt, GCM nonce
+├── database.dump: SQLite dump of core:database
+├── icons/: PNG/SVG icon files
+├── theme.json: ThemeMode, accentColor, selectedLanguage
+├── cookies/: Encrypted per-app cookie jars (re-encrypted under backup key)
+└── profiles/: WebView profile dirs (API 33+ only)
 ```
 
 ### What is NOT backed up

@@ -1,14 +1,14 @@
 # core:domain
 
-> Pure Kotlin business logic — entities, repository contracts, and use cases with zero Android dependencies
+> Pure Kotlin business logic: entities, repository contracts, and use cases with zero Android dependencies
 
 ## Overview
 
-`core:domain` is the **innermost ring** of Shellify's Clean Architecture. It contains every model, interface, and use case that describes *what the app does* — completely decoupled from Android, Room, or any framework.
+`core:domain` is the **innermost ring** of Shellify's Clean Architecture. It contains every model, interface, and use case that describes *what the app does*, completely decoupled from Android, Room, or any framework.
 
 - Convention plugin: `shellify.jvm.library`
 - Namespace: `io.shellify.app.domain`
-- No Android dependencies — compiles to a plain JVM library
+- No Android dependencies: compiles to a plain JVM library
 
 ## Purpose
 
@@ -21,7 +21,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 | Class | Description |
 |---|---|
 | `WebApp` | Primary entity: `name`, `url`, `isolationId` (UUID), fullscreen flags, ad-block settings, translation config, `LockType`, `UserAgentMode`, theme colors, `EngineType` |
-| `PwaManifest` | Parsed PWA manifest — icon list, display mode, colors; `bestIconUrl()` prefers maskable → any → largest |
+| `PwaManifest` | Parsed PWA manifest: icon list, display mode, colors; `bestIconUrl()` prefers maskable → any → largest |
 | `Category` | Groups of web apps: `id`, `name`, `color` |
 | `WebLinkResult` | Outcome of reading a typed link: `Valid(url)`, `UnsupportedScheme` or `Invalid` |
 | `IconSource` | Sealed class: `Path(path)`, `SvgIcon(data, renderedPath)`, or `null` |
@@ -44,7 +44,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 
 ### Use Cases (10+)
 
-`GetWebApps`, `GetWebAppById`, `SaveWebApp`, `UpdateWebApp`, `DeleteAllApps`, `GetCategories`, `SaveCategory`, `DeleteCategory`, and several more — each wrapping a single repository operation to keep features thin.
+`GetWebApps`, `GetWebAppById`, `SaveWebApp`, `UpdateWebApp`, `DeleteAllApps`, `GetCategories`, `SaveCategory`, `DeleteCategory`, and several more: each wrapping a single repository operation to keep features thin.
 
 `UpdateWebAppUseCase` changes single settings of the stored app and keeps the rest. Use it instead of `SaveWebAppUseCase` wherever the app in memory may be older than the stored one. It saves nothing when the app is not stored.
 

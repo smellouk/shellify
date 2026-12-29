@@ -125,7 +125,7 @@ interface WebViewServiceProvider {
 // feature/webview/build.gradle.kts
 plugins {
     alias(libs.plugins.shellify.android.library)
-    // NOTE: shellify.compose is NOT applied — no Compose in this module
+    // NOTE: shellify.compose is NOT applied, no Compose in this module
 }
 
 dependencies {
@@ -161,7 +161,7 @@ sequenceDiagram
     participant Lock as SecurityManager
 
     Launcher->>WVA: startActivity(webAppId)
-    WVA->>WVA: onCreate — GetWebAppById(webAppId)
+    WVA->>WVA: onCreate: GetWebAppById(webAppId)
     WVA->>IM: attachProfile(webAppId)
     IM-->>WVA: profile attached
     WVA->>IM: restoreSession(webAppId)
@@ -196,7 +196,7 @@ sequenceDiagram
 
 ## Phase 2 Privacy Additions
 
-### Stealth mode — `applyTaskDescription`
+### Stealth mode: `applyTaskDescription`
 
 `WebViewActivity.applyTaskDescription(app)` is called from `onResume()`. When `app.stealthMode = true`, the Activity shows generic Shellify branding (`R.string.app_name`, null icon, white background) instead of the PWA's name and icon in Android recents. Per D-01: stealth mode prevents observers from identifying which PWA the user is browsing.
 
@@ -204,11 +204,11 @@ sequenceDiagram
 
 `WebApp.cookieAutoWipe` is stored but not acted on yet: nothing in this module clears the profile when the app is closed.
 
-### alwaysIncognito — `initWithApp`
+### alwaysIncognito: `initWithApp`
 
 When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_INCOGNITO = true`, `initWithApp` sets `isIncognitoSession = true` and passes a fresh ephemeral partition id to the ViewModel before the WebView is constructed. `onSessionEnd` then discards that partition. `BackgroundNotificationService` is not started for such an app: it would reopen the site in the persistent partition.
 
-### Session partition — `sessionIsolationId`
+### Session partition: `sessionIsolationId`
 
 The partition a session runs in (private, category shared space, or ephemeral) is `viewModel.sessionIsolationId`. Never write it into `app.isolationId`: the ViewModel saves the whole `WebApp`, so the app would permanently lose its private partition.
 
@@ -221,10 +221,10 @@ Both new sessions resolve the user agent again before their first load. A user a
 A setting changed here, the notification permission and *wipe and unlock* are saved with `UpdateWebAppUseCase`: one change at a time, in the order they were made, and only that field. The open app is an older copy, so saving it whole would undo what the settings screens saved meanwhile, a lock included.
 
 `WebViewControlCenterSheet` gained two new rows:
-- **Stealth mode** — `Switch` bound to `app.stealthMode`, callback `onStealthModeChanged` → `viewModel.onStealthModeChanged(on)` → saves updated app.
-- **Open incognito** — clickable row (no Switch), callback `onOpenIncognito` → `startActivity(incognitoIntent(context, pwaApp.url))` in the Activity.
+- **Stealth mode**: `Switch` bound to `app.stealthMode`, callback `onStealthModeChanged` → `viewModel.onStealthModeChanged(on)` → saves updated app.
+- **Open incognito**: clickable row (no Switch), callback `onOpenIncognito` → `startActivity(incognitoIntent(context, pwaApp.url))` in the Activity.
 
-### Panic button — PRIV-04
+### Panic button: PRIV-04
 
 **Icon placement:** A `Warning` icon is rendered in the top-right toolbar area via a dedicated `addPanicOverlay()` composable overlay. It uses `statusBarsPadding()` to sit just below the status bar.
 
@@ -239,16 +239,16 @@ A setting changed here, the notification permission and *wipe and unlock* are sa
 - onDismiss → `viewModel.onPanicDismiss()`
 
 **6-step wipe sequence** (in `WebViewViewModel.executePanicWipe()`):
-1. `dataCleaner.clearAll()` — every private partition and every category's shared space
-2. `deleteAllAppsUseCase()` — removes all rows from `web_apps` table (Room transaction)
-3. `themeManager.clearAll()` — clears `pwa_theme` DataStore
-4. `passwordManager.clearAll()` — clears `pwa_password` DataStore
-5. `_uiState.update { it.copy(showPanicConfirm = false) }` — reset dialog state
-6. `_commands.emit(WebViewCommand.NavigateHome)` — `collectCommands()` calls `finish()`
+1. `dataCleaner.clearAll()`: every private partition and every category's shared space
+2. `deleteAllAppsUseCase()`: removes all rows from `web_apps` table (Room transaction)
+3. `themeManager.clearAll()`: clears `pwa_theme` DataStore
+4. `passwordManager.clearAll()`: clears `pwa_password` DataStore
+5. `_uiState.update { it.copy(showPanicConfirm = false) }`: reset dialog state
+6. `_commands.emit(WebViewCommand.NavigateHome)`: `collectCommands()` calls `finish()`
 
 **NavigateHome handling:** `collectCommands()` in `WebViewActivity` handles `WebViewCommand.NavigateHome` by calling `finish()`. The back stack returns to `HomeScreen`, which now shows an empty app list.
 
-### Tor integration — TOR-01 through TOR-05 + D-07
+### Tor integration: TOR-01 through TOR-05 + D-07
 
 **TorManager wiring:** `ShellifyApplication` exposes `override val torManager by lazy { TorManager(this) }` and `WebViewServiceProvider` declares `val torManager: TorManager`. `WebViewViewModel.Factory` passes it through.
 

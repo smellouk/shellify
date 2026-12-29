@@ -123,7 +123,7 @@ class ThemeManager(private val context: Context) {
 
     /**
      * The version of the "What's New" content the user has last acknowledged.
-     * 0 = never seen (default for existing users — triggers the screen on first launch after update).
+     * 0 = never seen (default for existing users, triggers the screen on first launch after update).
      * Fresh installs stamp this to CURRENT_WHATS_NEW_VERSION during onboarding completion
      * so they never see the "What's New" gate.
      */

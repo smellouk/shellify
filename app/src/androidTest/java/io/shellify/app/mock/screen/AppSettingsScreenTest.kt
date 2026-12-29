@@ -199,7 +199,7 @@ class AppSettingsScreenTest {
     @Test
     fun networkLogRow_downloadIconClick_invokesExportOnViewModel() {
         val app = FakeData.webApp(id = 1L, name = "Notion", url = "https://notion.so")
-        // hasNetworkLogs = true is required — the download button is disabled otherwise.
+        // hasNetworkLogs = true is required: the download button is disabled otherwise.
         val vm = buildViewModel(AppSettingsUiState(app = app, isLoading = false, hasNetworkLogs = true))
         composeTestRule.setContent {
             ShellifyTheme {

@@ -1,6 +1,6 @@
 # `feature/*`
 
-> Presentation-layer modules — each one is an isolated screen or flow that the user sees.
+> Presentation-layer modules: each one is an isolated screen or flow that the user sees.
 
 ## Overview
 
@@ -51,25 +51,25 @@ plugins {
 }
 ```
 
-- `shellify.android.library` — sets `compileSdk`, `minSdk`, lint, Kotlin options.
-- `shellify.compose` — adds the Compose BOM, compiler plugin, and UI tooling.
+- `shellify.android.library`: sets `compileSdk`, `minSdk`, lint, Kotlin options.
+- `shellify.compose`: adds the Compose BOM, compiler plugin, and UI tooling.
 
 ### Core modules a feature may depend on
 
 ```
-core:domain      — use cases + domain models (required by almost every feature)
-core:ui          — shared Composables, theme tokens, typography
-core:engine      — WebView / GeckoView engine abstraction
-core:isolation   — per-app WebView profile / session isolation
-core:security    — password & biometric lock
-core:pwa         — PWA manifest analysis, icon processing
-core:iconpack    — Simple Icons catalogue
-core:shortcut    — launcher shortcut creation / removal
-core:backup      — import / export
-core:deeplink    — URI builder and parser for shellify:// scheme
-core:translate   — TranslateBridge injection
-core:theme       — ThemeManager, locale helper
-core:locale      — language resolution
+core:domain: use cases + domain models (required by almost every feature)
+core:ui: shared Composables, theme tokens, typography
+core:engine: WebView / GeckoView engine abstraction
+core:isolation: per-app WebView profile / session isolation
+core:security: password & biometric lock
+core:pwa: PWA manifest analysis, icon processing
+core:iconpack: Simple Icons catalogue
+core:shortcut: launcher shortcut creation / removal
+core:backup: import / export
+core:deeplink: URI builder and parser for shellify:// scheme
+core:translate: TranslateBridge injection
+core:theme: ThemeManager, locale helper
+core:locale: language resolution
 ```
 
 ### Adding a new feature module
@@ -80,7 +80,7 @@ core:locale      — language resolution
    ```kotlin
    include(":feature:my-new-feature")
    ```
-4. Wire navigation in `:app`'s nav graph — features are never navigated to directly from other features.
+4. Wire navigation in `:app`'s nav graph: features are never navigated to directly from other features.
 
 ## Usage / How to navigate here
 

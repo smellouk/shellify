@@ -1,6 +1,6 @@
 # core:security
 
-> Password management, biometric authentication, and per-app lock state — Shellify's access-control layer
+> Password management, biometric authentication, and per-app lock state: Shellify's access-control layer
 
 ## Overview
 
@@ -32,7 +32,7 @@ DataStore-backed manager for all password and security preferences.
 | `setPassword(raw: String)` | Hashes the raw password via `PasswordUtils` and persists the hash |
 | `clearPassword()` | Removes the stored hash (disables global lock) |
 | `recordFailedAttempt(appId: String)` | Increments the per-app counter; counter expires after 24 hours |
-| `reloadFromFile()` | Forces a DataStore refresh — called after a backup restore to pick up imported settings |
+| `reloadFromFile()` | Forces a DataStore refresh: called after a backup restore to pick up imported settings |
 
 ### `BiometricHelper`
 
@@ -46,8 +46,8 @@ Thin wrapper around `androidx.biometric.BiometricPrompt`.
 
 PBKDF2-SHA1 hashing utilities.
 
-- `hash(password: String, salt: ByteArray): String` — 10 000 iterations, 256-bit output, Base64-encoded.
-- `verify(raw: String, stored: String): Boolean` — constant-time comparison.
+- `hash(password: String, salt: ByteArray): String`: 10 000 iterations, 256-bit output, Base64-encoded.
+- `verify(raw: String, stored: String): Boolean`: constant-time comparison.
 - Salt is generated fresh per password set operation and stored alongside the hash.
 
 ### `Base64Codec`

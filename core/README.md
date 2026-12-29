@@ -1,17 +1,17 @@
 # core
 
-> Infrastructure and domain modules — the foundation of Shellify's Clean Architecture
+> Infrastructure and domain modules: the foundation of Shellify's Clean Architecture
 
 ## Overview
 
 The `core/` directory contains **14 modules** split into two conceptual layers:
 
-- **Domain layer** (`core:domain`) — pure Kotlin, no Android dependencies, defines all entities, repository interfaces, and use cases.
-- **Infrastructure layer** (the remaining 13 modules) — Android library modules that implement the domain interfaces, provide platform services, and expose UI primitives.
+- **Domain layer** (`core:domain`): pure Kotlin, no Android dependencies, defines all entities, repository interfaces, and use cases.
+- **Infrastructure layer** (the remaining 13 modules): Android library modules that implement the domain interfaces, provide platform services, and expose UI primitives.
 
 | Module | Responsibility |
 |---|---|
-| `domain` | Entities, repository interfaces, use cases — the app's pure business logic |
+| `domain` | Entities, repository interfaces, use cases: the app's pure business logic |
 | `database` | Room + SQLCipher encrypted persistence |
 | `crypto` | AES-256-GCM encryption via Android Keystore |
 | `security` | Password hashing, biometric auth, per-app lock state |
@@ -29,7 +29,7 @@ The `core/` directory contains **14 modules** split into two conceptual layers:
 
 ## Purpose
 
-All application logic that is **not feature-specific** lives here. Features depend on `core:domain` for contracts and on the app's DI layer to receive infrastructure implementations — they never import `core:*` infrastructure modules directly.
+All application logic that is **not feature-specific** lives here. Features depend on `core:domain` for contracts and on the app's DI layer to receive infrastructure implementations; they never import `core:*` infrastructure modules directly.
 
 ## Dependency Rule
 
@@ -89,4 +89,4 @@ graph TD
 
 ## Configuration
 
-Each infrastructure module is wired at the `:app` level through Hilt `@Module` / `@Binds` declarations. No configuration is needed inside `core/` itself — convention plugins handle compilation settings, lint, and test setup uniformly across all modules.
+Each infrastructure module is wired at the `:app` level through Hilt `@Module` / `@Binds` declarations. No configuration is needed inside `core/` itself: convention plugins handle compilation settings, lint, and test setup uniformly across all modules.

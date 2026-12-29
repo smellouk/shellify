@@ -68,7 +68,7 @@ class SmokeProtectedAppTest {
     fun hashPassword_sameInput_producesDifferentSaltedHashes() {
         val hash1 = hashPassword("same-password")
         val hash2 = hashPassword("same-password")
-        // Salted PBKDF2 — same input must never produce the same hash
+        // Salted PBKDF2: same input must never produce the same hash
         assertNotEquals(hash1, hash2)
         assertTrue(verifyPassword("same-password", hash1))
         assertTrue(verifyPassword("same-password", hash2))
@@ -144,7 +144,7 @@ class SmokeProtectedAppTest {
     fun disableLockDialog_isShownWhenFlagSet() {
         val app = FakeData.webApp(id = 1L).copy(lockType = LockType.PASSWORD)
         setScreen(AppSettingsUiState(app = app, isLoading = false, showDisableLockDialog = true))
-        // "Disable App Lock" appears as both dialog title and confirm button — verify at least one
+        // "Disable App Lock" appears as both dialog title and confirm button: verify at least one
         composeTestRule.onAllNodesWithText(context.getString(CoreUiR.string.settings_disable_lock_title))[0].assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.common_current_password)).assertIsDisplayed()
     }

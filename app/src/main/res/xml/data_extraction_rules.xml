@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><!-- API 31+ equivalent of backup_rules.xml — governs both cloud backup and device-to-device transfer. -->
+<?xml version="1.0" encoding="utf-8"?><!-- API 31+ equivalent of backup_rules.xml: governs both cloud backup and device-to-device transfer. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude

@@ -13,7 +13,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifies consent version migration using real DataStore I/O — no mocking.
+ * Verifies consent version migration using real DataStore I/O, no mocking.
  *
  * Three storage states exist on real devices:
  *   - No keys at all (fresh install)             → consentVersion == 0

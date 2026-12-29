@@ -32,7 +32,7 @@ object WebViewProfileManager {
             profile.cookieManager.setAcceptThirdPartyCookies(webView, true)
         }
         // If ProfileStore is unavailable on this build (shouldn't happen on API 33+),
-        // we silently fall back — CookieJarManager handles the API < 33 path.
+        // we silently fall back: CookieJarManager handles the API < 33 path.
     }
 
     /** Persists the cookies of every profile, private and shared. Must be called on the main thread. */
@@ -63,7 +63,7 @@ object WebViewProfileManager {
         val store = runCatching { ProfileStore.getInstance() }.getOrNull() ?: return@withContext
         val name = profileName(isolationId)
         runCatching { store.deleteProfile(name) }.onFailure {
-            // The profile is loaded in this process, so it cannot be deleted — clear it in place.
+            // The profile is loaded in this process, so it cannot be deleted: clear it in place.
             runCatching {
                 store.getProfile(name)?.run {
                     webStorage.deleteAllData()

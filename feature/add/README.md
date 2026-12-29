@@ -1,6 +1,6 @@
 # `feature:add`
 
-> Enter a URL and Shellify does the rest — fetch the manifest, pick an icon, save the PWA.
+> Enter a URL and Shellify does the rest: fetch the manifest, pick an icon, save the PWA.
 
 ## Overview
 
@@ -70,7 +70,7 @@ dependencies {
 
 Navigation targets (runtime, not compile-time):
 
-- `feature:webview` — "Run" previews the address in a plain session with default settings, without saving. It is not offered for a saved Tor or always-incognito app (`AddUiState.canPreview`)
+- `feature:webview`: "Run" previews the address in a plain session with default settings, without saving. It is not offered for a saved Tor or always-incognito app (`AddUiState.canPreview`)
 
 ## Usage / How to navigate here
 

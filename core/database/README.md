@@ -1,6 +1,6 @@
 # core:database
 
-> Encrypted Room database — SQLCipher-backed persistence implementing all domain repository interfaces
+> Encrypted Room database: SQLCipher-backed persistence implementing all domain repository interfaces
 
 ## Overview
 
@@ -18,14 +18,14 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 
 | Class | Role |
 |---|---|
-| `AppDatabase` | `@Database` root — opens the SQLCipher-encrypted file; receives passphrase from `CryptoManager.databasePassphrase()`; `awaitWrites()` waits for earlier writes |
+| `AppDatabase` | `@Database` root: opens the SQLCipher-encrypted file; receives passphrase from `CryptoManager.databasePassphrase()`; `awaitWrites()` waits for earlier writes |
 | `WebAppEntity` | `@Entity(tableName = "web_apps")` with `@PrimaryKey` |
 | `CategoryEntity` | `@Entity(tableName = "categories")` with `@PrimaryKey`; `WebAppEntity` holds a `@ForeignKey` reference |
-| `WebAppDao` | `@Dao` — `getAll()`, `getAllAsFlow()`, `getById(id)`, `upsert(entity)`, `deleteById(id)` |
-| `CategoryDao` | `@Dao` — same pattern as `WebAppDao` |
+| `WebAppDao` | `@Dao`: `getAll()`, `getAllAsFlow()`, `getById(id)`, `upsert(entity)`, `deleteById(id)` |
+| `CategoryDao` | `@Dao`: same pattern as `WebAppDao` |
 | `WebAppMapper` | Maps `WebAppEntity` ↔ `WebApp` domain model |
 | `CategoryMapper` | Maps `CategoryEntity` ↔ `Category` domain model |
-| `IconSourceConverter` | `@TypeConverter` — serialises/deserialises the `IconSource` sealed class to/from JSON |
+| `IconSourceConverter` | `@TypeConverter`: serialises/deserialises the `IconSource` sealed class to/from JSON |
 | `WebAppRepositoryImpl` | Implements `WebAppRepository`; delegates to `WebAppDao` + `WebAppMapper` |
 | `CategoryRepositoryImpl` | Implements `CategoryRepository`; delegates to `CategoryDao` + `CategoryMapper` |
 
@@ -60,7 +60,7 @@ class MyViewModel @Inject constructor(
 }
 ```
 
-Features never import `AppDatabase` or DAOs directly — always go through use cases.
+Features never import `AppDatabase` or DAOs directly. Always go through use cases.
 
 ### Adding a new table
 
@@ -69,7 +69,7 @@ Features never import `AppDatabase` or DAOs directly — always go through use c
 3. Add the entity to `AppDatabase.entities` and the DAO accessor function.
 4. Create a `Migration(from, to)` object and register it via `AppDatabase.addMigrations(myMigration)`.
 5. Add the domain model, repository interface, and use cases in `core:domain`.
-6. Implement the repository interface here and wire it in `ShellifyApplication` (manual DI — no Hilt).
+6. Implement the repository interface here and wire it in `ShellifyApplication` (manual DI, no Hilt).
 
 ### Adding a Room migration
 
@@ -162,4 +162,4 @@ Commit every new `schemas/<version>.json` alongside the version bump so `Migrati
 
 ### SQLCipher passphrase
 
-The passphrase is injected at `AppDatabase` construction time by `CryptoManager.databasePassphrase()`. No plaintext passphrase appears in source code or configuration files — it is generated once per device, encrypted with the Android Keystore, and stored in `SharedPreferences`.
+The passphrase is injected at `AppDatabase` construction time by `CryptoManager.databasePassphrase()`. No plaintext passphrase appears in source code or configuration files; it is generated once per device, encrypted with the Android Keystore, and stored in `SharedPreferences`.

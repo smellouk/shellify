@@ -1,7 +1,7 @@
 # Roadmap: Shellify
 
 **Created:** 2026-05-15
-**Milestone:** v2 — Privacy-First Feature Parity
+**Milestone:** v2: Privacy-First Feature Parity
 **Phases:** 23 (coarse granularity)
 **Requirements:** 43 v1 requirements + 5 test migration requirements, 100% mapped
 
@@ -40,7 +40,7 @@
 
 ## Phase 1: Web Integration
 
-**Goal:** Make Shellify the default web handler — incoming links route into the right PWA, and users can share links back out with a Shellify deep link.
+**Goal:** Make Shellify the default web handler: incoming links route into the right PWA, and users can share links back out with a Shellify deep link.
 
 **Requirements:** INTG-01, INTG-02, INTG-03, INTG-04, INTG-05, INTG-06, INTG-07, INTG-08, INTG-09
 
@@ -49,20 +49,20 @@
 Plans:
 
 **Wave 1**
-- [x] 01-01-PLAN.md — Domain foundation: FindAppsForUrlUseCase, DeepLinkHandler.parseOpen/buildOpen, incognito WebViewActivity, link-dispatcher module scaffold
+- [x] 01-01-PLAN.md: Domain foundation: FindAppsForUrlUseCase, DeepLinkHandler.parseOpen/buildOpen, incognito WebViewActivity, link-dispatcher module scaffold
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [x] 01-02-PLAN.md — LinkDispatcherActivity with three-state bottom sheet, LinkDispatcherViewModel, string resources (EN/FR/AR)
-- [x] 01-03-PLAN.md — AppShareSheet "Copy app link" extension, App Links /open manifest entry
+- [x] 01-02-PLAN.md: LinkDispatcherActivity with three-state bottom sheet, LinkDispatcherViewModel, string resources (EN/FR/AR)
+- [x] 01-03-PLAN.md: AppShareSheet "Copy app link" extension, App Links /open manifest entry
 
-**Wave 3** *(gap closure — blocked on Wave 2 completion; from 01-VERIFICATION.md)*
-- [x] 01-04-PLAN.md — Fix AddAsNew base64url encoding (Gap 1, INTG-04); add 22 missing FR/AR translations (Gap 3)
+**Wave 3** *(gap closure: blocked on Wave 2 completion; from 01-VERIFICATION.md)*
+- [x] 01-04-PLAN.md: Fix AddAsNew base64url encoding (Gap 1, INTG-04); add 22 missing FR/AR translations (Gap 3)
 
-**Wave 4** *(gap closure — blocked on Wave 3 completion; touches LinkDispatcherActivity after Plan 04)*
-- [x] 01-05-PLAN.md — Extract WebViewIntentFactory into new core:navigation module; drop feature:link-dispatcher → feature:webview gradle dep; Konsist test enforces no cross-feature imports (Gap 2)
+**Wave 4** *(gap closure: blocked on Wave 3 completion; touches LinkDispatcherActivity after Plan 04)*
+- [x] 01-05-PLAN.md: Extract WebViewIntentFactory into new core:navigation module; drop feature:link-dispatcher → feature:webview gradle dep; Konsist test enforces no cross-feature imports (Gap 2)
 
 **Cross-cutting constraints:**
-- `core:domain` must use `java.net.URI` (not `android.net.Uri`) — all use cases in `FindAppsForUrlUseCase`
+- `core:domain` must use `java.net.URI` (not `android.net.Uri`): all use cases in `FindAppsForUrlUseCase`
 - `android:autoVerify` must NOT appear on the generic http/https intent-filter in `feature/link-dispatcher` manifest
 - All new string resources must be added to EN, FR, and AR locale files simultaneously
 
@@ -73,7 +73,7 @@ Plans:
 4. `shellify://open?url=Y` opens the matching PWA (URL-only per D-04); locked apps gate with biometrics via WebViewActivity
 5. `https://shellify.app/open?url=…` opens directly in the Shellify dispatcher with no browser intermediary
 
-**Dependencies:** None — no schema changes required
+**Dependencies:** None, no schema changes required
 
 ---
 
@@ -87,23 +87,23 @@ Plans:
 
 Plans:
 
-**Wave 1** *(parallel — no dependencies between these plans)*
-- [x] 02-01-PLAN.md — Domain + DB foundation: 6 new WebApp boolean fields (stealthMode, cookieAutoWipe, alwaysIncognito, trackerBlockingEnabled, useTor, preserveTorIdentity); MIGRATION_5_6 (5→6); AppDatabase v6 bump; WebAppMapper round-trip; instrumented Migration5To6Test
-- [x] 02-04-PLAN.md — Tor infrastructure (autonomous=false, package legitimacy checkpoint): Guardian Project Maven repo + tor-android:0.4.9.8 + jtorctl:0.4.5.7; ProxyConfig sealed class (None/Socks5/Http); TorState sealed class; TorManager skeleton (StateFlow + grace-period release + NEWNYM); GeckoEngineManager refactor to multi-runtime cache keyed by ProxyConfig
+**Wave 1** *(parallel, no dependencies between these plans)*
+- [x] 02-01-PLAN.md: Domain + DB foundation: 6 new WebApp boolean fields (stealthMode, cookieAutoWipe, alwaysIncognito, trackerBlockingEnabled, useTor, preserveTorIdentity); MIGRATION_5_6 (5→6); AppDatabase v6 bump; WebAppMapper round-trip; instrumented Migration5To6Test
+- [x] 02-04-PLAN.md: Tor infrastructure (autonomous=false, package legitimacy checkpoint): Guardian Project Maven repo + tor-android:0.4.9.8 + jtorctl:0.4.5.7; ProxyConfig sealed class (None/Socks5/Http); TorState sealed class; TorManager skeleton (StateFlow + grace-period release + NEWNYM); GeckoEngineManager refactor to multi-runtime cache keyed by ProxyConfig
 
 **Wave 2** *(depends on Plan 01)*
-- [x] 02-02-PLAN.md — Privacy hardening (PRIV-01/02/03/05): AdBlockFilterCache tracker rule set + easyprivacy_domains.txt asset; AdBlocker trackerBlockingEnabled gate; WebViewActivity stealth-aware applyTaskDescription + onStop cookie auto-wipe + alwaysIncognito auto-route; WebViewControlCenter stealth toggle + open incognito row; HomeScreen long-press Open incognito; AppSettingsScreen Privacy section (4 toggles); 11 new EN/FR/AR strings
+- [x] 02-02-PLAN.md: Privacy hardening (PRIV-01/02/03/05): AdBlockFilterCache tracker rule set + easyprivacy_domains.txt asset; AdBlocker trackerBlockingEnabled gate; WebViewActivity stealth-aware applyTaskDescription + onStop cookie auto-wipe + alwaysIncognito auto-route; WebViewControlCenter stealth toggle + open incognito row; HomeScreen long-press Open incognito; AppSettingsScreen Privacy section (4 toggles); 11 new EN/FR/AR strings
 
-**Wave 3** *(depends on Plan 02 — shares WebViewActivity / WebViewControlCenter)*
-- [x] 02-03-PLAN.md — Panic button (PRIV-04): WebViewViewModel.executePanicWipe (clearData per app + DeleteAllAppsUseCase + ThemeManager/PasswordManager clearAll + NavigateHome); WebViewServiceProvider extended with deleteAllApps + getWebApps; WebViewActivity panic icon with 2000ms long-press + ConfirmDialog; 5 new EN/FR/AR strings
+**Wave 3** *(depends on Plan 02: shares WebViewActivity / WebViewControlCenter)*
+- [x] 02-03-PLAN.md: Panic button (PRIV-04): WebViewViewModel.executePanicWipe (clearData per app + DeleteAllAppsUseCase + ThemeManager/PasswordManager clearAll + NavigateHome); WebViewServiceProvider extended with deleteAllApps + getWebApps; WebViewActivity panic icon with 2000ms long-press + ConfirmDialog; 5 new EN/FR/AR strings
 
-**Wave 4** *(depends on Plans 01, 02, 03, and 04 — wires Tor end-to-end)*
-- [x] 02-05-PLAN.md — Tor UI + integration (TOR-01–05 + D-07): ShellifyApplication TorManager wiring; WebViewServiceProvider.torManager; WebViewViewModel TorState gate on LoadUrl + onAppReady/onSessionStop/onNewTorIdentity; GeckoViewEngine ProxyConfig threading; WebViewActivity bootstrap chip + incognito badge; WebViewControlCenter New Tor identity row; AppSettingsScreen Tor section (Route through Tor toggle disabled when SYSTEM_WEBVIEW, Preserve identity toggle, New Tor identity row); AddViewModel .onion exemption; 11 new EN/FR/AR strings
+**Wave 4** *(depends on Plans 01, 02, 03, and 04: wires Tor end-to-end)*
+- [x] 02-05-PLAN.md: Tor UI + integration (TOR-01–05 + D-07): ShellifyApplication TorManager wiring; WebViewServiceProvider.torManager; WebViewViewModel TorState gate on LoadUrl + onAppReady/onSessionStop/onNewTorIdentity; GeckoViewEngine ProxyConfig threading; WebViewActivity bootstrap chip + incognito badge; WebViewControlCenter New Tor identity row; AppSettingsScreen Tor section (Route through Tor toggle disabled when SYSTEM_WEBVIEW, Preserve identity toggle, New Tor identity row); AddViewModel .onion exemption; 11 new EN/FR/AR strings
 
 **Cross-cutting constraints:**
 - DB migration 5→6 requires explicit Migration object + committed `6.json` schema
 - TorManager MUST NOT create its own OkHttpClient (CONCERNS.md flag)
-- `loadUrl()` MUST be gated on `TorState.Ready` for Tor apps — never call before the bootstrap completes
+- `loadUrl()` MUST be gated on `TorState.Ready` for Tor apps, never call before the bootstrap completes
 - All new string resources added to EN, FR, and AR locale files simultaneously
 - Guardian Project Maven artifacts require blocking-human verification (Plan 04 Task 0) before install lines land
 
@@ -117,7 +117,7 @@ Plans:
 
 **Dependencies:**
 - DB migration required for `WebApp.useTor` column (bump `AppDatabase` version, add `Migration` object)
-- GeckoView engine must be selected per-app for TOR-01–05 — surface constraint in UI
+- GeckoView engine must be selected per-app for TOR-01–05: surface constraint in UI
 
 ---
 
@@ -128,10 +128,10 @@ Plans:
 **Requirements:** PROD-01, PROD-02, PROD-03, PROD-04, PROD-05, ANLT-01, ANLT-02, ANLT-03, ANLT-04, ANLT-05, ANLT-06, ANLT-07
 
 **Plans:**
-1. Custom JS/CSS + dark mode + font size — per-app fields in `WebApp` domain model and DB (`customJs`, `customCss`, `forceDarkMode`, `fontSizePercent`); inject in `WebViewActivity.onPageFinished`; settings UI in `AppSettingsScreen`
-2. Download manager — handle `WebViewClient.onDownloadRequest` in `WebViewActivity`; `DownloadManager` API integration; progress notification per download
-3. Analytics data layer — new `core/analytics` module: `SessionEntity`, `SessionDao` (insert/update/aggregate queries), `AnalyticsRepositoryImpl`; `WebApp.totalAdsBlocked` denormalized column; DB migrations; session start/end hooks in `WebViewActivity.onResume/onStop`; `adsBlockedThisSession()` counter in `AdBlocker` + `WebViewServiceProvider`
-4. Analytics UI — `feature/analytics`: `AnalyticsScreen` (global Insights tab) + `AnalyticsViewModel`; per-app stats section in `AppSettingsScreen`; clear-stats and disable-tracking controls in Global Settings → Privacy
+1. Custom JS/CSS + dark mode + font size: per-app fields in `WebApp` domain model and DB (`customJs`, `customCss`, `forceDarkMode`, `fontSizePercent`); inject in `WebViewActivity.onPageFinished`; settings UI in `AppSettingsScreen`
+2. Download manager: handle `WebViewClient.onDownloadRequest` in `WebViewActivity`; `DownloadManager` API integration; progress notification per download
+3. Analytics data layer: new `core/analytics` module: `SessionEntity`, `SessionDao` (insert/update/aggregate queries), `AnalyticsRepositoryImpl`; `WebApp.totalAdsBlocked` denormalized column; DB migrations; session start/end hooks in `WebViewActivity.onResume/onStop`; `adsBlockedThisSession()` counter in `AdBlocker` + `WebViewServiceProvider`
+4. Analytics UI: `feature/analytics`: `AnalyticsScreen` (global Insights tab) + `AnalyticsViewModel`; per-app stats section in `AppSettingsScreen`; clear-stats and disable-tracking controls in Global Settings → Privacy
 
 **Success Criteria:**
 1. Custom JavaScript entered in per-app settings executes on every page load for that PWA
@@ -148,15 +148,15 @@ Plans:
 
 ## Phase 4: Platform & Discovery
 
-**Goal:** Make Shellify a full Android platform citizen — a launchable home screen, a widget, a notification hub, and a curated entry point for discovering new PWAs.
+**Goal:** Make Shellify a full Android platform citizen: a launchable home screen, a widget, a notification hub, and a curated entry point for discovering new PWAs.
 
 **Requirements:** PLAT-01, PLAT-02, PLAT-03, PLAT-04, PLAT-05, PLAT-06, DISC-01, DISC-02, DISC-03, NOTF-01, NOTF-02, NOTF-03, NOTF-04
 
 **Plans:**
-1. Launcher mode — new `feature/launcher` module with `LauncherActivity` (`HOME` + `DEFAULT` intent-filter); reuse `HomeScreen` composables; `WallpaperManager` background; native app drawer (swipe-up gesture → installed-apps list); `KeyguardManager` lock-screen awareness; per-app lock enforcement on PWA tap
-2. Home screen widget — `AppWidgetProvider` implementation in `feature/widget`; 4×2 grid of pinned PWA icons; tap opens `WebViewActivity` for the selected app; `RemoteViews` rendering with Coil-loaded icons
-3. PWA directory — static or remotely-fetched JSON catalogue; `feature/directory` with search/filter UI; "Install" tap pre-fills `AddWebAppScreen`; directory entries include URL, name, icon URL, category
-4. Web Push notifications — GeckoView `WebPushController` integration in `GeckoEngineManager` (arm64 guard); per-app Android `NotificationChannel`; permission management in `AppSettingsScreen`; per-app DND hour range in DataStore + `AlarmManager`/`NotificationManager` integration
+1. Launcher mode: new `feature/launcher` module with `LauncherActivity` (`HOME` + `DEFAULT` intent-filter); reuse `HomeScreen` composables; `WallpaperManager` background; native app drawer (swipe-up gesture → installed-apps list); `KeyguardManager` lock-screen awareness; per-app lock enforcement on PWA tap
+2. Home screen widget: `AppWidgetProvider` implementation in `feature/widget`; 4×2 grid of pinned PWA icons; tap opens `WebViewActivity` for the selected app; `RemoteViews` rendering with Coil-loaded icons
+3. PWA directory: static or remotely-fetched JSON catalogue; `feature/directory` with search/filter UI; "Install" tap pre-fills `AddWebAppScreen`; directory entries include URL, name, icon URL, category
+4. Web Push notifications: GeckoView `WebPushController` integration in `GeckoEngineManager` (arm64 guard); per-app Android `NotificationChannel`; permission management in `AppSettingsScreen`; per-app DND hour range in DataStore + `AlarmManager`/`NotificationManager` integration
 
 **Success Criteria:**
 1. User can select Shellify in "Choose default launcher" and the PWA grid appears as the home screen with the system wallpaper visible behind it
@@ -174,16 +174,16 @@ Plans:
 
 ## Phase 5: E2E Test Migration
 
-**Goal:** Replace all Espresso-based E2E instrumentation tests with Maestro flows — eliminating JVM/device flakiness, enabling plain-YAML test authoring, and unblocking faster CI iteration.
+**Goal:** Replace all Espresso-based E2E instrumentation tests with Maestro flows: eliminating JVM/device flakiness, enabling plain-YAML test authoring, and unblocking faster CI iteration.
 
 **Requirements:** TEST-01, TEST-02, TEST-03, TEST-04, TEST-05
 
 **Plans:**
-1. Audit & inventory — catalogue every existing Espresso E2E test class; map each to a user flow; mark unit/integration tests that stay as-is (out of scope)
-2. Maestro setup — add `maestro` CLI to CI toolchain; create `.maestro/` directory at repo root; update `run-instrumentation-tests` composite action to execute `maestro test` instead of `connectedDebugAndroidTest`
-3. Flow migration — rewrite each inventoried Espresso flow as a `.yaml` Maestro flow file (one file per user journey: add app, open app, lock/unlock, backup/restore, settings)
-4. Remove Espresso E2E code — delete migrated test classes from `app/src/androidTest/`; keep any non-E2E instrumentation tests (e.g. Room migration tests) untouched
-5. CI wiring — update `pull-request.yml`, `main.yml`, and `build_apk.yml` instrumentation-test jobs to run Maestro flows against an emulator; upload Maestro test reports as artifacts
+1. Audit & inventory: catalogue every existing Espresso E2E test class; map each to a user flow; mark unit/integration tests that stay as-is (out of scope)
+2. Maestro setup; add `maestro` CLI to CI toolchain; create `.maestro/` directory at repo root; update `run-instrumentation-tests` composite action to execute `maestro test` instead of `connectedDebugAndroidTest`
+3. Flow migration: rewrite each inventoried Espresso flow as a `.yaml` Maestro flow file (one file per user journey: add app, open app, lock/unlock, backup/restore, settings)
+4. Remove Espresso E2E code: delete migrated test classes from `app/src/androidTest/`; keep any non-E2E instrumentation tests (e.g. Room migration tests) untouched
+5. CI wiring: update `pull-request.yml`, `main.yml`, and `build_apk.yml` instrumentation-test jobs to run Maestro flows against an emulator; upload Maestro test reports as artifacts
 
 **Success Criteria:**
 1. All previously covered E2E user journeys have an equivalent Maestro `.yaml` flow and pass on CI
@@ -192,32 +192,32 @@ Plans:
 4. Maestro test report artifact is uploaded on every CI run
 
 **Dependencies:**
-- Maestro requires a running Android emulator or physical device on CI — verify emulator AVD setup in `run-instrumentation-tests` action
+- Maestro requires a running Android emulator or physical device on CI: verify emulator AVD setup in `run-instrumentation-tests` action
 - Room migration tests in `app/src/androidTest/` must be identified and excluded from deletion
 
 ---
 
 ## Phase 6: PWA Notification Handling
 
-**Goal:** Deliver a complete in-app notification experience for PWAs — receive, display, persist, and act on Web Push notifications sent by installed web apps, with per-app permission controls and DND scheduling.
+**Goal:** Deliver a complete in-app notification experience for PWAs: receive, display, persist, and act on Web Push notifications sent by installed web apps, with per-app permission controls and DND scheduling.
 
 **Requirements:** NOTF-01, NOTF-02, NOTF-03, NOTF-04
 
-**Depends on:** Phase 4 (Platform & Discovery) — Web Push infrastructure via GeckoView
+**Depends on:** Phase 4 (Platform & Discovery): Web Push infrastructure via GeckoView
 
 **Plans:** 6 plans across 3 waves
 
-**Wave 1** *(foundation — parallel)*
-- [x] 06-01-PLAN.md — Domain layer (NotificationPermission, PwaNotification, WebApp fields, 4 use cases) + DB migration 2→3 + NotificationEntity/DAO/RepositoryImpl
-- [x] 06-02-PLAN.md — core:webbridge module (NotificationBridge, ShellifyBridge, JsInjector) + TranslateBridge migration from core:translate
+**Wave 1** *(foundation: parallel)*
+- [x] 06-01-PLAN.md: Domain layer (NotificationPermission, PwaNotification, WebApp fields, 4 use cases) + DB migration 2→3 + NotificationEntity/DAO/RepositoryImpl
+- [x] 06-02-PLAN.md: core:webbridge module (NotificationBridge, ShellifyBridge, JsInjector) + TranslateBridge migration from core:translate
 
-**Wave 2** *(engine + UI — parallel, depends on Wave 1)*
-- [x] 06-03-PLAN.md — Engine: BrowserEngineCallback extension + WebNotificationDelegate + PermissionDelegate in GeckoViewEngine
-- [x] 06-04-PLAN.md — Settings UI: Notifications section in AppSettingsScreen, TimePickerHourDialog, DndTimeRow, AppSettingsViewModel methods, 19 strings (EN/FR/AR), Roborazzi goldens
+**Wave 2** *(engine + UI: parallel, depends on Wave 1)*
+- [x] 06-03-PLAN.md: Engine: BrowserEngineCallback extension + WebNotificationDelegate + PermissionDelegate in GeckoViewEngine
+- [x] 06-04-PLAN.md: Settings UI: Notifications section in AppSettingsScreen, TimePickerHourDialog, DndTimeRow, AppSettingsViewModel methods, 19 strings (EN/FR/AR), Roborazzi goldens
 
-**Wave 3** *(integration — depends on Wave 2)*
-- [x] 06-05-PLAN.md — WebViewActivity wiring: PwaNotificationDispatcher (permission/DND/rate-limit gates), ShellifyBridge attachment, NotificationBridge injection, permission AlertDialog, POST_NOTIFICATIONS runtime request
-- [x] 06-06-PLAN.md — BackgroundNotificationService (ForegroundService with specialUse type) + NotificationHistoryScreen + AppNavigation route + ShellifyApplication DI + 30-day TTL pruning + instrumented navigation test
+**Wave 3** *(integration: depends on Wave 2)*
+- [x] 06-05-PLAN.md: WebViewActivity wiring: PwaNotificationDispatcher (permission/DND/rate-limit gates), ShellifyBridge attachment, NotificationBridge injection, permission AlertDialog, POST_NOTIFICATIONS runtime request
+- [x] 06-06-PLAN.md: BackgroundNotificationService (ForegroundService with specialUse type) + NotificationHistoryScreen + AppNavigation route + ShellifyApplication DI + 30-day TTL pruning + instrumented navigation test
 
 **Cross-cutting constraints:**
 - DB migration 2→3 requires explicit Migration object + regenerated schemas/3.json (exportSchema = true)
@@ -240,9 +240,9 @@ Plans:
 
 ## Phase 7: Run Music in the Background
 
-**Goal:** Keep audio playing from PWAs when the screen is off or the app is backgrounded — enabling Spotify, YouTube Music, podcast, and radio PWAs to behave like native media apps.
+**Goal:** Keep audio playing from PWAs when the screen is off or the app is backgrounded: enabling Spotify, YouTube Music, podcast, and radio PWAs to behave like native media apps.
 
-**Requirements:** TBD — run `/gsd-plan-phase 7` to define
+**Requirements:** TBD, run `/gsd-plan-phase 7` to define
 
 **Depends on:** None
 
@@ -265,14 +265,14 @@ Plans:
 **Plans:** 3 plans across 2 waves
 
 **Wave 1** *(foundation)*
-- [x] 08-01-PLAN.md — Domain + DB layer: WebApp.swipeToRefreshEnabled, WebAppEntity column, MIGRATION_3_4 (3→4), WebAppMapper round-trip, migration test + mapper tests, 4.json schema commit
+- [x] 08-01-PLAN.md: Domain + DB layer: WebApp.swipeToRefreshEnabled, WebAppEntity column, MIGRATION_3_4 (3→4), WebAppMapper round-trip, migration test + mapper tests, 4.json schema commit
 
-**Wave 2** *(parallel — both depend on Wave 1)*
-- [x] 08-02-PLAN.md — Engine + View layer: swiperefreshlayout 1.2.0 dependency, GeckoViewEngine geckoScrollY field + canScrollUp(), SwipeRefreshLayout wrapping container in WebViewActivity, isRefreshing=false in onPageFinished + onError + onSslError
-- [x] 08-03-PLAN.md — Settings UI: AppSettingsViewModel.toggleSwipeToRefresh(), ToggleListItem in Control center section, settings_swipe_to_refresh strings in EN/FR/AR, ViewModel unit test, Roborazzi golden update
+**Wave 2** *(parallel: both depend on Wave 1)*
+- [x] 08-02-PLAN.md: Engine + View layer: swiperefreshlayout 1.2.0 dependency, GeckoViewEngine geckoScrollY field + canScrollUp(), SwipeRefreshLayout wrapping container in WebViewActivity, isRefreshing=false in onPageFinished + onError + onSslError
+- [x] 08-03-PLAN.md: Settings UI: AppSettingsViewModel.toggleSwipeToRefresh(), ToggleListItem in Control center section, settings_swipe_to_refresh strings in EN/FR/AR, ViewModel unit test, Roborazzi golden update
 
 **Cross-cutting constraints:**
-- BrowserEngine.reload() already exists — do NOT modify BrowserEngine.kt
+- BrowserEngine.reload() already exists; do NOT modify BrowserEngine.kt
 - SwipeRefreshLayout wraps container FrameLayout; container is not replaced
 - isRefreshing = false must be set in onPageFinished, onError, AND onSslError
 - Room migration 3→4 requires MIGRATION_3_4 object and committed 4.json schema file
@@ -290,7 +290,7 @@ Plans:
 
 **Goal:** Allow users to write and inject custom JavaScript into any PWA on page load, enabling per-app tweaks such as hiding UI elements, overriding behaviours, or adding convenience scripts.
 
-**Requirements:** TBD — run `/gsd-plan-phase 9` to define
+**Requirements:** TBD, run `/gsd-plan-phase 9` to define
 
 **Depends on:** None
 
@@ -306,9 +306,9 @@ Plans:
 
 **Goal:** Spoof or randomise per-PWA browser fingerprint signals (User-Agent, canvas, WebGL, fonts, screen metrics, timezone, language) so each app presents a distinct, unlinkable identity to tracking scripts.
 
-**Requirements:** TBD — run `/gsd-plan-phase 10` to define
+**Requirements:** TBD, run `/gsd-plan-phase 10` to define
 
-**Depends on:** Phase 2 (Privacy & Tor) — builds on the privacy hardening and per-app isolation foundations
+**Depends on:** Phase 2 (Privacy & Tor): builds on the privacy hardening and per-app isolation foundations
 
 **Plans:**
 - TBD
@@ -322,7 +322,7 @@ Plans:
 
 **Goal:** Let users cast media from any PWA to Chromecast or other casting targets directly from the control center.
 
-**Requirements:** TBD — run `/gsd-plan-phase 11` to define
+**Requirements:** TBD, run `/gsd-plan-phase 11` to define
 
 **Depends on:** None
 
@@ -338,7 +338,7 @@ Plans:
 
 **Goal:** Float a playing video from any PWA in a resizable overlay so users can keep watching while switching apps or returning to the home screen.
 
-**Requirements:** TBD — run `/gsd-plan-phase 12` to define
+**Requirements:** TBD, run `/gsd-plan-phase 12` to define
 
 **Depends on:** None
 
@@ -354,7 +354,7 @@ Plans:
 
 **Goal:** Surface per-PWA Android adaptive shortcuts on long-press of the home screen icon, enabling quick actions like "Open inbox" or "New post" without opening the app first.
 
-**Requirements:** TBD — run `/gsd-plan-phase 13` to define
+**Requirements:** TBD, run `/gsd-plan-phase 13` to define
 
 **Depends on:** None
 
@@ -370,9 +370,9 @@ Plans:
 
 **Goal:** Show unread count badges on PWA home screen icons, giving users at-a-glance awareness of pending notifications without opening the app.
 
-**Requirements:** TBD — run `/gsd-plan-phase 14` to define
+**Requirements:** TBD, run `/gsd-plan-phase 14` to define
 
-**Depends on:** Phase 6 (PWA Notification Handling) — badge counts driven by Web Push notifications
+**Depends on:** Phase 6 (PWA Notification Handling): badge counts driven by Web Push notifications
 
 **Plans:**
 - TBD
@@ -386,7 +386,7 @@ Plans:
 
 **Goal:** Provide an in-page text search (Ctrl+F equivalent) accessible from the WebView control center, letting users locate content on any page.
 
-**Requirements:** TBD — run `/gsd-plan-phase 15` to define
+**Requirements:** TBD, run `/gsd-plan-phase 15` to define
 
 **Depends on:** None
 
@@ -402,9 +402,9 @@ Plans:
 
 **Goal:** Let users export a PWA's full configuration (URL, icon, custom JS, CSS, block rules) as a `shellify://` deep link or QR code so the community can share ready-made app setups.
 
-**Requirements:** TBD — run `/gsd-plan-phase 16` to define
+**Requirements:** TBD, run `/gsd-plan-phase 16` to define
 
-**Depends on:** Phase 9 (Inject JS Script) — config bundle includes custom scripts
+**Depends on:** Phase 9 (Inject JS Script): config bundle includes custom scripts
 
 **Plans:**
 - TBD
@@ -426,15 +426,15 @@ Plans:
 
 Plans:
 
-**Wave 1** *(foundation — no dependencies)*
-- [x] 17-01-PLAN.md — core:webbridge foundation: download @mozilla/readability 0.6.0 minified asset, implement context-free ReadingModeBridge.buildScript with SPA-safe load guard + null-check + escapeHtml on title/byline + prefers-color-scheme CSS, ship ReadingModeBridgeTest (BRWS-01-a/b/c)
+**Wave 1** *(foundation, no dependencies)*
+- [x] 17-01-PLAN.md: core:webbridge foundation: download @mozilla/readability 0.6.0 minified asset, implement context-free ReadingModeBridge.buildScript with SPA-safe load guard + null-check + escapeHtml on title/byline + prefers-color-scheme CSS, ship ReadingModeBridgeTest (BRWS-01-a/b/c)
 
-**Wave 2** *(feature wiring — depends on Plan 01)*
-- [x] 17-02-PLAN.md — feature:webview wiring: WebViewUiState.isReadingModeActive + WebViewCommand.LoadReadingMode, WebViewViewModel.toggleReadingMode + onPageStarted reset, WebViewActivity lazy readabilityJs field + LoadReadingMode branch, WebViewControlCenter clickable Reading Mode row with state-driven label, 2 strings × 3 locales (EN/FR/AR), ViewModel tests + Roborazzi screenshot tests (BRWS-01-d/e/f/g/h)
+**Wave 2** *(feature wiring: depends on Plan 01)*
+- [x] 17-02-PLAN.md: feature:webview wiring: WebViewUiState.isReadingModeActive + WebViewCommand.LoadReadingMode, WebViewViewModel.toggleReadingMode + onPageStarted reset, WebViewActivity lazy readabilityJs field + LoadReadingMode branch, WebViewControlCenter clickable Reading Mode row with state-driven label, 2 strings × 3 locales (EN/FR/AR), ViewModel tests + Roborazzi screenshot tests (BRWS-01-d/e/f/g/h)
 
 **Cross-cutting constraints:**
-- Readability.js is bundled as a build-time asset at `core/webbridge/src/main/assets/readability.min.js` — never fetched at runtime
-- Activation is transient ViewModel UiState only — no DB migration, no `WebApp` field, no new screen
+- Readability.js is bundled as a build-time asset at `core/webbridge/src/main/assets/readability.min.js`, never fetched at runtime
+- Activation is transient ViewModel UiState only, no DB migration, no `WebApp` field, no new screen
 - `escapeHtml()` MUST wrap `article.title` and `article.byline` before DOM insertion (V5 XSS mitigation)
 - Reading-mode injection happens ONLY on the `LoadReadingMode` command, NOT in `onPageFinished`
 - All new string resources added to EN, FR, and AR locale files simultaneously
@@ -454,35 +454,35 @@ Plans:
 
 **Requirements:** PRX-01, PRX-02, PRX-03, PRX-04, PRX-05, PRX-06, PRX-07, PRX-08, PRX-09, PRX-10, PRX-11, PRX-12, PRX-13, PRX-14, PRX-15, PRX-16
 
-**Depends on:** Phase 2 (Privacy & Tor) — extends `ProxyConfig`, `GeckoEngineManager.applyProxySystemProperties`, and the per-app Tor settings pattern
+**Depends on:** Phase 2 (Privacy & Tor): extends `ProxyConfig`, `GeckoEngineManager.applyProxySystemProperties`, and the per-app Tor settings pattern
 
 **Plans:** 3 plans across 3 waves
 
 Plans:
 
 **Wave 1** *(foundation)*
-- [ ] 18-01-PLAN.md — Domain + DB foundation: ProxyType enum (NONE/SOCKS5/HTTP), 5 new WebApp fields (customProxyType/Host/Port/Username/Password), 5 WebAppEntity columns, MIGRATION_6_7 (6->7), AppDatabase v7 bump, WebAppMapper round-trip, 7.json schema, ProxyTypeTest + Migration6To7Test + WebAppMapperTest extensions
+- [ ] 18-01-PLAN.md: Domain + DB foundation: ProxyType enum (NONE/SOCKS5/HTTP), 5 new WebApp fields (customProxyType/Host/Port/Username/Password), 5 WebAppEntity columns, MIGRATION_6_7 (6->7), AppDatabase v7 bump, WebAppMapper round-trip, 7.json schema, ProxyTypeTest + Migration6To7Test + WebAppMapperTest extensions
 
-**Wave 2** *(engine integration — depends on Wave 1)*
-- [ ] 18-02-PLAN.md — Engine layer: ProxyConfig.Socks5/Http gain optional username/password (null defaults preserve Tor call site), GeckoEngineManager.applyProxySystemProperties full state machine over {Socks5, Http, None} with bleed-through prevention + Necko caveat comments, GeckoViewEngine.proxyConfigFor expanded to 4-branch when with port>0 + non-blank host guards, ProxyConfigTest/GeckoEngineManagerProxyTest/GeckoViewEngineProxyConfigTest extensions
+**Wave 2** *(engine integration: depends on Wave 1)*
+- [ ] 18-02-PLAN.md: Engine layer: ProxyConfig.Socks5/Http gain optional username/password (null defaults preserve Tor call site), GeckoEngineManager.applyProxySystemProperties full state machine over {Socks5, Http, None} with bleed-through prevention + Necko caveat comments, GeckoViewEngine.proxyConfigFor expanded to 4-branch when with port>0 + non-blank host guards, ProxyConfigTest/GeckoEngineManagerProxyTest/GeckoViewEngineProxyConfigTest extensions
 
-**Wave 3** *(UI + integration — depends on Waves 1 and 2; autonomous=false)*
-- [ ] 18-03-PLAN.md — UI + WebView wiring: ~20 string resources EN/FR/AR (settings_proxy_*, webview_proxy_*); AppSettingsViewModel mutual exclusion (setCustomProxyType + updated toggleUseTor + 2 toast commands); AppSettingsScreen CustomProxySection (SegmentedButton + 4 OutlinedTextFields + password eye toggle + GeckoView guard); WebViewUiState CustomProxyState sealed interface + DisableCustomProxy/RetryCustomProxy commands; WebViewActivity engine selection branch + command handling; WebViewControlCenter proxy card (parallel to Tor card); AppSettingsViewModelProxyTest + 4 Roborazzi goldens; end-of-phase human verification
+**Wave 3** *(UI + integration: depends on Waves 1 and 2; autonomous=false)*
+- [ ] 18-03-PLAN.md: UI + WebView wiring: ~20 string resources EN/FR/AR (settings_proxy_*, webview_proxy_*); AppSettingsViewModel mutual exclusion (setCustomProxyType + updated toggleUseTor + 2 toast commands); AppSettingsScreen CustomProxySection (SegmentedButton + 4 OutlinedTextFields + password eye toggle + GeckoView guard); WebViewUiState CustomProxyState sealed interface + DisableCustomProxy/RetryCustomProxy commands; WebViewActivity engine selection branch + command handling; WebViewControlCenter proxy card (parallel to Tor card); AppSettingsViewModelProxyTest + 4 Roborazzi goldens; end-of-phase human verification
 
 **Cross-cutting constraints:**
 - DB migration 6->7 requires explicit MIGRATION_6_7 object + committed 7.json schema (exportSchema = true)
 - ProxyConfig.Socks5/Http default-null credentials preserve existing Tor call site `ProxyConfig.Socks5(TOR_PROXY_HOST, TOR_PROXY_PORT)`
 - GeckoEngineManager.applyProxySystemProperties MUST clear all inactive-type properties on every transition (Pitfall 6)
 - proxyConfigFor MUST guard `port > 0` and `!host.isNullOrBlank()` before returning a custom Socks5/Http (Pitfall 7)
-- Custom proxy is GeckoView-only per D-01 — SystemWebView is greyed out with "Requires GeckoView engine" hint, identical to Tor
+- Custom proxy is GeckoView-only per D-01: SystemWebView is greyed out with "Requires GeckoView engine" hint, identical to Tor
 - Tor ↔ Custom Proxy mutual exclusion is bidirectional with Toast confirmation, never a dialog
 - Credentials are stored as plain SQLCipher-encrypted columns per D-04; never logged via Log.d
 - All ~20 new string resources added to EN/FR/AR locale files simultaneously
-- GeckoView Necko stack does not honor JVM `http.proxyHost` or `java.net.socks.username` for browser traffic — limitation documented in code comments (Research Pitfalls 1, 2)
+- GeckoView Necko stack does not honor JVM `http.proxyHost` or `java.net.socks.username` for browser traffic: limitation documented in code comments (Research Pitfalls 1, 2)
 
 **Success Criteria:**
 1. App Settings shows a Custom Proxy section below Tor with proxy type selector (SOCKS5/HTTP/None), host, port, username, password fields, and a password show/hide eye toggle
-2. Enabling SOCKS5 or HTTP while Tor is active auto-disables Tor and shows a Toast "Custom proxy enabled — Tor routing disabled for this app." Enabling Tor while proxy is active clears the proxy with Toast "Tor enabled — custom proxy cleared for this app."
+2. Enabling SOCKS5 or HTTP while Tor is active auto-disables Tor and shows a Toast "Custom proxy enabled: Tor routing disabled for this app." Enabling Tor while proxy is active clears the proxy with Toast "Tor enabled; custom proxy cleared for this app."
 3. Custom Proxy section greyed out with "Requires GeckoView engine" hint when engineType=SYSTEM_WEBVIEW
 4. Opening a GeckoView app with a configured SOCKS5 proxy routes traffic through that proxy; the displayed external IP matches the proxy exit node
 5. WebViewControlCenter shows a proxy card (parallel to Tor card) when customProxyType != NONE, with disable (session) and retry (when unreachable) icons
@@ -495,9 +495,9 @@ Plans:
 
 **Goal:** Let users set a daily time cap per PWA with a soft block screen when the limit is reached, positioning Shellify as a digital wellbeing tool alongside its privacy features.
 
-**Requirements:** TBD — run `/gsd-plan-phase 19` to define
+**Requirements:** TBD, run `/gsd-plan-phase 19` to define
 
-**Depends on:** Phase 3 (Productivity & Insights) — session tracking data powers the time accounting
+**Depends on:** Phase 3 (Productivity & Insights): session tracking data powers the time accounting
 
 **Plans:**
 - TBD
@@ -511,7 +511,7 @@ Plans:
 
 **Goal:** Let users import browser bookmarks from Chrome or Firefox and convert them into Shellify PWAs in one step, dramatically lowering the migration barrier for new users.
 
-**Requirements:** TBD — run `/gsd-plan-phase 20` to define
+**Requirements:** TBD, run `/gsd-plan-phase 20` to define
 
 **Depends on:** None
 
@@ -525,11 +525,11 @@ Plans:
 
 ## Phase 21: Profiles Support
 
-**Goal:** Introduce guest and named profiles so users can maintain independent sets of apps, sessions, and settings — enabling work/personal separation or shared-device use cases.
+**Goal:** Introduce guest and named profiles so users can maintain independent sets of apps, sessions, and settings: enabling work/personal separation or shared-device use cases.
 
-**Requirements:** TBD — run `/gsd-plan-phase 21` to define
+**Requirements:** TBD, run `/gsd-plan-phase 21` to define
 
-**Depends on:** Phase 2 (Privacy & Tor) — isolation primitives underpin per-profile separation
+**Depends on:** Phase 2 (Privacy & Tor): isolation primitives underpin per-profile separation
 
 **Plans:**
 - TBD
@@ -549,19 +549,19 @@ Plans:
 
 **Plans:** 6/6 plans complete
 
-**Wave 1** *(parallel — no dependencies)*
-- [x] 22-01-PLAN.md — core:domain layer: NetworkRequestLog model, NetworkRequestLogRepository interface, LogNetworkRequestUseCase, GetNetworkLogUseCase, DeleteOldNetworkLogsUseCase + unit tests
-- [x] 22-02-PLAN.md — Engine capture: BrowserEngineCallback.onRequestIntercepted default no-op, SystemWebViewEngine block-body refactor + sub-resource callback, GeckoViewEngine ContentBlocking.Delegate + onPageStart + engine unit tests
+**Wave 1** *(parallel, no dependencies)*
+- [x] 22-01-PLAN.md: core:domain layer: NetworkRequestLog model, NetworkRequestLogRepository interface, LogNetworkRequestUseCase, GetNetworkLogUseCase, DeleteOldNetworkLogsUseCase + unit tests
+- [x] 22-02-PLAN.md: Engine capture: BrowserEngineCallback.onRequestIntercepted default no-op, SystemWebViewEngine block-body refactor + sub-resource callback, GeckoViewEngine ContentBlocking.Delegate + onPageStart + engine unit tests
 
 **Wave 2** *(depends on Wave 1 domain layer)*
-- [x] 22-03-PLAN.md — core:database layer: NetworkRequestLogEntity, NetworkRequestLogDao, NetworkRequestLogMapper, NetworkRequestLogRepositoryImpl, MIGRATION_4_5, AppDatabase v5 bump + migration test
+- [x] 22-03-PLAN.md: core:database layer: NetworkRequestLogEntity, NetworkRequestLogDao, NetworkRequestLogMapper, NetworkRequestLogRepositoryImpl, MIGRATION_4_5, AppDatabase v5 bump + migration test
 
-**Wave 3** *(parallel — both depend on Wave 1; Plan 04 also depends on Wave 2)*
-- [x] 22-04-PLAN.md — feature:webview in-session layer: NetworkRequestLogger, NetworkLogSheet (live ModalBottomSheet overlay), WebViewControlCenter network log entry, WebViewActivity wiring, WebViewServiceProvider use case extension
-- [x] 22-05-PLAN.md — feature:settings history screen: NetworkLogHistoryViewModel (session-grouped UiState), NetworkLogHistoryScreen (Scaffold + LazyColumn), ViewModel unit tests + Roborazzi screenshot tests
+**Wave 3** *(parallel: both depend on Wave 1; Plan 04 also depends on Wave 2)*
+- [x] 22-04-PLAN.md: feature:webview in-session layer: NetworkRequestLogger, NetworkLogSheet (live ModalBottomSheet overlay), WebViewControlCenter network log entry, WebViewActivity wiring, WebViewServiceProvider use case extension
+- [x] 22-05-PLAN.md: feature:settings history screen: NetworkLogHistoryViewModel (session-grouped UiState), NetworkLogHistoryScreen (Scaffold + LazyColumn), ViewModel unit tests + Roborazzi screenshot tests
 
 **Wave 4** *(depends on Wave 3 outputs)*
-- [x] 22-06-PLAN.md — Integration: Screen.NetworkLog route, AppNavigation composable, ShellifyApplication DI wiring + startup prune, AppSettingsViewModel command + AppSettingsScreen entry, all 13 string resources (EN + FR + AR)
+- [x] 22-06-PLAN.md: Integration: Screen.NetworkLog route, AppNavigation composable, ShellifyApplication DI wiring + startup prune, AppSettingsViewModel command + AppSettingsScreen entry, all 13 string resources (EN + FR + AR)
 
 **Success Criteria:**
 1. Tapping the Network log button in the WebViewActivity control center opens a live bottom sheet listing domains contacted during the current session, with blocked domains shown in red with a shield icon
@@ -575,9 +575,9 @@ Plans:
 
 **Goal:** Surface `console.log`, `console.warn`, and `console.error` output from any PWA in a slide-up developer panel, making custom JS injection (Phase 9) practical to debug.
 
-**Requirements:** TBD — run `/gsd-plan-phase 23` to define
+**Requirements:** TBD, run `/gsd-plan-phase 23` to define
 
-**Depends on:** Phase 9 (Inject JS Script) — primary use case is debugging injected scripts
+**Depends on:** Phase 9 (Inject JS Script): primary use case is debugging injected scripts
 
 **Plans:**
 - TBD
@@ -589,11 +589,11 @@ Plans:
 
 ## Phase 24: Community Plugin Engine for PWA Apps
 
-**Goal:** Let users discover, install, and manage community-authored plugins from a built-in marketplace. Each plugin injects JavaScript into a target PWA on page load, enabling the community to ship new per-app behaviours (ad-hiders, UI tweaks, automation scripts, dark-mode overrides, etc.) without Shellify releasing a native update. Plugins are sandboxed to their target PWA — they never touch Shellify's own UI or other apps.
+**Goal:** Let users discover, install, and manage community-authored plugins from a built-in marketplace. Each plugin injects JavaScript into a target PWA on page load, enabling the community to ship new per-app behaviours (ad-hiders, UI tweaks, automation scripts, dark-mode overrides, etc.) without Shellify releasing a native update. Plugins are sandboxed to their target PWA; they never touch Shellify's own UI or other apps.
 
-**Requirements:** TBD — run `/gsd-plan-phase 24` to define
+**Requirements:** TBD, run `/gsd-plan-phase 24` to define
 
-**Depends on:** Phase 9 (Inject JS Script to Website for PWA Editing) — the plugin runtime reuses the JS injection pipeline established in Phase 9 as its execution layer
+**Depends on:** Phase 9 (Inject JS Script to Website for PWA Editing): the plugin runtime reuses the JS injection pipeline established in Phase 9 as its execution layer
 
 **Plans:**
 - TBD
@@ -616,4 +616,4 @@ Plans:
 ---
 
 *Roadmap created: 2026-05-15*
-*Last updated: 2026-05-25 — Phase 24 added (Community Plugin Engine)*
+*Last updated: 2026-05-25: Phase 24 added (Community Plugin Engine)*

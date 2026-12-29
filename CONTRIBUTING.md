@@ -42,7 +42,7 @@ cd shellify
 ./gradlew assembleDebug
 ```
 
-No manual SDK path configuration is needed — convention plugins in `build-logic/` handle all defaults.
+No manual SDK path configuration is needed: convention plugins in `build-logic/` handle all defaults.
 
 ---
 
@@ -104,7 +104,7 @@ chore/<short-description>
 2. Make your changes, following the code style rules below
 3. Add or update tests for your change
 4. Run the full check suite locally (see [Testing](#testing))
-5. Open a PR against `main` — the PR template will guide you
+5. Open a PR against `main`: the PR template will guide you
 6. CI must pass before merging
 7. At least one approval is required
 
@@ -185,7 +185,7 @@ Commit the updated images alongside your code change.
 
 - New use cases, mappers, and utilities require unit tests
 - New Compose screens require at least one Roborazzi screenshot test
-- Architecture layer rules are enforced by Konsist — they run automatically with unit tests
+- Architecture layer rules are enforced by Konsist; they run automatically with unit tests
 
 ---
 
@@ -222,9 +222,9 @@ See `build-logic/src/main/kotlin/` for the convention plugin implementations.
 
 Use the GitHub issue templates:
 
-- **Bug** — unexpected behavior with steps to reproduce
-- **Feature request** — problem + proposed solution
-- **Task** — internal engineering work
-- **Question** — anything else
+- **Bug**: unexpected behavior with steps to reproduce
+- **Feature request**: problem + proposed solution
+- **Task**: internal engineering work
+- **Question**: anything else
 
-For security vulnerabilities, email [contact@shellify.app](mailto:contact@shellify.app) directly — do not open a public issue.
+For security vulnerabilities, email [contact@shellify.app](mailto:contact@shellify.app) directly; do not open a public issue.

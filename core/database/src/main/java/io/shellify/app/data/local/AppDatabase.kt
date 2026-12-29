@@ -52,7 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         private fun buildDatabase(context: Context, crypto: CryptoManager): AppDatabase {
             // Passphrase is a random 32-byte secret encrypted at rest in SharedPreferences.
-            // Zeroed immediately after the factory copies it — before Room.build() runs.
+            // Zeroed immediately after the factory copies it, before Room.build() runs.
             val passphrase = crypto.databasePassphrase()
             val factory = try {
                 SupportOpenHelperFactory(passphrase)

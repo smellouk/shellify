@@ -142,12 +142,12 @@ class DatabaseMigrationTest {
                 )"""
             )
             // MigrationTestHelper doesn't run PRAGMA foreign_keys = ON automatically the way
-            // Room's own open helper does — enable it explicitly before the DELETE.
+            // Room's own open helper does, so enable it explicitly before the DELETE.
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL("DELETE FROM categories WHERE id = 1")
             db.query("SELECT categoryId FROM web_apps WHERE name = 'App'").use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                // ForeignKey(onDelete = SET_NULL) — categoryId must be NULL after parent deleted
+                // ForeignKey(onDelete = SET_NULL): categoryId must be NULL after parent deleted
                 assertTrue("categoryId should be NULL after category deletion", cursor.isNull(0))
             }
         }
@@ -326,7 +326,7 @@ class DatabaseMigrationTest {
                 assertEquals(0, cursor.getInt(1))
             }
 
-            // Step 6: verify ON DELETE CASCADE — deleting the WebApp removes its logs.
+            // Step 6: verify ON DELETE CASCADE; deleting the WebApp removes its logs.
             db.execSQL("PRAGMA foreign_keys = ON")
             db.execSQL("DELETE FROM web_apps WHERE id = 1")
             db.query("SELECT id FROM network_request_logs WHERE app_id = 1").use { cursor ->
@@ -338,7 +338,7 @@ class DatabaseMigrationTest {
     companion object {
         private const val TEST_DB_NAME = "migration-test.db"
 
-        // Fixed passphrase for instrumented tests only — never used in production.
+        // Fixed passphrase for instrumented tests only, never used in production.
         private val TEST_PASSPHRASE = "shellify-test-passphrase".toByteArray()
     }
 }

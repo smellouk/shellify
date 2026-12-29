@@ -1,9 +1,9 @@
 # Unit Tests (JVM)
 
 JVM tests that run without a device. The patterns here apply to **all** modules:
-- `app/src/test/` — screenshot regression and architecture tests
-- `feature/*/src/test/` — ViewModel tests
-- `core/*/src/test/` — use case, mapper, and utility tests
+- `app/src/test/`: screenshot regression and architecture tests
+- `feature/*/src/test/`: ViewModel tests
+- `core/*/src/test/`: use case, mapper, and utility tests
 
 Run: `./gradlew testDebugUnitTest`
 
@@ -13,12 +13,12 @@ Run: `./gradlew testDebugUnitTest`
 
 ```
 test/
-  snapshots/          Roborazzi golden images — commit alongside screen changes
+  snapshots/          Roborazzi golden images: commit alongside screen changes
   architecture/       Konsist architecture rule tests
   screenshot/         Robolectric + Roborazzi screenshot tests per screen
 ```
 
-Feature and core modules only contain plain JUnit tests — no snapshots directory.
+Feature and core modules only contain plain JUnit tests, no snapshots directory.
 
 ---
 
@@ -72,7 +72,7 @@ class SaveWebAppUseCaseTest {
 }
 ```
 
-### Screenshot (Robolectric + Roborazzi) — app/src/test/ only
+### Screenshot (Robolectric + Roborazzi): app/src/test/ only
 
 ```kotlin
 @RunWith(RobolectricTestRunner::class)
@@ -100,9 +100,9 @@ After any UI change, regenerate goldens and **commit the updated images**:
 ./gradlew recordRoborazziDebug
 ```
 
-### Architecture rules (Konsist) — app/src/test/ only
+### Architecture rules (Konsist): app/src/test/ only
 
-Architecture tests run automatically as part of `testDebugUnitTest`. Do not suppress failures — fix the violation instead.
+Architecture tests run automatically as part of `testDebugUnitTest`. Do not suppress failures: fix the violation instead.
 
 ---
 
@@ -115,7 +115,7 @@ testImplementation(libs.mockk)
 testImplementation(libs.kotlinx.coroutines.test) // if testing coroutines
 ```
 
-**App module** (`src/test/`) — already configured, adding screenshot tests needs:
+**App module** (`src/test/`): already configured, adding screenshot tests needs:
 ```kotlin
 testImplementation(libs.robolectric)
 testImplementation(libs.roborazzi)
@@ -128,4 +128,4 @@ testImplementation(libs.compose.ui.test.junit4)
 
 ## `internal` visibility
 
-Unlike `androidTest`, the `src/test/` source set is compiled together with `src/main/` as the same Kotlin module. `internal` declarations are fully accessible here — no `@VisibleForTesting` needed for unit tests.
+Unlike `androidTest`, the `src/test/` source set is compiled together with `src/main/` as the same Kotlin module. `internal` declarations are fully accessible here, no `@VisibleForTesting` needed for unit tests.

@@ -56,7 +56,7 @@ internal fun dispatchContentBlocked(uri: String, isBlocking: Boolean, cb: Browse
 }
 
 // Extracted for symmetric testability with dispatchContentBlocked.
-// onContentLoaded fires for resources that were loaded (not blocked) — always blocked=false.
+// onContentLoaded fires for resources that were loaded (not blocked), always blocked=false.
 internal fun dispatchContentLoaded(uri: String, cb: BrowserEngineCallback) {
     cb.onRequestIntercepted(uri, blocked = false)
 }
@@ -122,7 +122,7 @@ class GeckoViewEngine(
         val session = buildSession(callback)
         this.session = session
 
-        // WebNotificationDelegate is runtime-scoped (GeckoView 140 API) — one delegate for all sessions.
+        // WebNotificationDelegate is runtime-scoped (GeckoView 140 API): one delegate for all sessions.
         // Overwrite on each createView so the active callback is always current.
         engineManager.getRuntime().setWebNotificationDelegate(object : WebNotificationDelegate {
             override fun onShowNotification(notification: WebNotification) {
@@ -173,7 +173,7 @@ class GeckoViewEngine(
                 cb.onDownload(response.toDownloadRequest())
 
             override fun onCrash(session: GeckoSession) {
-                Log.e(TAG, "GeckoSession crashed — attempting recovery")
+                Log.e(TAG, "GeckoSession crashed: attempting recovery")
                 cb.onError(-1, "Engine crashed, recovering…")
                 recoverFromCrash()
             }
@@ -267,7 +267,7 @@ class GeckoViewEngine(
         // Consolidate delegate wiring via factory so both GeckoViewEngine (foreground)
         // and BackgroundNotificationService (background) share the same delegate logic.
         // Persist the grant via StorageController so Notification.permission === 'granted'
-        // survives page reloads — GeckoView's VALUE_ALLOW is per-request only without this.
+        // survives page reloads: GeckoView's VALUE_ALLOW is per-request only without this.
         NotificationDelegateFactory.attach(s, cb) { perm ->
             engineManager.getRuntime().storageController.setPermission(
                 perm,
@@ -279,7 +279,7 @@ class GeckoViewEngine(
     }
 
     // Honour window.open() / OAuth popups by returning a NEW child session (the onNewSession
-    // contract requires an unopened session — GeckoView opens it). The child inherits the parent's
+    // contract requires an unopened session: GeckoView opens it). The child inherits the parent's
     // settings, crucially the contextId, so it shares cookies/storage with the opener and the
     // "Sign in with Google" cookies it sets are visible to the page that requested the popup.
     private fun openPopupSession(parent: GeckoSession): GeckoSession {
@@ -339,7 +339,7 @@ class GeckoViewEngine(
         }
 
         // GeckoView accepts an unopened session and renders it once GeckoView core opens the
-        // returned session (bug 1510314). Do NOT call open() here — that violates the contract.
+        // returned session (bug 1510314). Do NOT call open() here; that violates the contract.
         popupView.setSession(popupSession)
         popups.add(handle)
         cb?.onShowPopup(popupView)

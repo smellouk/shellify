@@ -25,7 +25,7 @@ import java.util.UUID
  *
  * Usage order matters:
  *   1. Call [attachProfile] BEFORE the WebView is added to the view hierarchy (API 33+ requirement).
- *   2. Call [restoreSession] (suspend) BEFORE loadUrl — awaits cookie restore on API < 33.
+ *   2. Call [restoreSession] (suspend) BEFORE loadUrl: awaits cookie restore on API < 33.
  */
 class IsolationManager(
     context: Context,
@@ -63,7 +63,7 @@ class IsolationManager(
     /**
      * Commits the session's cookies to the shared store immediately. WebView writes cookies lazily
      * with no guaranteed cross-context visibility, so call this when cookies have just changed (e.g.
-     * a login popup closing) or when leaving the app — otherwise the main view, or another app in the
+     * a login popup closing) or when leaving the app; otherwise the main view, or another app in the
      * same shared profile, may read a stale jar and appear logged out.
      */
     fun flush(isolationId: String) {
@@ -79,7 +79,7 @@ class IsolationManager(
     fun onSessionEnd(isolationId: String, visitedUrls: Set<String>) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Profiles auto-persist, but cookies are only guaranteed on disk after an explicit
-            // flush — without it a session can be lost across app/process restarts (and not shared).
+            // flush. Without it a session can be lost across app/process restarts (and not shared).
             scope.launch { WebViewProfileManager.flush(isolationId) }
         } else {
             // Undispatched: takes the lock now, ahead of a session that starts right after this call.

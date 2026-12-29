@@ -627,7 +627,7 @@ fun AppSettingsScreen(
                     label = stringResource(R.string.settings_tracker_blocking),
                     checked = app.trackerBlockingEnabled,
                     onToggle = viewModel::toggleTrackerBlocking,
-                    // TrackChanges is not available in filled icons — use Security as fallback per UI-SPEC
+                    // TrackChanges is not available in filled icons; use Security as fallback per UI-SPEC
                     icon = { Icon(Icons.Default.Security, null) },
                 )
                 CardDivider()

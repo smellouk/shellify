@@ -138,7 +138,7 @@ class WebViewViewModelTorTest {
         // Use runCurrent() instead of advanceUntilIdle() here and below.
         // advanceUntilIdle() advances virtual time through ALL pending delays, including
         // the TOR_STARTUP_TIMEOUT_MS delay, which would fire the timeout and emit an error
-        // before TorState.Ready ever arrives — causing a false failure.
+        // before TorState.Ready ever arrives, causing a false failure.
         runCurrent()
 
         // Should NOT have emitted LoadUrl yet while Connecting
@@ -149,7 +149,7 @@ class WebViewViewModelTorTest {
         runCurrent()
         assertFalse("No LoadUrl while Connecting", commands.any { it is WebViewCommand.LoadUrl })
 
-        // Emit Ready — now LoadUrl should be dispatched.
+        // Emit Ready: now LoadUrl should be dispatched.
         // advanceUntilIdle() is safe here because withTimeoutOrNull cancels its internal timer
         // the moment filter.first() returns TorState.Ready, leaving no residual delayed tasks.
         torStateFlow.value = TorState.Ready
@@ -220,7 +220,7 @@ class WebViewViewModelTorTest {
     @Test
     fun `when tor startup exceeds timeout, onAppReady surfaces error instead of freezing`() =
         testScope.runTest {
-            // TorService is stuck at Connecting — no Ready/Error broadcast ever arrives.
+            // TorService is stuck at Connecting, no Ready/Error broadcast ever arrives.
             torStateFlow.value = TorState.Connecting
             val vm = createViewModel(torApp)
             runCurrent()  // Run vm init without advancing virtual time.

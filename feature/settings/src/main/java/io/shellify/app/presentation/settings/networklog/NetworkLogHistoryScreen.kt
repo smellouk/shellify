@@ -166,7 +166,7 @@ private fun NetworkLogSessionList(
     sessions: List<SessionGroup>,
     modifier: Modifier = Modifier,
 ) {
-    // Accordion: one expanded hostname per session — null means none open.
+    // Accordion: one expanded hostname per session; null means none open.
     val expandedBySession = remember { mutableStateMapOf<String, String?>() }
     LazyColumn(modifier = modifier.fillMaxSize()) {
         sessions.forEach { group ->

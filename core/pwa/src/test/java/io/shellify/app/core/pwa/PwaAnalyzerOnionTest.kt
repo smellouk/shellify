@@ -10,11 +10,11 @@ import org.junit.Test
  * Verifies that PwaAnalyzer handles .onion URLs correctly (Plan 02-05 Task 4).
  *
  * Four behaviours:
- *  O1: extractOrigin("http://host.onion") returns "http://host.onion" — preserves http scheme
- *  O2: extractOrigin("http://host.onion/path") returns "http://host.onion" — strips path
- *  O3: extractOrigin("https://host.onion") returns "https://host.onion" — preserves https scheme
+ *  O1: extractOrigin("http://host.onion") returns "http://host.onion", preserves http scheme
+ *  O2: extractOrigin("http://host.onion/path") returns "http://host.onion", strips path
+ *  O3: extractOrigin("https://host.onion") returns "https://host.onion", preserves https scheme
  *  O4: Protocol-relative URL "//host.onion/manifest" for an http base is resolved to http://
- *      (not https://) — no forced scheme upgrade for onion resources
+ *      (not https://), no forced scheme upgrade for onion resources
  */
 class PwaAnalyzerOnionTest {
 

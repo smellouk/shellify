@@ -169,7 +169,7 @@ class WebViewActivity : FragmentActivity() {
     // Link from the intent, held here until the ViewModel exists (the app is read from the DB first).
     private var launchLink: String? = null
 
-    // Effective theme color for the current session — set once in initWithApp.
+    // Effective theme color for the current session; set once in initWithApp.
     // Equals IncognitoPurpleHex when alwaysIncognito is on; otherwise the app's themeColor.
     // Stored at activity scope so onResume can re-apply it without re-reading the DB.
     private var effectiveThemeColorHex: String? = null
@@ -181,10 +181,10 @@ class WebViewActivity : FragmentActivity() {
     private val showNetworkLog = MutableStateFlow(false)
 
     // Readability.js asset is loaded once at first reading-mode activation and reused for all
-    // subsequent toggles — avoids repeated asset I/O on every tap (RESEARCH Pitfall 2).
+    // subsequent toggles: avoids repeated asset I/O on every tap (RESEARCH Pitfall 2).
     private val readabilityJs: String by lazy { assets.open("readability.min.js").bufferedReader().readText() }
 
-    // Registered in onCreate — must be registered before the Activity reaches STARTED.
+    // Registered in onCreate: must be registered before the Activity reaches STARTED.
     private val postNotificationsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -320,7 +320,7 @@ class WebViewActivity : FragmentActivity() {
         // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
         val sessionIsolationId = viewModel.sessionIsolationId
         // Logger is only created for real app sessions (appId != -1L).
-        // Preview sessions have no app identity, so network logging is skipped entirely — the null
+        // Preview sessions have no app identity, so network logging is skipped entirely: the null
         // check in the engine callback is the guard. Incognito and Tor apps log in memory only.
         networkRequestLogger = if (appId != -1L) {
             NetworkRequestLogger(
@@ -431,7 +431,7 @@ class WebViewActivity : FragmentActivity() {
 
         swipeRefreshLayout.addView(container)
         // SwipeRefreshLayout is the root view after edge-to-edge is enabled. Register the insets
-        // listener here — not on container — so insets are reliably dispatched to the actual root.
+        // listener here (not on container) so insets are reliably dispatched to the actual root.
         // displayCutout handles punch-hole cameras; topInset = max(statusBar, cutout) pushes
         // the spinner below the camera and status bar without double-counting.
         ViewCompat.setOnApplyWindowInsetsListener(swipeRefreshLayout) { _, insets ->
@@ -471,7 +471,7 @@ class WebViewActivity : FragmentActivity() {
         observeState(app, pwaApp)
         collectCommands()
 
-        // Track that this Activity is actively showing the app — used by BackgroundNotificationService
+        // Track that this Activity is actively showing the app, used by BackgroundNotificationService
         // to avoid creating a competing GeckoSession for the same appId (T-06-30).
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
     }
@@ -720,7 +720,7 @@ class WebViewActivity : FragmentActivity() {
                         WebViewCommand.NavigateHome -> finish()
                         // NewTorIdentityRequested: torState transitions Ready->Connecting->Ready
                         // automatically via TorManager BroadcastReceiver. The bootstrap chip
-                        // will reappear on its own — no explicit UI action needed here.
+                        // will reappear on its own. No explicit UI action needed here.
                         WebViewCommand.NewTorIdentityRequested -> Unit
                         WebViewCommand.LoadReadingMode -> {
                             runCatching {
@@ -1054,7 +1054,7 @@ class WebViewActivity : FragmentActivity() {
             }
 
             override fun onShowPopup(view: View) {
-                // System WebView popups are fresh WebViews without the per-app profile — attach the
+                // System WebView popups are fresh WebViews without the per-app profile: attach the
                 // same isolation profile so OAuth cookies land in (and are read from) the app's store.
                 // GeckoView popups inherit the parent contextId, so they need no extra wiring.
                 if (view is WebView) isolationManager.attachProfile(view, viewModel.sessionIsolationId)
@@ -1072,7 +1072,7 @@ class WebViewActivity : FragmentActivity() {
             override fun onClosePopup(view: View) {
                 popupOverlays.remove(view)
                 (view.parent as? ViewGroup)?.removeView(view)
-                // An OAuth/login popup just closed — commit the cookies it set so the main view (and
+                // An OAuth/login popup just closed: commit the cookies it set so the main view (and
                 // other apps sharing this profile) see the session immediately, not after a lazy flush.
                 viewModel.flushSession()
             }
@@ -1090,7 +1090,7 @@ class WebViewActivity : FragmentActivity() {
             }
 
             override fun onRequestIntercepted(url: String, blocked: Boolean) {
-                // logger is null for preview sessions — safe no-op.
+                // logger is null for preview sessions: safe no-op.
                 networkRequestLogger?.onRequestIntercepted(url, blocked)
             }
         }
@@ -1275,7 +1275,7 @@ class WebViewActivity : FragmentActivity() {
             // Reclaim the runtime-scoped WebNotificationDelegate that the background service may
             // have overwritten so notifications route through the ViewModel (in-app handling).
             (engine as GeckoViewEngine).reattachNotificationDelegate()
-            // The foreground Activity now handles notifications — stop the background service.
+            // The foreground Activity now handles notifications: stop the background service.
             val stopIntent = android.content.Intent(this, BackgroundNotificationService::class.java)
                 .apply { action = BackgroundNotificationService.ACTION_STOP }
             startService(stopIntent)
@@ -1311,7 +1311,7 @@ class WebViewActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // viewModel is initialized asynchronously for appId launches — guard until ready.
+        // viewModel is initialized asynchronously for appId launches: guard until ready.
         if (::viewModel.isInitialized) {
             viewModel.uiState.value.app?.let { applyTaskDescription(it, effectiveThemeColorHex) }
         }
@@ -1324,7 +1324,7 @@ class WebViewActivity : FragmentActivity() {
         if (::viewModel.isInitialized && !isChangingConfigurations) {
             viewModel.onSessionEnd()
         }
-        // Cancel the logger scope before engine destroy — prevents orphaned IO coroutines.
+        // Cancel the logger scope before engine destroy: prevents orphaned IO coroutines.
         networkRequestLogger?.cancel()
         // unregisterActiveApp was already called in onStop(); engine.destroy() closes the session.
         fileChooser.cancelPending()

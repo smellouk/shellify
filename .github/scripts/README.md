@@ -4,4 +4,4 @@ Shell scripts used by CI workflows. Stored as committed files rather than inline
 
 | Script | Used by |
 |--------|---------|
-| `smoke-test.sh` | `main.yml` — installs the release APK on the emulator and verifies the app launches without crashing |
+| `smoke-test.sh` | `main.yml`: installs the release APK on the emulator and verifies the app launches without crashing |

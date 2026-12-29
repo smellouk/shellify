@@ -124,7 +124,7 @@ class CategoryDeleteAllE2ETest {
     // ─── D-CAT-03 ─────────────────────────────────────────────────────────────
 
     /**
-     * D-CAT-03: tapping Cancel dismisses the dialog — the dialog title is no longer shown.
+     * D-CAT-03: tapping Cancel dismisses the dialog; the dialog title is no longer shown.
      * The delete-all action on the ViewModel must NOT have been called.
      */
     @Test

@@ -1,10 +1,10 @@
 # `core:locale`
 
-> Runtime language switching without app restart — wraps the app Context with the user's chosen Locale
+> Runtime language switching without app restart: wraps the app Context with the user's chosen Locale
 
 ## Overview
 
-`core:locale` is a small, zero-dependency utility module that overrides the system locale for Shellify's Context chain at startup. By wrapping the `Context` in `MainActivity.attachBaseContext()`, every string resource resolution across all modules uses the user-selected language — without touching the device-wide locale and without requiring an app restart.
+`core:locale` is a small, zero-dependency utility module that overrides the system locale for Shellify's Context chain at startup. By wrapping the `Context` in `MainActivity.attachBaseContext()`, every string resource resolution across all modules uses the user-selected language, without touching the device-wide locale and without requiring an app restart.
 
 - Namespace: `io.shellify.core.locale`
 - Convention plugin: `shellify.android.library`
@@ -12,9 +12,9 @@
 ## Purpose
 
 - Provide runtime language switching for the three supported locales (English, French, Arabic)
-- Change the UI language without restarting the app — `attachBaseContext` runs on every Activity creation
+- Change the UI language without restarting the app: `attachBaseContext` runs on every Activity creation
 - Ensure RTL layout is applied automatically for Arabic via the wrapped Context
-- Keep the implementation minimal — no external libraries needed
+- Keep the implementation minimal, no external libraries needed
 
 ## Key Classes / Files
 
@@ -28,7 +28,7 @@
 object LocaleHelper {
     /**
      * Returns a new Context that resolves all string resources in [locale].
-     * Call this inside Activity.attachBaseContext() — before super().
+     * Call this inside Activity.attachBaseContext(), before super().
      */
     fun wrap(context: Context, locale: Locale): Context
 }
@@ -111,9 +111,9 @@ sequenceDiagram
 
 | Item | Notes |
 |---|---|
-| Module size | Minimal — one `object` class, one dependency |
-| Locale application point | `MainActivity.attachBaseContext()` — covers the full Activity view hierarchy |
-| RTL support | Automatic — Android applies RTL layout when `Locale` has RTL script |
+| Module size | Minimal: one `object` class, one dependency |
+| Locale application point | `MainActivity.attachBaseContext()`: covers the full Activity view hierarchy |
+| RTL support | Automatic: Android applies RTL layout when `Locale` has RTL script |
 | Language storage | Delegated to `core:theme` (`ThemeManager.selectedLanguage`) |
 | Activity recreation | Required for a full layout refresh after language change; not required for text-only changes if the Context is re-wrapped |
 | Minimum API | API 17+ for `createConfigurationContext()` (standard on all supported devices) |

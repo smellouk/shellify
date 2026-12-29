@@ -110,7 +110,7 @@ class GeckoEngineManagerTest {
         assertTrue(GeckoEngineManager(context).installState.value is GeckoInstallState.NotInstalled)
     }
 
-    // GeckoNativeLoader must not throw or crash when the libs directory does not exist —
+    // GeckoNativeLoader must not throw or crash when the libs directory does not exist:
     // guards against a cold-start crash if prefs and disk are out of sync.
     @Test
     fun nativeLoader_doesNotCrash_whenLibsDirMissing() {

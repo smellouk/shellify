@@ -1,6 +1,6 @@
 # `core:iconpack`
 
-> Simple Icons integration — thousands of brand SVG logos, downloaded once and cached forever
+> Simple Icons integration: thousands of brand SVG logos, downloaded once and cached forever
 
 ## Overview
 
@@ -103,6 +103,6 @@ flowchart TD
 | Library version pin | `@latest` (update by deleting cache and re-downloading) |
 | Network requirement | Internet required for first download only |
 | Offline support | Full offline access after initial download |
-| SVG format | Raw SVG strings — no rasterisation until `SvgIconRenderer` is called |
+| SVG format | Raw SVG strings, no rasterisation until `SvgIconRenderer` is called |
 
 **Consumers:** `feature:add` (icon picker screen), `feature:shortcuts` (icon display in shortcut list), `core:backup` (exports icon files), `core:shortcut` (SVG → Bitmap for launcher shortcut creation).

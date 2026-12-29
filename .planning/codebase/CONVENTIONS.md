@@ -36,8 +36,8 @@
 
 **Architecture-specific suffixes (enforced by Konsist):**
 - ViewModels: `*ViewModel` (e.g., `HomeViewModel`)
-- UI state classes: `*UiState` (e.g., `HomeUiState`) — must be data classes
-- Use cases: `*UseCase` (e.g., `GetWebAppsUseCase`) — must have exactly one `operator fun invoke()`
+- UI state classes: `*UiState` (e.g., `HomeUiState`): must be data classes
+- Use cases: `*UseCase` (e.g., `GetWebAppsUseCase`): must have exactly one `operator fun invoke()`
 - Repository interfaces: `*Repository` (e.g., `ShortcutRepository`)
 - Repository implementations: `*RepositoryImpl` (e.g., `WebAppRepositoryImpl`)
 - Room entities: `*Entity` (e.g., `WebAppEntity`, `CategoryEntity`)
@@ -82,7 +82,7 @@ Feature modules use namespace `io.shellify.feature.<name>` in their `build.gradl
 - Max nested block depth: 5
 
 **Import ordering (ktlint):**
-`*` (project imports), then `java.**`, `javax.**`, `kotlin.**`, then aliases — separated by blank lines.
+`*` (project imports), then `java.**`, `javax.**`, `kotlin.**`, then aliases: separated by blank lines.
 Layout string: `'*,java.**,javax.**,kotlin.**,^'`
 
 **Formatting rules active:**
@@ -135,7 +135,7 @@ android { namespace = "io.shellify.feature.<name>" }
 dependencies { ... }
 ```
 
-**Dependency catalog:** `gradle/libs.versions.toml` — all library versions centralized here. Reference as `libs.<alias>`.
+**Dependency catalog:** `gradle/libs.versions.toml`: all library versions centralized here. Reference as `libs.<alias>`.
 
 **Inter-module dependency rules (enforced by Konsist):**
 - `feature:*` modules must not import `core:database` directly
@@ -143,7 +143,7 @@ dependencies { ... }
 - `domain` layer must not import from `data` or `presentation`
 - `data` layer must not import from `presentation`
 - `core` layer must not import from `data` or `presentation` (BackupManager is the sole exception)
-- ViewModels must not import `domain.repository` interfaces directly — use use cases
+- ViewModels must not import `domain.repository` interfaces directly; use use cases
 
 ## Git Conventions
 
@@ -179,14 +179,14 @@ chore/<short-description>
 - Comments explain *why*, not *what*
 - Self-documenting code is preferred
 - `FIXME:`, `HACK:`, and `STOPSHIP:` are forbidden (detekt `ForbiddenComment` rule)
-- `TODO` without assignee is implicitly tolerated but not ideal — prefer issue tracker
+- `TODO` without assignee is implicitly tolerated but not ideal: prefer issue tracker
 
 ## Forbidden Patterns
 
-- `System.out.*` — use Logcat (enforced by Konsist)
-- `.printStackTrace()` — use Logcat (enforced by Konsist)
-- `java.lang.Math` — use `kotlin.math`
-- `java.util.stream.*` — use Kotlin collections
+- `System.out.*`: use Logcat (enforced by Konsist)
+- `.printStackTrace()`: use Logcat (enforced by Konsist)
+- `java.lang.Math`: use `kotlin.math`
+- `java.util.stream.*`: use Kotlin collections
 - Wildcard imports (outside allowed exceptions)
 - `var` for mutable collections that could be `val` (`VarCouldBeVal`)
 - Double mutability: `var` + mutable collection type (`DoubleMutabilityForCollection`)

@@ -114,7 +114,7 @@ class SmokeCategoryLifecycleTest {
             ),
         )
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.categories_edit_dialog_title)).assertIsDisplayed()
-        // "Reading" appears in both the list item and the dialog input — verify at least one
+        // "Reading" appears in both the list item and the dialog input: verify at least one
         composeTestRule.onAllNodesWithText("Reading")[0].assertIsDisplayed()
     }
 

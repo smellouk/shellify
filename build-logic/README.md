@@ -1,6 +1,6 @@
 # build-logic
 
-> Gradle convention plugins — define build rules once, apply them across all 26 modules with a single `id(...)` line.
+> Gradle convention plugins: define build rules once, apply them across all 26 modules with a single `id(...)` line.
 
 ## Overview
 
@@ -8,13 +8,13 @@
 
 Key files:
 
-- `src/main/kotlin/AndroidApplicationConventionPlugin.kt` — configures the `:app` module
-- `src/main/kotlin/AndroidLibraryConventionPlugin.kt` — configures every `core/*` and `feature/*` Android library module
-- `src/main/kotlin/ComposeConventionPlugin.kt` — enables Compose BOM and the Kotlin Compose compiler plugin
-- `src/main/kotlin/JvmLibraryConventionPlugin.kt` — configures pure-Kotlin modules (currently `:core:domain`)
-- `src/main/kotlin/KspConventionPlugin.kt` — applies KSP; used by modules that need Room annotation processing
-- `build.gradle.kts` — registers all five plugins with their IDs and `implementationClass`
-- `settings.gradle.kts` — wires `libs.versions.toml` from `../gradle/` into the included build
+- `src/main/kotlin/AndroidApplicationConventionPlugin.kt`: configures the `:app` module
+- `src/main/kotlin/AndroidLibraryConventionPlugin.kt`: configures every `core/*` and `feature/*` Android library module
+- `src/main/kotlin/ComposeConventionPlugin.kt`: enables Compose BOM and the Kotlin Compose compiler plugin
+- `src/main/kotlin/JvmLibraryConventionPlugin.kt`: configures pure-Kotlin modules (currently `:core:domain`)
+- `src/main/kotlin/KspConventionPlugin.kt`: applies KSP; used by modules that need Room annotation processing
+- `build.gradle.kts`: registers all five plugins with their IDs and `implementationClass`
+- `settings.gradle.kts`: wires `libs.versions.toml` from `../gradle/` into the included build
 
 Compiled against: Kotlin 2.0.21 | AGP 8.7.3 | JVM 17
 
@@ -71,7 +71,7 @@ That is the entire boilerplate for a feature module with Compose and Room.
 
 ## Dependencies
 
-`build-logic` itself has compile-only dependencies on the AGP, Kotlin, Compose compiler, and KSP Gradle plugins — declared in `build-logic/build.gradle.kts`. It reads library versions from `gradle/libs.versions.toml` via the `versionCatalogs` block in `build-logic/settings.gradle.kts`.
+`build-logic` itself has compile-only dependencies on the AGP, Kotlin, Compose compiler, and KSP Gradle plugins, declared in `build-logic/build.gradle.kts`. It reads library versions from `gradle/libs.versions.toml` via the `versionCatalogs` block in `build-logic/settings.gradle.kts`.
 
 Nothing in the main project depends on `build-logic` at runtime; it is only used during the Gradle configuration phase.
 

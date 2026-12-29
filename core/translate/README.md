@@ -1,6 +1,6 @@
 # `core:translate`
 
-> In-page translation via JavaScript injection — no page reload, no browser UI chrome
+> In-page translation via JavaScript injection, no page reload, no browser UI chrome
 
 ## Overview
 
@@ -20,7 +20,7 @@
 
 | Class | Description |
 |---|---|
-| `TranslateBridge` | Core class. Builds a JavaScript snippet and calls `WebView.evaluateJavascript()` to inject it. Hooks `translate.googleapis.com` to intercept and process translation responses. Modifies the page DOM in-place — no navigation or reload triggered. |
+| `TranslateBridge` | Core class. Builds a JavaScript snippet and calls `WebView.evaluateJavascript()` to inject it. Hooks `translate.googleapis.com` to intercept and process translation responses. Modifies the page DOM in-place, no navigation or reload triggered. |
 
 ### `TranslateBridge` API
 

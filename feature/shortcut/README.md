@@ -29,7 +29,7 @@ class ShortcutActivity : AppCompatActivity() {
 }
 ```
 
-- No layout is inflated — `setContentView` is never called.
+- No layout is inflated: `setContentView` is never called.
 - `android:theme="@android:style/Theme.NoDisplay"` prevents any window flash.
 - Calls `finish()` immediately after forwarding, so it never appears in the back stack.
 
@@ -109,9 +109,9 @@ sequenceDiagram
     participant WVA as WebViewActivity
 
     Launcher->>SA: startActivity(Intent with webAppId)
-    SA->>SA: onCreate — extract webAppId from extras
+    SA->>SA: onCreate: extract webAppId from extras
     alt webAppId missing
-        SA->>SA: finish() — no-op
+        SA->>SA: finish(), no-op
     else webAppId present
         SA->>WVA: startActivity(WebViewActivity.newIntent(webAppId))
         SA->>SA: finish()
@@ -122,5 +122,5 @@ sequenceDiagram
 ## Configuration
 
 - **No display theme**: the `Theme.NoDisplay` theme prevents any window from appearing while `ShortcutActivity` is alive. If the Android version requires a visible window (rare edge case on some OEM launchers), switch to `Theme.Translucent.NoTitleBar`.
-- **Back stack**: because `ShortcutActivity` calls `finish()` immediately, the user's back press from `WebViewActivity` returns to the launcher — not to `ShortcutActivity`. This is the correct behaviour for a shortcut launch.
-- **Multiple PWA shortcuts**: each shortcut carries its own `webAppId` extra, so multiple shortcuts for different PWAs all target the same `ShortcutActivity` class — Android differentiates them by the intent extra, not by activity class.
+- **Back stack**: because `ShortcutActivity` calls `finish()` immediately, the user's back press from `WebViewActivity` returns to the launcher, not to `ShortcutActivity`. This is the correct behaviour for a shortcut launch.
+- **Multiple PWA shortcuts**: each shortcut carries its own `webAppId` extra, so multiple shortcuts for different PWAs all target the same `ShortcutActivity` class; Android differentiates them by the intent extra, not by activity class.

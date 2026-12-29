@@ -6,7 +6,7 @@ Shared GitHub Actions used across `pull_request.yml`, `main.yml`, and `release.y
 
 | Action | Description | Inputs |
 |---|---|---|
-| [`setup-android`](setup-android/action.yml) | Checkout, Java 17, Gradle setup | — |
+| [`setup-android`](setup-android/action.yml) | Checkout, Java 17, Gradle setup | - |
 | [`setup-keystore`](setup-keystore/action.yml) | Decode base64 keystore to runner temp | `keystore-base64` |
 | [`run-unit-tests`](run-unit-tests/action.yml) | Run Gradle unit tests + JUnit report + artifact upload | `gradle-task` |
 | [`run-screenshot-tests`](run-screenshot-tests/action.yml) | Run Roborazzi verification + upload diffs on failure | `gradle-task` |
@@ -47,7 +47,7 @@ All three test actions accept a `gradle-task` input so the same action runs debu
     gradle-task: testReleaseUnitTest
 ```
 
-`run-instrumentation-tests` additionally accepts optional signing inputs (`signing-store-file`, `signing-store-password`, `signing-key-alias`, `signing-key-password`) — leave them empty for debug builds.
+`run-instrumentation-tests` additionally accepts optional signing inputs (`signing-store-file`, `signing-store-password`, `signing-key-alias`, `signing-key-password`): leave them empty for debug builds.
 
 ## Notes
 

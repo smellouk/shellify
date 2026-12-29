@@ -85,10 +85,10 @@ class SmokeDeepLinkTest {
 
     @Test
     fun dialog_customScheme_shellifyUrl_showsHost() {
-        // shellify://add?url=https://example.com — the *outer* host is null for custom schemes,
+        // shellify://add?url=https://example.com: the *outer* host is null for custom schemes,
         // so the raw value is shown rather than crashing or showing a blank.
         launch("shellify://add?url=https%3A%2F%2Fexample.com")
-        // "add" is the host in the shellify:// URI — verify it surfaces something readable
+        // "add" is the host in the shellify:// URI: verify it surfaces something readable
         composeTestRule.onNodeWithText("add", substring = true).assertIsDisplayed()
     }
 

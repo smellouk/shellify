@@ -6,9 +6,9 @@
 
 `feature:link-dispatcher` handles three entry points defined in its `AndroidManifest.xml`:
 
-1. **Generic web handler (INTG-01)** — ACTION_VIEW for any http/https URL. Android shows Shellify in the system "Open with" chooser.
-2. **Share sheet (INTG-05)** — ACTION_SEND for text/plain. Users can share URLs directly into Shellify.
-3. **`shellify://open` deep link (INTG-06)** — ACTION_VIEW for the custom deep link scheme.
+1. **Generic web handler (INTG-01)**: ACTION_VIEW for any http/https URL. Android shows Shellify in the system "Open with" chooser.
+2. **Share sheet (INTG-05)**: ACTION_SEND for text/plain. Users can share URLs directly into Shellify.
+3. **`shellify://open` deep link (INTG-06)**: ACTION_VIEW for the custom deep link scheme.
 
 The `https://shellify.app/open` App Links filter (INTG-09) is declared in the `:app` manifest (required for verified App Links).
 
@@ -23,11 +23,11 @@ The `https://shellify.app/open` App Links filter (INTG-09) is declared in the `:
 
 ## Dependencies
 
-- `:core:domain` — `FindAppsForUrlUseCase`, `WebApp`
-- `:core:deeplink` — `DeepLinkHandler.parseOpen()` / `buildOpen()`
-- `:core:security` — `Base64Codec` (needed at call site for `DeepLinkHandler.parseOpen` default parameter)
-- `:core:ui` — shared theme tokens, `Dimens`, `AppIcon`
-- `:core:navigation` — `WebViewIntentFactory` interface (decouples this module from `:feature:webview`)
+- `:core:domain`: `FindAppsForUrlUseCase`, `WebApp`
+- `:core:deeplink`: `DeepLinkHandler.parseOpen()` / `buildOpen()`
+- `:core:security`: `Base64Codec` (needed at call site for `DeepLinkHandler.parseOpen` default parameter)
+- `:core:ui`: shared theme tokens, `Dimens`, `AppIcon`
+- `:core:navigation`: `WebViewIntentFactory` interface (decouples this module from `:feature:webview`)
 
 **Architecture constraint:** This module must NOT import `:core:database` directly. All data access goes through use cases in `:core:domain` (Konsist enforces this at build time).
 

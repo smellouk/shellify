@@ -4,7 +4,7 @@
 
 ## Overview
 
-`core:navigation` provides lightweight interface contracts that decouple feature modules from each other at compile time. Feature modules that need to trigger navigation in another feature module depend on an interface here instead of importing the target feature directly — preserving the CLAUDE.md hard rule that `feature:*` must not import other `feature:*` modules.
+`core:navigation` provides lightweight interface contracts that decouple feature modules from each other at compile time. Feature modules that need to trigger navigation in another feature module depend on an interface here instead of importing the target feature directly, preserving the CLAUDE.md hard rule that `feature:*` must not import other `feature:*` modules.
 
 ## Interfaces
 
@@ -19,7 +19,7 @@ Depends on no other module. Implementations live in `feature:*` modules; `Shelli
 ```
 feature:link-dispatcher → core:navigation (WebViewIntentFactory interface)
                                   ↑
-           feature:webview (WebViewIntentFactoryImpl — wired by ShellifyApplication)
+           feature:webview (WebViewIntentFactoryImpl: wired by ShellifyApplication)
 ```
 
 This pattern ensures the cross-feature dispatch path is tested end-to-end without requiring `feature:link-dispatcher` to know about `feature:webview` at compile time.

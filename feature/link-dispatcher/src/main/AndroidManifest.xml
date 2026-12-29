@@ -16,7 +16,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
-            <!-- INTG-06: shellify://open deep link — direct handler on dispatcher. NO autoVerify. -->
+            <!-- INTG-06: shellify://open deep link; direct handler on dispatcher. NO autoVerify. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

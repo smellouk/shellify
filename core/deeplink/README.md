@@ -4,7 +4,7 @@
 
 ## Overview
 
-`core:deeplink` handles all inbound deep links that carry a PWA URL into Shellify. It parses both the custom `shellify://` scheme and the universal `https://shellify.app/add` link format, validates the payload, and — for security — always surfaces a confirmation dialog before acting. It also generates QR code `Bitmap` objects from URLs using ZXing so users can share apps with nearby devices.
+`core:deeplink` handles all inbound deep links that carry a PWA URL into Shellify. It parses both the custom `shellify://` scheme and the universal `https://shellify.app/add` link format, validates the payload, and (for security) always surfaces a confirmation dialog before acting. It also generates QR code `Bitmap` objects from URLs using ZXing so users can share apps with nearby devices.
 
 - Namespace: `io.shellify.core.deeplink`
 - Convention plugin: `shellify.android.library`
@@ -20,7 +20,7 @@
 
 | Class | Description |
 |---|---|
-| `DeepLinkHandler` | Parses incoming `Intent` URIs. Supports the `shellify://add?url=<base64url>&name=<name>` scheme and the `https://shellify.app/add?url=...` universal link. Decodes Base64url (URL-safe, no padding). Validates that the decoded URL uses HTTPS — HTTP is rejected. Returns `Pair<url, name>` or `null` for invalid input. |
+| `DeepLinkHandler` | Parses incoming `Intent` URIs. Supports the `shellify://add?url=<base64url>&name=<name>` scheme and the `https://shellify.app/add?url=...` universal link. Decodes Base64url (URL-safe, no padding). Validates that the decoded URL uses HTTPS: HTTP is rejected. Returns `Pair<url, name>` or `null` for invalid input. |
 | `QrCodeGenerator` | Wraps ZXing Core 3.5.3. `generate(url: String, sizePx: Int): Bitmap` encodes the URL as a QR code and returns a `Bitmap` ready for display or sharing. |
 
 ### Deep-link URI format
@@ -38,8 +38,8 @@ Example:
 
 | Check | Behaviour on failure |
 |---|---|
-| Base64url decoding | Returns `null` — link ignored |
-| Decoded URL scheme must be `https` | Returns `null` — HTTP rejected |
+| Base64url decoding | Returns `null`: link ignored |
+| Decoded URL scheme must be `https` | Returns `null`: HTTP rejected |
 | Confirmation dialog | Always shown; user must approve before app is added |
 
 ## Dependencies
@@ -93,16 +93,16 @@ flowchart TD
 
     SchemeCheck -->|shellify://add| ExtractParams[extract url + name params]
     SchemeCheck -->|https://shellify.app/add| ExtractParams
-    SchemeCheck -->|other| Null([return null — ignored])
+    SchemeCheck -->|other| Null([return null: ignored])
 
     ExtractParams --> Decode[Base64url decode url param]
     Decode -->|decode error| Null
     Decode -->|success| HttpsCheck{decoded URL\nstarts with https?}
 
-    HttpsCheck -->|No — http or other| Null
+    HttpsCheck -->|No: http or other| Null
     HttpsCheck -->|Yes| Dialog[Show DeepLinkConfirmDialog\nURL + name preview]
 
-    Dialog -->|user cancels| Dismiss([dismissed — no action])
+    Dialog -->|user cancels| Dismiss([dismissed, no action])
     Dialog -->|user approves| AddScreen[Navigate to feature:add\nwith prefilled URL + name]
 
     AddScreen --> Done([PWA added])
@@ -115,9 +115,9 @@ flowchart TD
 | Custom URI scheme | `shellify://` |
 | Universal link host | `shellify.app` |
 | Base64 variant | URL-safe, no padding (`Base64.URL_SAFE or Base64.NO_PADDING`) |
-| HTTP rejection | Hard rejection — only `https://` URLs accepted |
+| HTTP rejection | Hard rejection, only `https://` URLs are accepted |
 | QR code library | ZXing Core `3.5.3` |
 | QR code format | `BarcodeFormat.QR_CODE` |
-| Confirmation dialog | `DeepLinkConfirmDialog` (in `feature:add`) — always shown |
+| Confirmation dialog | `DeepLinkConfirmDialog` (in `feature:add`): always shown |
 
 **Consumers:** `app` (`MainActivity` receives and dispatches deep links), `feature:share` (QR code and link export), `feature:add` (receives the parsed URL and name as navigation arguments).

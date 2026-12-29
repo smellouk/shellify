@@ -17,7 +17,7 @@ class AdBlockFilterCache {
     private val blockedHosts = CopyOnWriteArraySet<String>()
     private val blockedPatterns = CopyOnWriteArrayList<String>()
 
-    // Parallel tracker rule set — loaded from assets/easyprivacy_domains.txt.
+    // Parallel tracker rule set, loaded from assets/easyprivacy_domains.txt.
     // Evaluated independently from ad-block rules; gated by trackerBlockingEnabled flag in AdBlocker.
     private val blockedTrackerHosts = CopyOnWriteArraySet<String>()
 

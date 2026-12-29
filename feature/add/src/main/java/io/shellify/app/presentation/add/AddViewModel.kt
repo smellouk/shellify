@@ -61,7 +61,7 @@ data class AddUiState(
     val iconSource: IconSource? = null,
     val themeColor: String? = null,
     val categoryId: Long? = null,
-    // Isolation ID — stable for the lifetime of this edit session
+    // Isolation ID: stable for the lifetime of this edit session
     val isolationId: String = UUID.randomUUID().toString(),
     // Analysis report waiting for user approval
     val pendingManifest: PwaManifest? = null,
@@ -95,7 +95,7 @@ data class AddUiState(
     val nameError: String? = null,
     val duplicateError: String? = null,
     val saved: Boolean = false,
-    // Non-null after save-and-run — signals screen to launch WebViewActivity
+    // Non-null after save-and-run, signals screen to launch WebViewActivity
     val previewUrl: String? = null,
     // The preview is a plain session, so it must not stand in for an app that is set to be private
     val canPreview: Boolean = true,
@@ -399,7 +399,7 @@ class AddViewModel(
     }
 
     /**
-     * Returns true if [raw] is an .onion URL — with or without a scheme.
+     * Returns true if [raw] is an .onion URL, with or without a scheme.
      * Matches: `http://abc.onion`, `https://abc.onion`, `abc.onion/path`, `abc.onion`.
      */
     internal fun isOnionUrl(raw: String): Boolean {

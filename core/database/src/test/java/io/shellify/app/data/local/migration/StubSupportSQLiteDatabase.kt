@@ -32,7 +32,7 @@ class StubSupportSQLiteDatabase(
     override val maximumSize: Long get() = 0L
     override var pageSize: Long = 0L
 
-    // ── Not used by migrations — provide no-op or throw ───────────────────────
+    // ── Not used by migrations: provide no-op or throw ───────────────────────
 
     override fun compileStatement(sql: String): SupportSQLiteStatement =
         throw UnsupportedOperationException("compileStatement not supported in stub")

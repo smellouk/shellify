@@ -1,10 +1,10 @@
 # core:crypto
 
-> AES-256-GCM encryption backed by the Android Keystore — the cryptographic foundation of Shellify
+> AES-256-GCM encryption backed by the Android Keystore: the cryptographic foundation of Shellify
 
 ## Overview
 
-`core:crypto` provides authenticated encryption for all sensitive data in the app. It relies exclusively on the **Android Keystore** and `javax.crypto` — no third-party cryptography library is introduced. The master key is generated once per device and is hardware-backed on devices that support a Trusted Execution Environment (TEE) or StrongBox.
+`core:crypto` provides authenticated encryption for all sensitive data in the app. It relies exclusively on the **Android Keystore** and `javax.crypto`, no third-party cryptography library is introduced. The master key is generated once per device and is hardware-backed on devices that support a Trusted Execution Environment (TEE) or StrongBox.
 
 - Convention plugin: `shellify.android.library`
 - Namespace: `io.shellify.core.crypto`
@@ -52,7 +52,7 @@ The GCM authentication tag prevents any undetected tampering with the ciphertext
 // build.gradle.kts (core:crypto)
 dependencies {
     implementation(libs.androidx.core.ktx)
-    // No external crypto library — uses Android Keystore + javax.crypto
+    // No external crypto library: uses Android Keystore + javax.crypto
 }
 ```
 
@@ -78,7 +78,7 @@ val passphrase: ByteArray = cryptoManager.databasePassphrase()
 
 1. Inject `CryptoManager` via Hilt.
 2. Call `encryptString` / `decryptString` for text storage, or `encrypt` / `decrypt` for binary blobs.
-3. Do **not** create a second Keystore key — reuse the one managed by `CryptoManager`.
+3. Do **not** create a second Keystore key: reuse the one managed by `CryptoManager`.
 
 ## Mermaid Diagram
 

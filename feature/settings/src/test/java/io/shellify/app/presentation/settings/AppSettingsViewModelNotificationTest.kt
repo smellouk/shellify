@@ -149,7 +149,7 @@ class AppSettingsViewModelNotificationTest {
 
     @Test
     fun `toggleNotificationPermission fromDenied setsGranted`() = runTest {
-        // Toggling from DENIED re-grants — user explicitly enables from settings.
+        // Toggling from DENIED re-grants: user explicitly enables from settings.
         val deniedApp = testApp.copy(notificationPermission = NotificationPermission.DENIED)
         coEvery { getWebAppById(42L) } returns deniedApp
         viewModel = AppSettingsViewModel(

@@ -10,7 +10,7 @@ import org.junit.Test
  * Full end-to-end Room migration testing (inserting rows, querying after migration) is covered
  * by DatabaseMigrationTest in androidTest, which uses MigrationTestHelper with SQLCipher.
  *
- * These tests validate the migration object's contract — version bounds and SQL correctness —
+ * These tests validate the migration object's contract (version bounds and SQL correctness)
  * without requiring an Android runtime or instrumentation.
  */
 class Migration4To5Test {

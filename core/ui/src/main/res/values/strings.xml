@@ -124,10 +124,10 @@
     <string name="add_pick_color_title">Pick Theme Color</string>
     <string name="add_hex_color">Hex color</string>
     <string name="add_engine_section">Browser Engine</string>
-    <string name="add_engine_gecko_not_installed">Not installed — go to Settings → Browser Engine to download (~%d MB)</string>
+    <string name="add_engine_gecko_not_installed">Not installed. Go to Settings → Browser Engine to download (~%d MB)</string>
     <string name="add_engine_gecko_downloading">Downloading in Settings… %d%%</string>
     <string name="add_engine_gecko_installing">Installing…</string>
-    <string name="add_engine_gecko_error">Error — retry in Settings</string>
+    <string name="add_engine_gecko_error">Error. Retry in Settings</string>
     <string name="settings_engine_gecko_missing">GeckoView not installed</string>
     <string name="add_url_error_blank">Please enter a URL</string>
     <string name="add_url_error_http">Use HTTPS instead of HTTP</string>
@@ -144,8 +144,8 @@
     <string name="webview_adblock_off">Ad block off</string>
     <string name="webview_password_prompt">Enter password to open this app</string>
     <string name="webview_password_error">Wrong password</string>
-    <string name="webview_password_error_2_attempts">Wrong password — 2 attempts remaining before data wipe</string>
-    <string name="webview_password_error_1_attempt">Wrong password — 1 attempt remaining before data wipe</string>
+    <string name="webview_password_error_2_attempts">Wrong password. 2 attempts remaining before data wipe</string>
+    <string name="webview_password_error_1_attempt">Wrong password. 1 attempt remaining before data wipe</string>
     <string name="webview_unlock_button">Open</string>
     <string name="webview_lock_prompt_title">Open %s</string>
     <string name="webview_controls_fab_cd">Control center</string>
@@ -190,7 +190,7 @@
     <string name="settings_privacy">Privacy</string>
     <string name="settings_privacy_security">Privacy &amp; Security</string>
     <string name="settings_always_incognito">Always incognito</string>
-    <string name="settings_always_incognito_desc">Every session is ephemeral — no data is saved</string>
+    <string name="settings_always_incognito_desc">Every session is ephemeral. No data is saved</string>
     <string name="settings_tracker_blocking">Block trackers</string>
     <string name="settings_tracker_blocking_desc">Blocks known tracking domains in addition to ads</string>
     <string name="settings_adblock">Block ads</string>
@@ -244,7 +244,7 @@
     <string name="global_settings_engine_webview_title">System WebView</string>
     <string name="global_settings_engine_webview_desc">Android\'s built-in Chromium engine. Always available, no extra download. Best for speed and compatibility with most websites.</string>
     <string name="global_settings_engine_gecko_title">GeckoView  (Firefox)</string>
-    <string name="global_settings_engine_gecko_desc">Mozilla\'s Gecko engine with built-in tracker blocking, stricter privacy, and independent rendering — not tied to Android updates.</string>
+    <string name="global_settings_engine_gecko_desc">Mozilla\'s Gecko engine with built-in tracker blocking, stricter privacy, and independent rendering, not tied to Android updates.</string>
     <string name="global_settings_gecko_not_installed">Not installed</string>
     <string name="global_settings_gecko_download_size">~55 MB download required</string>
     <string name="global_settings_download_gecko_cd">Download GeckoView</string>
@@ -252,8 +252,8 @@
     <string name="global_settings_gecko_update_available">Update available: %s</string>
     <string name="global_settings_gecko_version">Version %1$s  ·  ~%2$d MB</string>
     <string name="global_settings_gecko_download_failed">Download failed: %s</string>
-    <string name="global_settings_gecko_sha_verified">SHA-256 verified — matches Mozilla\'s release</string>
-    <string name="global_settings_gecko_sha_unverified">Integrity not verified — reinstall to verify</string>
+    <string name="global_settings_gecko_sha_verified">SHA-256 verified: matches Mozilla\'s release</string>
+    <string name="global_settings_gecko_sha_unverified">Integrity not verified. Reinstall to verify</string>
     <string name="global_settings_gecko_safe_browsing_title">Safe Browsing</string>
     <string name="global_settings_gecko_safe_browsing_desc">Sends hashed URLs to Google to check for phishing and malware. Only available when GeckoView engine is selected.</string>
     <string name="global_settings_app_password_headline">App password</string>
@@ -275,7 +275,7 @@
     <string name="global_settings_backup_disabled">Disabled</string>
     <string name="global_settings_backup_password_headline">Backup password</string>
     <string name="global_settings_backup_password_set">Password is set</string>
-    <string name="global_settings_backup_password_required">No password — required to backup</string>
+    <string name="global_settings_backup_password_required">No password set. Required to backup</string>
     <string name="global_settings_backup_folder_headline">Backup folder</string>
     <string name="global_settings_backup_folder_not_selected">No folder selected</string>
     <string name="global_settings_select_folder_cd">Select folder</string>
@@ -287,7 +287,7 @@
     <string name="global_settings_backup_now">Backup Now</string>
     <string name="global_settings_import_backup">Import Backup</string>
     <string name="global_settings_backup_session_warning_title">Backup contains sensitive data</string>
-    <string name="global_settings_backup_session_warning_body">Backups may contain cookies or session data that provide access to third-party websites and accounts. Keep your backup file and password secure — anyone with both may be able to access your saved sessions.</string>
+    <string name="global_settings_backup_session_warning_body">Backups may contain cookies or session data that provide access to third-party websites and accounts. Keep your backup file and password secure. Anyone with both may be able to access your saved sessions.</string>
     <string name="global_settings_backup_scheduled_note">Scheduled backups are saved only to your selected folder. No data is transmitted over the network. You can disable auto-backup at any time.</string>
     <string name="global_settings_section_about">About</string>
     <string name="global_settings_version_headline">Version</string>
@@ -304,7 +304,7 @@
     <string name="consent_what_2">Functions as a web-viewing tool that loads websites selected by the user</string>
     <string name="consent_what_3">All browsing data and app data remain stored locally on the user\'s device unless the user interacts directly with a third-party website or service</string>
     <string name="consent_what_4">Shellify may allow users to locally share user-selected website links or app configurations through standard operating-system sharing features. Such sharing is initiated solely by users and is not transmitted, stored, indexed, or moderated by Shellify</string>
-    <string name="consent_what_5">Displays brand logos sourced from Simple Icons to identify the apps you add. These logos are trademarks of their respective owners and are used solely for identification — Shellify does not claim ownership of them</string>
+    <string name="consent_what_5">Displays brand logos sourced from Simple Icons to identify the apps you add. These logos are trademarks of their respective owners and are used solely for identification. Shellify does not claim ownership of them</string>
     <string name="consent_what_6">Injects small JavaScript bridges into web pages solely to enable features you use: notifications, media controls, and in-page translation. When translation is active, a Google-hosted script is loaded. No bridge transmits data outside your device beyond what the feature requires</string>
     <string name="consent_section_not_title">What Shellify does not do</string>
     <string name="consent_not_1">We do not own, host, control, monitor, modify, or endorse third-party websites or services</string>
@@ -326,7 +326,7 @@
     <string name="consent_responsibility_1">You are responsible for the websites you access and the content you use through Shellify</string>
     <string name="consent_responsibility_2">You are responsible for complying with the terms, policies, and applicable laws relating to any third-party website or service you use</string>
     <string name="consent_responsibility_3">You must be at least 13 years old, or the minimum digital age required in your jurisdiction</string>
-    <string name="consent_responsibility_4">You are responsible for protecting backup files and passwords — backups may contain authenticated session data for third-party services</string>
+    <string name="consent_responsibility_4">You are responsible for protecting backup files and passwords. Backups may contain authenticated session data for third-party services</string>
     <string name="consent_responsibility_5">You are responsible for ensuring that use of exported or restored session data complies with applicable third-party terms and policies</string>
     <string name="consent_section_legal_title">Limitation of liability</string>
     <string name="consent_legal_intro">Shellify is provided "as is" and "as available" without warranties of any kind. To the maximum extent permitted by law, we disclaim liability for:</string>
@@ -347,11 +347,11 @@
     <string name="whats_new_subtitle">Here\'s what we shipped since your last update.</string>
     <string name="whats_new_got_it">Got it</string>
     <string name="whats_new_reading_mode_title">Reading Mode</string>
-    <string name="whats_new_reading_mode_body">Tap the control center in any app to strip a page down to article text — no ads, no nav bars, just the content.</string>
+    <string name="whats_new_reading_mode_body">Tap the control center in any app to strip a page down to article text: no ads, no nav bars, just the content.</string>
     <string name="whats_new_reader_security_title">Secure Reader</string>
     <string name="whats_new_reader_security_body">The reader view sanitizes injected content, removing event handlers and unsafe links before display.</string>
     <string name="whats_new_tor_reliability_title">Tor Reliability</string>
-    <string name="whats_new_tor_reliability_body">Tor now reports connection errors and enforces a 90-second startup timeout — no more silent hangs.</string>
+    <string name="whats_new_tor_reliability_body">Tor now reports connection errors and enforces a 90-second startup timeout, so there are no more silent hangs.</string>
 
     <string name="consent_update_title">We\'ve updated our terms</string>
     <string name="consent_update_subtitle">A small update to our Terms of Service and Privacy Policy. Please review the changes and accept to continue using Shellify.</string>
@@ -365,9 +365,9 @@
     <string name="global_settings_remove_password_title">Remove app password?</string>
     <string name="global_settings_remove_password_warning">Removing the app password will immediately and permanently delete all stored data (cookies, logins, local storage) for every app protected by the app password. This cannot be undone.</string>
     <string name="global_settings_backup_password_dialog_title">Backup password</string>
-    <string name="global_settings_backup_password_dialog_desc">This password encrypts your backup file. Keep it safe — you\'ll need it to restore.</string>
+    <string name="global_settings_backup_password_dialog_desc">This password encrypts your backup file. Keep it safe. You\'ll need it to restore.</string>
     <string name="global_settings_restore_confirm_title">Restore backup?</string>
-    <string name="global_settings_restore_confirm_body">This will replace all current app data — apps, categories, settings, and icons — with the contents of the backup file. This cannot be undone.</string>
+    <string name="global_settings_restore_confirm_body">This will replace all current app data (apps, categories, settings, and icons) with the contents of the backup file. This cannot be undone.</string>
     <string name="global_settings_import_password_dialog_title">Enter backup password</string>
     <string name="global_settings_import_password_dialog_desc">Enter the password used when this backup was created.</string>
     <string name="global_settings_backup_result_title">Backup</string>
@@ -392,7 +392,7 @@
     <string name="categories_delete">Delete</string>
     <string name="categories_delete_cd">Delete</string>
     <string name="categories_empty">Sort apps into spaces</string>
-    <string name="categories_empty_subtitle">Group your tiles by purpose — Work, Reading, Media — then jump between them from the drawer.</string>
+    <string name="categories_empty_subtitle">Group your tiles by purpose (Work, Reading, Media), then jump between them from the drawer.</string>
     <string name="categories_new_dialog_title">New Category</string>
     <string name="categories_edit_dialog_title">Edit Category</string>
     <string name="categories_edit_cd">Edit</string>
@@ -400,7 +400,7 @@
     <string name="categories_icon_label">Icon</string>
     <string name="categories_color_label">Color</string>
     <string name="categories_shared_space_label">Shared space</string>
-    <string name="categories_shared_space_desc">Apps in this category share one space — logins and data are shared between them.</string>
+    <string name="categories_shared_space_desc">Apps in this category share one space. Logins and data are shared between them.</string>
     <string name="categories_add_button">Add</string>
     <string name="categories_save_button">Save</string>
     <string name="categories_suggestion_media">Media</string>
@@ -488,7 +488,7 @@
     <string name="onboarding_appearance_subtitle">Pick how it should look. You can change this any time in Settings.</string>
     <string name="onboarding_appearance_preview_label">Preview</string>
     <string name="onboarding_security_title">Lock the launcher</string>
-    <string name="onboarding_security_subtitle">A master password protects every app inside Shellify. Optional — you can set it up later.</string>
+    <string name="onboarding_security_subtitle">A master password protects every app inside Shellify. Optional. You can set it up later.</string>
     <string name="onboarding_security_set">Set password</string>
     <string name="onboarding_security_set_done">Password set</string>
     <string name="onboarding_strength">Password strength</string>
@@ -497,7 +497,7 @@
     <string name="onboarding_strength_good">Good</string>
     <string name="onboarding_strength_strong">Strong</string>
     <string name="onboarding_backup_title">Back it up</string>
-    <string name="onboarding_backup_subtitle">Encrypted snapshots of your apps and settings — kept entirely on your device or your own folder.</string>
+    <string name="onboarding_backup_subtitle">Encrypted snapshots of your apps and settings, kept entirely on your device or your own folder.</string>
     <string name="onboarding_backup_hint">AES-256, your password-derived key</string>
     <string name="onboarding_backup_enable">Encrypted auto-backup</string>
     <string name="onboarding_backup_folder_label">Backup folder</string>
@@ -505,12 +505,12 @@
     <string name="onboarding_get_started">Start adding apps</string>
     <string name="onboarding_all_set">You\'re set up.</string>
     <string name="onboarding_ready">Let\'s add your first site. Drop a URL on the next screen and Shellify will turn it into an isolated app.</string>
-    <string name="onboarding_done_tip_title">Tip — long-press any tile</string>
+    <string name="onboarding_done_tip_title">Tip: long-press any tile</string>
     <string name="onboarding_done_tip_body">To configure ad-blocking, isolation, and per-app permissions.</string>
 
-    <!-- Onboarding — QuickPicks -->
+    <!-- Onboarding: QuickPicks -->
     <string name="onboarding_quickpicks_title">Start with a few apps</string>
-    <string name="onboarding_quickpicks_subtitle">Pick from common web apps — you can change any of this later.</string>
+    <string name="onboarding_quickpicks_subtitle">Pick from common web apps. You can change any of this later.</string>
     <string name="onboarding_quickpicks_eyebrow">Quick suggestions</string>
     <string name="onboarding_quickpicks_selected">selected</string>
     <string name="onboarding_quickpicks_add_n">Add %d apps</string>
@@ -602,7 +602,7 @@
     <string name="network_log_history_title">Network log</string>
     <string name="network_log_history_empty_title">No history</string>
     <string name="network_log_history_empty_body">Sessions older than 30 days are removed automatically.</string>
-    <string name="network_log_session_header" formatted="true">Session — %s</string>
+    <string name="network_log_session_header" formatted="true">Session: %s</string>
     <string name="network_log_request_count" formatted="true">%d request(s)</string>
     <string name="network_log_blocked_label">Blocked</string>
     <string name="network_log_gecko_notice">Detailed request logging is not available for the GeckoView engine. Domain and block count are shown.</string>

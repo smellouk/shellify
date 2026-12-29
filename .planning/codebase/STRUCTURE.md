@@ -17,7 +17,7 @@ shellify/                          # Project root
 │   ├── iconpack/                  # Simple Icons catalogue reader/manager
 │   ├── isolation/                 # Per-app WebView profile / cookie isolation
 │   ├── locale/                    # Language code wrapping (LocaleHelper)
-│   ├── navigation/                # WebViewIntentFactory — DI boundary between link-dispatcher and webview
+│   ├── navigation/                # WebViewIntentFactory: DI boundary between link-dispatcher and webview
 │   ├── pwa/                       # PWA manifest analysis, favicon fetching
 │   ├── security/                  # Password, biometrics, Base64 codecs
 │   ├── shortcut/                  # Launcher shortcut creation/removal
@@ -59,7 +59,7 @@ app/
 ├── src/main/
 │   ├── AndroidManifest.xml        # MainActivity, FileProvider; WebViewActivity/ShortcutActivity declared in feature modules
 │   ├── java/io/shellify/app/
-│   │   ├── ShellifyApplication.kt # Manual DI container — all lazy singletons
+│   │   ├── ShellifyApplication.kt # Manual DI container: all lazy singletons
 │   │   └── presentation/
 │   │       ├── MainActivity.kt    # Single activity; theme + deep link wiring
 │   │       └── navigation/
@@ -157,7 +157,7 @@ feature/<name>/
 ## Key Directories
 
 **Domain models:** `core/domain/src/main/java/io/shellify/app/domain/model/`
-- `WebApp.kt` is the central entity — read this first to understand all app settings fields
+- `WebApp.kt` is the central entity: read this first to understand all app settings fields
 
 **Use cases:** `core/domain/src/main/java/io/shellify/app/domain/usecase/`
 - One class per operation; all follow `operator fun invoke()` convention
@@ -169,14 +169,14 @@ feature/<name>/
 - All route strings live here; `AppNavigation.kt` wires them to screens
 
 **Build convention plugins:** `build-logic/src/main/kotlin/`
-- `AndroidApplicationConventionPlugin.kt` — `:app` plugin
-- `AndroidLibraryConventionPlugin.kt` — all `core:*` and `feature:*` modules
-- `ComposeConventionPlugin.kt` — adds Compose BOM + compiler plugin
-- `JvmLibraryConventionPlugin.kt` — pure-Kotlin modules
-- `KspConventionPlugin.kt` — enables KSP (used for Room)
+- `AndroidApplicationConventionPlugin.kt`: `:app` plugin
+- `AndroidLibraryConventionPlugin.kt`: all `core:*` and `feature:*` modules
+- `ComposeConventionPlugin.kt`: adds Compose BOM + compiler plugin
+- `JvmLibraryConventionPlugin.kt`: pure-Kotlin modules
+- `KspConventionPlugin.kt`: enables KSP (used for Room)
 
 **Shared UI tokens:** `core/ui/src/main/java/io/shellify/app/presentation/theme/`
-- `Color.kt`, `Dimens.kt`, `Theme.kt` — use these for all new UI work
+- `Color.kt`, `Dimens.kt`, `Theme.kt`: use these for all new UI work
 
 **Version catalog:** `gradle/libs.versions.toml`
 - Single source of truth for all dependency and plugin versions
@@ -191,9 +191,9 @@ feature/<name>/
 - Repository impls: `<Entity>RepositoryImpl.kt`
 - Managers: `<Domain>Manager.kt` (e.g., `IsolationManager.kt`, `ThemeManager.kt`)
 
-**Packages:** `io.shellify.app.<layer>.<feature>` — all modules share the root package `io.shellify.app`
+**Packages:** `io.shellify.app.<layer>.<feature>`: all modules share the root package `io.shellify.app`
 
-**Gradle modules:** `:core:<name>` and `:feature:<name>` — always lowercase with hyphens for multi-word names
+**Gradle modules:** `:core:<name>` and `:feature:<name>`: always lowercase with hyphens for multi-word names
 
 ## Where to Add New Code
 
@@ -203,7 +203,7 @@ feature/<name>/
 3. Register in `settings.gradle.kts`: `include(":feature:<name>")`
 4. Create `<Name>Screen.kt` + `<Name>ViewModel.kt` under `src/main/java/io/shellify/app/presentation/<name>/`
 5. Add a `Screen` object in `app/.../navigation/Screen.kt`
-6. Wire composable in `app/.../navigation/AppNavigation.kt` — pass use cases from `app` (ShellifyApplication)
+6. Wire composable in `app/.../navigation/AppNavigation.kt`: pass use cases from `app` (ShellifyApplication)
 7. Add `:feature:<name>` dependency in `app/build.gradle.kts`
 
 **New use case:**
@@ -250,4 +250,4 @@ feature/<name>/
 
 ---
 
-*Structure analysis: 2026-05-15 — updated 2026-05-21*
+*Structure analysis: 2026-05-15; updated 2026-05-21*

@@ -19,7 +19,7 @@ private const val APP_ID = 99_001L
 
 /**
  * Verifies PasswordManager DataStore persistence: password hash format, failed-attempt
- * tracking, and flag storage — all backed by real on-device DataStore I/O.
+ * tracking, and flag storage, all backed by real on-device DataStore I/O.
  */
 @RunWith(AndroidJUnit4::class)
 class PasswordManagerPersistenceTest {

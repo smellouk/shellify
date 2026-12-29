@@ -37,7 +37,7 @@ import org.junit.Test
  * Verifies .onion URL exemptions in AddViewModel (Plan 02-05 Task 3).
  *
  * Four behaviours:
- *  A1: http://host.onion is accepted — does NOT set urlError = add_url_error_http
+ *  A1: http://host.onion is accepted; does NOT set urlError = add_url_error_http
  *  A2: http://example.com (non-onion) continues to set urlError (regression guard)
  *  A3: bare host.onion (no scheme) is normalized to http://... (NOT https://)
  *  A4: https://host.onion (explicit https) is accepted without error
@@ -66,7 +66,7 @@ class AddViewModelOnionTest {
         every { themeManager.defaultEngineType } returns MutableStateFlow(EngineType.SYSTEM_WEBVIEW)
         every { themeManager.globalNotificationsEnabled } returns MutableStateFlow(true)
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
-        // No duplicate name found by default — lets save() proceed past the name uniqueness check.
+        // No duplicate name found by default, lets save() proceed past the name uniqueness check.
         coEvery { getWebAppByName(any()) } returns null
         // save() calls getWebAppById after persisting to load the saved entity.
         // Return null so the ViewModel falls back to buildApp().
@@ -109,12 +109,12 @@ class AddViewModelOnionTest {
         vm.save()
         advanceUntilIdle()
 
-        // urlError must be null — onion HTTP is explicitly exempt from https-only rule
+        // urlError must be null: onion HTTP is explicitly exempt from https-only rule
         assertNull("http .onion must not set urlError", vm.uiState.value.urlError)
     }
 
     /**
-     * A2: http://example.com (non-onion host) must still set urlError — regression guard.
+     * A2: http://example.com (non-onion host) must still set urlError; regression guard.
      */
     @Test
     fun `http non-onion url still sets urlError`() = runTest {
@@ -129,7 +129,7 @@ class AddViewModelOnionTest {
     }
 
     /**
-     * A3: Bare *.onion (no scheme) should be normalized to http:// — NOT https://.
+     * A3: Bare *.onion (no scheme) should be normalized to http://, NOT https://.
      * Onion services rarely have valid HTTPS certificates; defaulting to http keeps them working.
      */
     @Test

@@ -154,7 +154,7 @@ class WebViewViewModelNotificationTest {
     fun `onPermissionDialogResult with no dialog showing is a no-op`() = runTest {
         val vm = vmWith(notAskedApp)
 
-        // Dialog was never shown — onPermissionDialogResult must be a no-op.
+        // Dialog was never shown: onPermissionDialogResult must be a no-op.
         vm.onPermissionDialogResult(true)
         advanceUntilIdle()
 

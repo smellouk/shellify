@@ -1,5 +1,5 @@
 name: Task / Work Item
-description: Internal engineering task — refactor, technical debt, infrastructure, or maintenance work
+description: Internal engineering task: refactor, technical debt, infrastructure, or maintenance work
 labels: ["task"]
 body:
   - type: markdown

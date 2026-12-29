@@ -171,7 +171,7 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.json)
 
-    // Konsist — architecture consistency tests
+    // Konsist: architecture consistency tests
     testImplementation(libs.konsist)
 
     // Screenshot tests (Roborazzi + Robolectric)

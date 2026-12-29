@@ -7,7 +7,7 @@ Composite action that decodes a base64-encoded keystore to `${{ runner.temp }}/k
 | Input | Required | Description |
 |---|---|---|
 | `keystore-base64` | Yes | Base64-encoded keystore (stored as a repository secret) |
-| `store-password` | No | Keystore password — required when `expected-fingerprint` is set |
+| `store-password` | No | Keystore password: required when `expected-fingerprint` is set |
 | `expected-fingerprint` | No | Expected SHA-256 fingerprint; the step fails if it doesn't match |
 
 ## Outputs

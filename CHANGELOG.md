@@ -35,7 +35,7 @@ Entries are auto-generated from conventional commits using [git-cliff](https://g
 
 ### Documentation
 
-- Plan phase 2 — privacy and tor
+- Plan phase 2: privacy and tor
 
 ### Features
 
@@ -75,7 +75,7 @@ Entries are auto-generated from conventional commits using [git-cliff](https://g
 - **privacy**: Update logo image reference from icon.png to icon.webp
 - **legal**: Soften branding language per legal advice
 - **site**: Add assetlinks.json for Android App Links verification
-- **app**: Update CLAUDE.md — reflect actual Konsist boundaries and WebView MVVM pattern
+- **app**: Update CLAUDE.md: reflect actual Konsist boundaries and WebView MVVM pattern
 - **site**: Fix changelog date format and add Changelog link to legal page sidebars
 - **planning**: Expand roadmap to 23 phases
 - **legal**: Disclose JavaScript bridges; bump consent to v3
@@ -92,8 +92,8 @@ Entries are auto-generated from conventional commits using [git-cliff](https://g
 - **feature:webview**: Add clear data button to control center
 - **feature:add**: Validate URL on save, analyze, and icon fetch
 - **feature:webview**: Hide control center FAB until page finishes loading
-- Link dispatcher — route shared URLs and App Links into installed PWAs
-- In-app notifications — per-app toggle, DND, global control, history
+- Link dispatcher: route shared URLs and App Links into installed PWAs
+- In-app notifications: per-app toggle, DND, global control, history
 - Expose PWA notification permission via ShellifyBridge
 - **docs**: Make tools.html PWA-compatible
 - **docs**: Add PWA manifest and meta to all site pages
@@ -119,14 +119,14 @@ Entries are auto-generated from conventional commits using [git-cliff](https://g
 ### Refactoring
 
 - **feature:webview**: Extract WebViewPasswordDialog and WebViewControlCenter composables
-- **feature:webview**: Extract WebViewViewModel — full MVVM split
+- **feature:webview**: Extract WebViewViewModel; full MVVM split
 
 ### Testing
 
 - **app**: Update AppSettingsScreen goldens after Features section renamed to Control center
 - **app**: Replace all hardcoded strings in Android tests with R.string resources
 - **feature:webview**: Add kotlinx.coroutines.test dependency for WebViewViewModelTest
-- **notification**: Complete UAT — 6/6 passed, phase 6 marked complete
+- **notification**: Complete UAT; 6/6 passed, phase 6 marked complete
 
 ## [1.0.0] - 2026-05-17
 

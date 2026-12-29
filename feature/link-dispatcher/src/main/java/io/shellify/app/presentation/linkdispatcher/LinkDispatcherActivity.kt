@@ -86,6 +86,6 @@ class LinkDispatcherActivity : ComponentActivity() {
     }
 }
 
-// Apps like Chrome share as "Page Title\nhttps://…" — extract the first http(s) URL wherever it appears.
+// Apps like Chrome share as "Page Title\nhttps://…": extract the first http(s) URL wherever it appears.
 internal fun extractUrlFromShareText(text: String): String? =
     Regex("https?://\\S+").find(text)?.value

@@ -17,7 +17,7 @@ sleep 8
 
 PID=$(adb shell pidof io.shellify.app || true)
 if [ -z "$PID" ]; then
-  echo "::error::App process not found — likely crashed on launch"
+  echo "::error::App process not found: likely crashed on launch"
   adb logcat -d -s AndroidRuntime:E | tail -50
   exit 1
 fi
@@ -28,4 +28,4 @@ if adb logcat -d | grep -q "FATAL EXCEPTION"; then
   exit 1
 fi
 
-echo "Smoke test passed — app is running with PID $PID"
+echo "Smoke test passed: app is running with PID $PID"

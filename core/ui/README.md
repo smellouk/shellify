@@ -1,6 +1,6 @@
 # `core:ui`
 
-> Shared Compose design system — tokens, components, and Material 3 theme for every screen in Shellify
+> Shared Compose design system: tokens, components, and Material 3 theme for every screen in Shellify
 
 ## Overview
 
@@ -13,7 +13,7 @@
 
 - Enforce visual consistency across all 10 feature modules and the app shell
 - Centralise design tokens so a single change propagates everywhere
-- Reduce boilerplate in feature modules — no `MaterialTheme` setup needed
+- Reduce boilerplate in feature modules, no `MaterialTheme` setup needed
 - Own the canonical English strings so feature modules only declare their own unique strings
 
 ## Key Files
@@ -24,20 +24,20 @@
 | `Color.kt` | Light and dark `ColorScheme` seed colors plus semantic aliases (e.g. `SurfaceError`, `OnSurfaceSubtle`). |
 | `Dimens.kt` | Spacing tokens: `4.dp`, `8.dp`, `12.dp`, `16.dp`, `20.dp`, `24.dp`; icon sizes; corner radii. Typography scale definitions. |
 | `SharedComponents.kt` | Reusable Composables: `AppCard`, `IconButton`, `SearchBar`, `BottomNavBar`, `LoadingIndicator`, `EmptyState`. |
-| `ThemeMode.kt` | `ThemeMode` enum (`SYSTEM`, `LIGHT`, `DARK`) — shared between `core:ui` and `core:theme` to avoid circular dependency. |
+| `ThemeMode.kt` | `ThemeMode` enum (`SYSTEM`, `LIGHT`, `DARK`): shared between `core:ui` and `core:theme` to avoid circular dependency. |
 | `ThemeRevealAnimation.kt` | Circular reveal clip Composable for animated theme transitions (Material motion spec). |
 | `res/values/strings.xml` | Canonical English string resources. All feature modules inherit this via the module dependency; they only declare strings unique to their feature. |
-| `res/drawable/ic_app_logo_fg.xml` | App logo foreground vector (white + violet shapes) — used in the `HomeScreen` TopAppBar with a circular primary-color background to match the launcher icon appearance. |
+| `res/drawable/ic_app_logo_fg.xml` | App logo foreground vector (white + violet shapes): used in the `HomeScreen` TopAppBar with a circular primary-color background to match the launcher icon appearance. |
 
 ### Shared component catalogue
 
 | Component | Props |
 |---|---|
-| `AppCard` | `webApp`, `onClick`, `onLongClick` — renders icon + name + domain |
+| `AppCard` | `webApp`, `onClick`, `onLongClick`: renders icon + name + domain |
 | `IconButton` | `icon`, `contentDescription`, `onClick`, `enabled` |
 | `SearchBar` | `query`, `onQueryChange`, `placeholder` |
-| `BottomNavBar` | `currentRoute`, `onNavigate` — 4-tab navigation rail |
-| `LoadingIndicator` | `modifier` — centered `CircularProgressIndicator` |
+| `BottomNavBar` | `currentRoute`, `onNavigate`: 4-tab navigation rail |
+| `LoadingIndicator` | `modifier`: centered `CircularProgressIndicator` |
 | `EmptyState` | `title`, `body`, `illustration`, `action` |
 
 ## Dependencies
@@ -134,7 +134,7 @@ graph TD
 | Spacing scale | 4, 8, 12, 16, 20, 24 dp |
 | Dynamic color API | Requires API 31+ (`DynamicColors.applyToMaterialTheme`) |
 | RTL support | Automatic via Compose `LocalLayoutDirection` |
-| String ownership | `res/values/strings.xml` in this module — feature modules inherit and may add their own |
+| String ownership | `res/values/strings.xml` in this module: feature modules inherit and may add their own |
 | Preview support | `ui-tooling-preview` included for `@Preview` in feature modules |
 
 **Consumers:** All 10 feature modules (`feature:home`, `feature:add`, `feature:settings`, `feature:webview`, `feature:onboarding`, `feature:shortcuts`, `feature:share`, `feature:translate`, `feature:notifications`, `feature:search`) and the `app` shell module.

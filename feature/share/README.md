@@ -1,6 +1,6 @@
 # `feature:share`
 
-> Export any saved PWA as a QR code or a deep link — privacy disclosures included.
+> Export any saved PWA as a QR code or a deep link, privacy disclosures included.
 
 ## Overview
 
@@ -79,7 +79,7 @@ implementation(libs.zxing.core)
 
 ## Usage / How to navigate here
 
-`AppShareSheet` is invoked as an overlay — not a full screen — so it is displayed over the current destination rather than navigated to:
+`AppShareSheet` is invoked as an overlay (not a full screen) so it is displayed over the current destination rather than navigated to:
 
 ```kotlin
 // From feature:home long-press menu:
@@ -146,4 +146,4 @@ sequenceDiagram
 - **Deep-link URI format**: `shellify://add?url=<encoded>&name=<encoded>`. Built by `core:deeplink`'s `DeepLinkBuilder`; do not construct the URI manually in this module.
 - **QR code size**: defaults to 512 px for the generated `Bitmap`; displayed at 240 dp. Adjust `sizePx` in `QrCodeGenerator.generate()` if the QR density is insufficient for long URLs.
 - **Disclosure persistence**: the confirmation flag is stored in `SecurityManager`'s DataStore preferences keyed by `SHARING_DISCLOSURE_CONFIRMED`. It is a one-time per-install flag (not per-app), so users see the dialog only once across all their sharing actions.
-- **ZXing version**: pinned in `libs.versions.toml`. Upgrade carefully — ZXing is stable but the public API surface for `QRCodeWriter` has historically been consistent across minor versions.
+- **ZXing version**: pinned in `libs.versions.toml`. Upgrade carefully: ZXing is stable but the public API surface for `QRCodeWriter` has historically been consistent across minor versions.

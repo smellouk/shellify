@@ -29,7 +29,7 @@ import org.junit.runner.RunWith
  * Compose-content tests for Phase 2: Privacy & Tor feature UI.
  *
  * Tests AppSettingsScreen privacy/Tor sections, the control-center sheet, and the
- * home-screen context menu — all driven via setContent (no Activity launch required).
+ * home-screen context menu, all driven via setContent (no Activity launch required).
  *
  * Covered UAT scenarios:
  *  T-01 Privacy section: tracker blocking toggle visible
@@ -133,7 +133,7 @@ class PrivacyAndTorE2ETest {
 
     @Test
     fun controlCenter_newTorIdentityRow_isDisplayed_whenUseTorTrue() {
-        // "New Tor identity" is an icon button in the sheet header — matched by contentDescription.
+        // "New Tor identity" is an icon button in the sheet header, matched by contentDescription.
         // assertExists() rather than assertIsDisplayed(): the icon sits inside a deeply-nested
         // Card > Row > Row hierarchy. Without the ModalBottomSheet wrapper (which provides Column
         // layout), Compose test lays children as overlapping Box items and the display-bounds check

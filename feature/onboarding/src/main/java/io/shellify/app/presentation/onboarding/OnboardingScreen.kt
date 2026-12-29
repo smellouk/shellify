@@ -191,7 +191,7 @@ fun OnboardingScreen(
     ) {
         Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
 
-        // Progress bars — 6 bars, height 4dp, gap 6dp, horizontal padding 24dp
+        // Progress bars: 6 bars, height 4dp, gap 6dp, horizontal padding 24dp
         ProgressBars(
             pageCount = PAGE_COUNT,
             currentPage = pagerState.currentPage,

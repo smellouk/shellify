@@ -14,18 +14,18 @@
 ## Testing Frameworks
 
 **Unit / ViewModel testing:**
-- JUnit 4 (`junit:junit:4.13.2`) — `@Test`, `@Before`, `@After`
-- MockK (`io.mockk:mockk:1.13.12`) — mocking and stubbing
-- `kotlinx-coroutines-test` (`1.9.0`) — `runTest`, `UnconfinedTestDispatcher`, `advanceUntilIdle`
+- JUnit 4 (`junit:junit:4.13.2`): `@Test`, `@Before`, `@After`
+- MockK (`io.mockk:mockk:1.13.12`): mocking and stubbing
+- `kotlinx-coroutines-test` (`1.9.0`): `runTest`, `UnconfinedTestDispatcher`, `advanceUntilIdle`
 
 **Screenshot testing:**
-- Roborazzi (`1.60.0`) — golden image comparison via `captureRoboImage()`
-- Robolectric (`4.16.1`) — JVM-based Android rendering
+- Roborazzi (`1.60.0`): golden image comparison via `captureRoboImage()`
+- Robolectric (`4.16.1`): JVM-based Android rendering
 - `@RunWith(RobolectricTestRunner::class)`, `@Config(sdk = [34])`, `@GraphicsMode(GraphicsMode.Mode.NATIVE)`
 - Compose test rule: `createComposeRule()`
 
 **Architecture testing:**
-- Konsist (`0.16.1`) — compile-scope assertions on Kotlin source tree
+- Konsist (`0.16.1`): compile-scope assertions on Kotlin source tree
 
 **Instrumented (on-device) testing:**
 - AndroidJUnit4 (`@RunWith(AndroidJUnit4::class)`)
@@ -55,12 +55,12 @@ app/src/androidTest/java/io/shellify/app/
 ```
 
 **Test class naming:**
-- `*ViewModelTest` — ViewModel unit tests
-- `*MapperTest` — mapper unit tests
-- `*Test` — general unit/domain tests
-- `*ScreenshotTest` — Roborazzi golden image tests
-- `Smoke*Test` — instrumented e2e smoke scenarios
-- `ArchitectureTest` — Konsist rules (lives in `app` module only)
+- `*ViewModelTest`: ViewModel unit tests
+- `*MapperTest`: mapper unit tests
+- `*Test`: general unit/domain tests
+- `*ScreenshotTest`: Roborazzi golden image tests
+- `Smoke*Test`: instrumented e2e smoke scenarios
+- `ArchitectureTest`: Konsist rules (lives in `app` module only)
 
 ## Coverage Approach
 
@@ -85,7 +85,7 @@ All four jobs run in parallel on every PR targeting `main`. Concurrency group ca
 | Unit Tests & Konsist | `./gradlew testDebugUnitTest` | All unit tests including Konsist architecture checks |
 | Screenshot Tests | `./gradlew verifyRoborazziDebug` | Golden image comparison |
 
-Instrumented tests (emulator) are defined in CI config but **commented out** — they would run `./gradlew connectedDebugAndroidTest` on an Android 34 `google_apis` x86_64 emulator.
+Instrumented tests (emulator) are defined in CI config but **commented out**; they would run `./gradlew connectedDebugAndroidTest` on an Android 34 `google_apis` x86_64 emulator.
 
 Reports uploaded as artifacts on failure:
 - `lint-reports` → `**/build/reports/lint-results-*.html`
@@ -229,7 +229,7 @@ object FakeData {
 }
 ```
 
-For unit tests (in `src/test/`), inline builders are used directly in the test class (no shared `FakeData` object — each test class defines its own helper functions).
+For unit tests (in `src/test/`), inline builders are used directly in the test class (no shared `FakeData` object: each test class defines its own helper functions).
 
 ## Run Commands
 
@@ -253,4 +253,4 @@ For unit tests (in `src/test/`), inline builders are used directly in the test c
 ./gradlew lintDebug detekt testDebugUnitTest verifyRoborazziDebug
 ```
 
-Coverage report: Not configured — no `jacocoTestReport` or similar task detected.
+Coverage report: Not configured, no `jacocoTestReport` or similar task detected.

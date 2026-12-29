@@ -255,7 +255,7 @@ fun CategoryScreen(
                 }
                 Spacer(Modifier.height(Dimens.sizeMd))
 
-                // Suggestion chips — 2×2 wrap, dashed border, maxWidth 280dp
+                // Suggestion chips: 2×2 wrap, dashed border, maxWidth 280dp
                 data class ChipSuggestion(
                     val label: String,
                     val displayIcon: ImageVector,

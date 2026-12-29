@@ -1,6 +1,6 @@
 # `core:theme`
 
-> DataStore-backed theme and global app preferences — dark mode, Material You, accent color, language
+> DataStore-backed theme and global app preferences: dark mode, Material You, accent color, language
 
 ## Overview
 
@@ -27,13 +27,13 @@
 ### `ThemeManager` API
 
 ```kotlin
-// Flows — collect in MainActivity or a top-level ViewModel
+// Flows: collect in MainActivity or a top-level ViewModel
 val themeMode: Flow<ThemeMode>
-val dynamicColor: Flow<Boolean>      // Material You — wallpaper-based colors
+val dynamicColor: Flow<Boolean>      // Material You: wallpaper-based colors
 val accentColor: Flow<Color?>        // null = use dynamicColor or default palette
 val selectedLanguage: Flow<String>   // "en" | "fr" | "ar"
 
-// Setters — each writes to DataStore and emits on the corresponding Flow
+// Setters: each writes to DataStore and emits on the corresponding Flow
 suspend fun setThemeMode(mode: ThemeMode)
 suspend fun setDynamicColor(enabled: Boolean)
 suspend fun setAccentColor(color: Color?)

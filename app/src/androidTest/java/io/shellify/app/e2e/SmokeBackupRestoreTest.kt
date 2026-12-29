@@ -32,8 +32,8 @@ import javax.crypto.IllegalBlockSizeException
  * E2E smoke tests for backup and restore.
  *
  * Two layers:
- *  1. BackupCrypto — AES-GCM encrypt/decrypt round-trip, wrong-password rejection
- *  2. GlobalSettingsScreen — backup section UI states (enabled, disabled, running)
+ *  1. BackupCrypto: AES-GCM encrypt/decrypt round-trip, wrong-password rejection
+ *  2. GlobalSettingsScreen: backup section UI states (enabled, disabled, running)
  */
 @RunWith(AndroidJUnit4::class)
 class SmokeBackupRestoreTest {

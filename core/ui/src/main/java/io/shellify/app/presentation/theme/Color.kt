@@ -11,7 +11,7 @@ val Purple40 = Color(0xFF6650A4)
 val PurpleGrey40 = Color(0xFF625B71)
 val Pink40 = Color(0xFF7D5260)
 
-// Incognito mode signal color — used as the WebView theme override when alwaysIncognito is on
+// Incognito mode signal color, used as the WebView theme override when alwaysIncognito is on
 val IncognitoPurple = Color(0xFF4A148C) // deep purple – incognito mode indicator
 /** Hex representation of [IncognitoPurple] for Android View API interop (status bar, task description). */
 const val IncognitoPurpleHex = "#4A148C"

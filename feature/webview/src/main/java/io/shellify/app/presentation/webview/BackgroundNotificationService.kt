@@ -165,14 +165,14 @@ class BackgroundNotificationService : Service() {
         }
 
         // If the Activity is still showing this app, its GeckoSession and WebNotificationDelegate
-        // are already handling notifications — just keep the process alive and do nothing else.
+        // are already handling notifications. Just keep the process alive and do nothing else.
         if (webApp != null && provider.activeWebViewApps.value.contains(appId)) {
             Log.d(TAG, "Activity active for $appId, process keepalive only")
             withContext(Dispatchers.Main) { onSettled(provider) }
             return
         }
 
-        // Activity is gone — keep a background session to go on receiving notifications. It runs in the
+        // Activity is gone: keep a background session to go on receiving notifications. It runs in the
         // same partition as the Activity, or a shared-space app would be logged out here, and moves
         // when the partition changes, even while the previous attempt is still waiting for Tor.
         provider.observeSessionPartition(appId).collectLatest { partition ->
@@ -288,7 +288,7 @@ class BackgroundNotificationService : Service() {
                 scope.launch { dispatcher.dispatch(webApp, title, body, iconUrl, tag) }
             }
             override fun onNotificationPermissionRequested(onResult: (Boolean) -> Unit) {
-                // Background — no dialog available; respect the stored permission.
+                // Background: no dialog available, so respect the stored permission.
                 onResult(webApp.notificationPermission == NotificationPermission.GRANTED)
             }
             override fun onPageStarted(url: String?) = Unit
@@ -321,7 +321,7 @@ class BackgroundNotificationService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        // onDestroy runs on the main thread — safe to close the session directly.
+        // onDestroy runs on the main thread: safe to close the session directly.
         closeBackgroundSession()
         super.onDestroy()
     }

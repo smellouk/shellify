@@ -6,7 +6,7 @@ sealed class IconSource {
     /** PNG/JPEG already on disk (fetch, favicon, gallery) */
     data class Path(val path: String) : IconSource()
 
-    /** Simple Icons SVG — slug for CDN + background hex + already-rendered PNG path */
+    /** Simple Icons SVG: slug for CDN + background hex + already-rendered PNG path */
     data class SvgIcon(
         val slug: String,
         val background: String,

@@ -24,6 +24,6 @@ class TranslateBridgeTest {
     fun `buildScript returns identical strings for the same arguments`() {
         val first = TranslateBridge.buildScript("fr", false)
         val second = TranslateBridge.buildScript("fr", false)
-        assertEquals("buildScript() must be stable — same args must produce same output", first, second)
+        assertEquals("buildScript() must be stable: same args must produce same output", first, second)
     }
 }

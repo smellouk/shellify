@@ -11,7 +11,7 @@
 
 ### ~~Database Schema Tracking Disabled~~ ✅ RESOLVED (2026-05-17)
 - `exportSchema = true` set in `AppDatabase.kt`. Baseline `1.json` generated and committed under `core/database/schemas/`. KSP arg moved to top-level in `core/database/build.gradle.kts`; stale arg removed from `app/build.gradle.kts`. `DatabaseMigrationTest` added in `core/database/src/androidTest/` to validate schema and foreign-key behaviour at CI time.
-- ~~Blocks the per-app third-party cookie toggle~~ — now unblocked.
+- ~~Blocks the per-app third-party cookie toggle~~: now unblocked.
 
 ---
 
@@ -40,18 +40,18 @@ No other `TODO`, `FIXME`, or `HACK` markers exist in the Kotlin source. The code
 
 ### OnboardingScreen is Very Large (1,989 lines)
 - File: `feature/onboarding/src/main/java/io/shellify/app/presentation/onboarding/OnboardingScreen.kt`
-- Impact: Similar to GlobalSettingsScreen — all onboarding pages live in one file, complicating targeted changes.
+- Impact: Similar to GlobalSettingsScreen; all onboarding pages live in one file, complicating targeted changes.
 - Fix: One composable file per onboarding step/page.
 
 ### Multiple Independent OkHttpClient Instances
-- Issue: Four separate `OkHttpClient` instances are created independently — each with its own thread pool and connection pool.
+- Issue: Four separate `OkHttpClient` instances are created independently; each with its own thread pool and connection pool.
 - Files:
   - `core/pwa/src/main/java/io/shellify/app/core/pwa/FaviconFetcher.kt:19`
   - `core/pwa/src/main/java/io/shellify/app/core/pwa/PwaAnalyzer.kt:166` (created in `companion object { fun create() }`)
   - `core/iconpack/src/main/java/io/shellify/app/core/iconpack/SimpleIconsManager.kt:41`
   - `core/engine/src/main/java/io/shellify/app/core/engine/GeckoEngineManager.kt:73` (read timeout 120s for AAR download)
 - Impact: Each instance holds 5 idle connection threads by default. Four instances = up to 20 idle threads consuming memory. No connection reuse between fetch operations.
-- Fix: Create a single shared `OkHttpClient` in a new `core:network` module and inject it via the DI graph in `ShellifyApplication`. `GeckoEngineManager`'s long read timeout (120s for AAR download) can be satisfied with `sharedClient.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()` — this shares the connection pool without creating an independent client. Do not add a fifth instance before this is resolved.
+- Fix: Create a single shared `OkHttpClient` in a new `core:network` module and inject it via the DI graph in `ShellifyApplication`. `GeckoEngineManager`'s long read timeout (120s for AAR download) can be satisfied with `sharedClient.newBuilder().readTimeout(120, TimeUnit.SECONDS).build()`; this shares the connection pool without creating an independent client. Do not add a fifth instance before this is resolved.
 
 ### Mixed Storage Primitives (SharedPreferences alongside DataStore)
 - Issue: Several modules still use raw `SharedPreferences` instead of the project-wide DataStore approach.
@@ -59,9 +59,9 @@ No other `TODO`, `FIXME`, or `HACK` markers exist in the Kotlin source. The code
   - `core/locale/src/main/java/io/shellify/app/core/locale/LocaleHelper.kt`
   - `core/iconpack/src/main/java/io/shellify/app/core/iconpack/SimpleIconsManager.kt`
   - `core/engine/src/main/java/io/shellify/app/core/engine/GeckoEngineManager.kt`
-  - `core/crypto/src/main/java/io/shellify/app/core/crypto/CryptoManager.kt` (by design — stores encrypted keystore material; acceptable)
+  - `core/crypto/src/main/java/io/shellify/app/core/crypto/CryptoManager.kt` (by design: stores encrypted keystore material; acceptable)
 - Impact: Inconsistent persistence layer; SharedPreferences writes block the main thread on older devices; no type safety.
-- Fix: Migrate `LocaleHelper` and `SimpleIconsManager` to DataStore Preferences. `GeckoEngineManager` stores binary install state — DataStore is appropriate there too.
+- Fix: Migrate `LocaleHelper` and `SimpleIconsManager` to DataStore Preferences. `GeckoEngineManager` stores binary install state: DataStore is appropriate there too.
 
 ### ~~Room Schema Export Disabled~~ ✅ RESOLVED (2026-05-17)
 - See "Database Schema Tracking Disabled" above. Schema export enabled; `DatabaseMigrationTest` now validates schema via `MigrationTestHelper`.
@@ -75,12 +75,12 @@ No other `TODO`, `FIXME`, or `HACK` markers exist in the Kotlin source. The code
 - Files: `gradle/libs.versions.toml:25`, `core/engine/src/main/java/io/shellify/app/core/engine/GeckoEngineManager.kt:45`
 - Risk: GeckoView 128 is well past its security-maintenance window. Mozilla releases security patches roughly every 4 weeks. Running a July 2024 build in mid-2026 means ~22 unpatched browser-engine releases, each potentially carrying CVE fixes for renderer-level vulnerabilities (memory corruption, CSP bypass, etc.).
 - Impact: Critical for a privacy-focused app that acts as a browser engine. Users with Gecko mode enabled are exposed to known browser-engine CVEs.
-- Fix: Update to the latest stable GeckoView release. The runtime download path in `GeckoEngineManager.downloadAndInstall()` already supports version parameters — update `GECKO_VERSION` and `KNOWN_SHA256` entries.
+- Fix: Update to the latest stable GeckoView release. The runtime download path in `GeckoEngineManager.downloadAndInstall()` already supports version parameters: update `GECKO_VERSION` and `KNOWN_SHA256` entries.
 
 ### GeckoView Gradle Dependency is arm64-v8a Only
 - Dependency: `geckoview-arm64-v8a` (the only ABI declared in `libs.versions.toml`)
 - Files: `gradle/libs.versions.toml:67`, `core/engine/build.gradle.kts:23`
-- Risk: The in-process `GeckoRuntime` initialization path (`GeckoEngineManager.buildRuntime()`) will fail silently or crash on `armeabi-v7a` or `x86_64` devices because the native libs for those ABIs are not bundled in the APK. The runtime download path handles multi-ABI, but only if the download succeeds — first-run experience on non-arm64 hardware is broken.
+- Risk: The in-process `GeckoRuntime` initialization path (`GeckoEngineManager.buildRuntime()`) will fail silently or crash on `armeabi-v7a` or `x86_64` devices because the native libs for those ABIs are not bundled in the APK. The runtime download path handles multi-ABI, but only if the download succeeds: first-run experience on non-arm64 hardware is broken.
 - Fix: Either declare all four ABI Gradle dependencies, use ABI splits/App Bundles, or clearly guard the GeckoView engine option behind an arm64 runtime check.
 
 ### Biometric Library at 1.1.0 (Latest is 1.2.x)
@@ -127,9 +127,9 @@ No other `TODO`, `FIXME`, or `HACK` markers exist in the Kotlin source. The code
 ### Third-Party Cookies Enabled Globally
 - Risk: `WebViewManager` enables `setAcceptThirdPartyCookies(webView, true)` for all apps unconditionally.
 - File: `core/engine/src/main/java/io/shellify/app/core/webview/WebViewManager.kt:43`
-- Justification: OAuth and SSO flows rely on cross-domain cookie redirects (e.g., signing in via Google or GitHub). Blocking third-party cookies breaks these flows silently — the user sees a blank page or infinite redirect with no error.
+- Justification: OAuth and SSO flows rely on cross-domain cookie redirects (e.g., signing in via Google or GitHub). Blocking third-party cookies breaks these flows silently: the user sees a blank page or infinite redirect with no error.
 - Problem: This is a blanket override rather than a per-app opt-in. Apps that do not use OAuth still accept cross-site tracking cookies, undermining the per-app isolation model.
-- Fix: Add a `allowThirdPartyCookies: Boolean` field to `WebApp` (default `true` for backward compatibility), expose it as a toggle in per-app settings, and pass it through to `setAcceptThirdPartyCookies`. Previously blocked by database schema debt — that is now resolved (2026-05-17), so this is ready to implement.
+- Fix: Add a `allowThirdPartyCookies: Boolean` field to `WebApp` (default `true` for backward compatibility), expose it as a toggle in per-app settings, and pass it through to `setAcceptThirdPartyCookies`. Previously blocked by database schema debt; that is now resolved (2026-05-17), so this is ready to implement.
 
 ### Production Logs Not Gated Behind BuildConfig.DEBUG
 - Risk: All `Log.i/d/w/e` calls in `core/engine/` fire in release builds.
@@ -163,26 +163,26 @@ No other `TODO`, `FIXME`, or `HACK` markers exist in the Kotlin source. The code
 - `feature/link-dispatcher` is fully shipped: `LinkDispatcherActivity` handles http/https generic intents and `text/plain` share targets; `shellify://open` deep-link path wired; `FindAppsForUrlUseCase` matches URLs to installed apps; `AppShareSheet` emits `buildOpen()` links. Shellify now appears in the Android "Open with…" chooser.
 
 ### Tor / .onion Support Not Yet Implemented
-- Status: Designed in `.planning/tor-onion-support.md` — no implementation.
+- Status: Designed in `.planning/tor-onion-support.md`, no implementation.
 - Missing: `TorManager`, SOCKS5 proxy wiring into `GeckoEngineManager`, `WebApp.useTor` DB column, `.onion` validation in `PwaAnalyzer`.
 
 ### Launcher Mode Not Yet Implemented
-- Status: Designed in `.planning/launcher-mode.md` — no implementation.
+- Status: Designed in `.planning/launcher-mode.md`, no implementation.
 - Missing: `LauncherActivity` with `HOME` intent category, wallpaper support, native app drawer.
 
 ### No Test Coverage for Core Backup, Isolation, PwaAnalyzer, or Engine
 - Files with no unit tests:
-  - `core/backup/BackupManager.kt` (417 lines) — only `BackupCryptoTest` exists
-  - `core/isolation/IsolationManager.kt`, `CookieJarManager.kt` — zero tests
-  - `core/pwa/PwaAnalyzer.kt`, `FaviconFetcher.kt` — zero tests
-  - `core/engine/GeckoEngineManager.kt`, `GeckoViewEngine.kt`, `SystemWebViewEngine.kt` — only `AdBlockerTest` and `AdBlockFilterCacheTest` exist
-  - `core/crypto/CryptoManager.kt` — zero tests
+  - `core/backup/BackupManager.kt` (417 lines): only `BackupCryptoTest` exists
+  - `core/isolation/IsolationManager.kt`, `CookieJarManager.kt`: zero tests
+  - `core/pwa/PwaAnalyzer.kt`, `FaviconFetcher.kt`: zero tests
+  - `core/engine/GeckoEngineManager.kt`, `GeckoViewEngine.kt`, `SystemWebViewEngine.kt`: only `AdBlockerTest` and `AdBlockFilterCacheTest` exist
+  - `core/crypto/CryptoManager.kt`: zero tests
 - Impact: The most security-sensitive and integration-heavy code (crypto, backup, isolation) has the least test coverage. Regressions here are likely to go undetected.
 - Priority: High for `CryptoManager` and `BackupManager` (data integrity risk); medium for `IsolationManager` and `PwaAnalyzer`.
 
-### ~~`core/database` Has `exportSchema = false` — Migration Safety Net Missing~~ ✅ RESOLVED (2026-05-17)
+### ~~`core/database` Has `exportSchema = false`: Migration Safety Net Missing~~ ✅ RESOLVED (2026-05-17)
 - Schema export enabled and `DatabaseMigrationTest` wired. See "Database Schema Tracking Disabled" under Known Issues.
 
 ---
 
-*Concerns audit: 2026-05-15 — updated 2026-05-21*
+*Concerns audit: 2026-05-15; updated 2026-05-21*

@@ -173,7 +173,7 @@ class SmokePwaLifecycleTest {
         composeTestRule.onNodeWithContentDescription(context.getString(CoreUiR.string.home_add_fab_cd)).assertIsDisplayed()
     }
 
-    // ── Scenario: Edit — form shows pre-populated data ────────────────────────
+    // ── Scenario: Edit, form shows pre-populated data ────────────────────────
 
     @Test
     fun editApp_formShowsPrePopulatedName() {
@@ -218,7 +218,7 @@ class SmokePwaLifecycleTest {
         composeTestRule.onNodeWithText("Figma").assertIsDisplayed()
     }
 
-    // ── Scenario: Delete — confirmation dialog → onDeleted callback ───────────
+    // ── Scenario: Delete, confirmation dialog → onDeleted callback ───────────
 
     @Test
     fun deleteApp_confirmationDialogIsShown() {

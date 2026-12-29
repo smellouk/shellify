@@ -54,19 +54,19 @@ class WebViewBackNavigationTest {
 
         val s = scenario!!
 
-        // Navigate to terms.html — creates a back-stack entry in the WebView
+        // Navigate to terms.html: creates a back-stack entry in the WebView
         s.onActivity { it.navigateTo("https://shellify.app/terms.html") }
 
         // Idle until terms page finishes loading
         pageLoad.awaitIdle()
 
-        // Press back — must navigate within browser history, NOT exit the activity
+        // Press back: it must navigate within browser history, NOT exit the activity
         s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-        // Activity must still be alive — back went to the previous page
+        // Activity must still be alive: back went to the previous page
         assertNotEquals(Lifecycle.State.DESTROYED, s.state)
 
-        // Tear down: wait for onDestroy so the CountDownLatch — not waitForIdleSync() —
+        // Tear down: wait for onDestroy so the CountDownLatch, not waitForIdleSync(),
         // gates the cleanup. This prevents Compose frame callbacks from causing a hang.
         val destroyed = CountDownLatch(1)
         s.onActivity { activity ->

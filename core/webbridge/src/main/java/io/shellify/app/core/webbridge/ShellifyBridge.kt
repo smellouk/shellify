@@ -37,7 +37,7 @@ class ShellifyBridge(
     @JavascriptInterface
     fun onNotification(title: String?, body: String?, icon: String?) {
         if (title.isNullOrBlank()) {
-            Log.d(TAG, "onNotification: rejected — null or blank title")
+            Log.d(TAG, "onNotification: rejected: null or blank title")
             return
         }
 

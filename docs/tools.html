@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shellify — Developer Tools</title>
+<title>Developer Tools | Shellify</title>
 <meta name="description" content="In-app test utilities for Shellify. Serve via adb reverse and open inside the app.">
 
 <!-- PWA manifest -->
 <link rel="manifest" href="tools.manifest.json">
 
-<!-- Theme colour — tells Shellify and browsers what colour to use for the window chrome -->
+<!-- Theme colour: tells Shellify and browsers what colour to use for the window chrome -->
 <meta name="theme-color" content="#7C4DFF" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#6200EE" media="(prefers-color-scheme: light)">
 
@@ -397,7 +397,7 @@
           </span>
           <h3>Chrome Tools</h3>
         </div>
-        <p>Calls <code>ShellifyBridge.onNotification()</code> directly via the Chromium Java bridge. Works in System WebView — no permission prompt needed.</p>
+        <p>Calls <code>ShellifyBridge.onNotification()</code> directly via the Chromium Java bridge. Works in System WebView, no permission prompt needed.</p>
         <!-- Bridge status -->
         <div class="status-pill" id="bridge-status" style="margin-bottom:8px;">
           <span class="status-dot"></span>
@@ -435,7 +435,7 @@
           </span>
           <h3>Background Test</h3>
         </div>
-        <p>Starts a 10-second countdown. Press Home immediately — the notification fires at the right time even when backgrounded (wall-clock deadline, <code>visibilitychange</code> fallback).</p>
+        <p>Starts a 10-second countdown. Press Home immediately: the notification fires at the right time even when backgrounded (wall-clock deadline, <code>visibilitychange</code> fallback).</p>
         <button class="btn-tool primary" id="bgBtn" onclick="startBackgroundTimer()">Start 10s background timer</button>
         <div class="bg-status" id="bgStatus"></div>
       </div>
@@ -466,7 +466,7 @@
           </span>
           <h3>window.open()</h3>
         </div>
-        <p>Opens a popup window — the same mechanism "Sign in with Google" uses. Shellify must surface it as an overlay (System WebView <code>onCreateWindow</code> / GeckoView <code>onNewSession</code>). Note: GeckoView blocks popups not triggered by a tap, so click the button rather than expecting auto-open.</p>
+        <p>Opens a popup window with the same mechanism "Sign in with Google" uses. Shellify must surface it as an overlay (System WebView <code>onCreateWindow</code> / GeckoView <code>onNewSession</code>). Note: GeckoView blocks popups not triggered by a tap, so click the button rather than expecting auto-open.</p>
         <button class="btn-tool primary"   onclick="openPopup()">Open popup → example.com</button>
         <button class="btn-tool secondary" onclick="openSelfClosing()">Open popup that self-closes (2s)</button>
         <a class="btn-tool accent" href="https://example.com" target="_blank" rel="noopener" style="text-decoration:none;">Open <code>target="_blank"</code> link</a>
@@ -480,7 +480,7 @@
           </span>
           <h3>OAuth round-trip</h3>
         </div>
-        <p>Full "Sign in with Google" simulation, offline: opens a popup that messages its <code>window.opener</code> via <code>postMessage</code> and then calls <code>window.close()</code>. Verifies the opener relationship survives <em>and</em> the popup auto-dismisses — the exact flow that was broken.</p>
+        <p>Full "Sign in with Google" simulation, offline: opens a popup that messages its <code>window.opener</code> via <code>postMessage</code> and then calls <code>window.close()</code>. Verifies the opener relationship survives <em>and</em> the popup auto-dismisses: the exact flow that was broken.</p>
         <button class="btn-tool primary" onclick="oauthRoundTrip()">Run OAuth popup round-trip</button>
       </div>
 
@@ -502,7 +502,7 @@
 
     <div class="status-pill ok">
       <span class="status-dot"></span>
-      <span>Page loads this session: <strong id="load-count">1</strong> — every pull-to-refresh adds one</span>
+      <span>Page loads this session: <strong id="load-count">1</strong>; every pull-to-refresh adds one</span>
     </div>
 
     <div class="tool-grid">
@@ -604,7 +604,7 @@
           </span>
           <h3>Shared storage probe</h3>
         </div>
-        <p>Writes a tagged marker to <strong>cookies</strong>, <strong>localStorage</strong> and <strong>IndexedDB</strong> — the stores a shared-space category puts in one partition. Give this app a unique name so a read in another app can tell who wrote it.</p>
+        <p>Writes a tagged marker to <strong>cookies</strong>, <strong>localStorage</strong> and <strong>IndexedDB</strong>: the stores a shared-space category puts in one partition. Give this app a unique name so a read in another app can tell who wrote it.</p>
         <input id="share-app-name" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
           placeholder="This app's name (e.g. Gmail)"
           style="width:100%;box-sizing:border-box;padding:11px 14px;margin-bottom:10px;font-size:0.8125rem;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-md);font-family:var(--font-mono);" />
@@ -627,7 +627,7 @@
            3. In <strong>App B</strong>: set a different name, tap <em>Check marker</em> → expect <span style="color:var(--secondary)">SHARED ✓</span> (written by "App A").</p>
         <p style="margin-top:12px"><strong>Isolated (control):</strong></p>
         <p>4. Open an app <em>not</em> in that category (or a category with Shared space off) and tap <em>Check marker</em> → expect <span style="color:#FF6B6B">NOT SHARED ✗</span> (no marker).</p>
-        <p style="margin-top:12px;color:var(--text-subtle)">Note: this probes first-party storage sharing. OAuth/SSO also needs third-party cookies — see the Popups tab.</p>
+        <p style="margin-top:12px;color:var(--text-subtle)">Note: this probes first-party storage sharing. OAuth/SSO also needs third-party cookies; see the Popups tab.</p>
       </div>
 
     </div><!-- /.tool-grid -->
@@ -897,7 +897,7 @@ window.addEventListener('load', () => {
 
   if (hasBridge) {
     pill.classList.add('ok');
-    text.textContent = '✓ ShellifyBridge attached — direct tests will work';
+    text.textContent = '✓ ShellifyBridge attached: direct tests will work';
 
     // PWA-level permission from Shellify settings
     try {
@@ -907,15 +907,15 @@ window.addEventListener('load', () => {
       permEl.style.display = 'inline-flex';
       if (perm === 'GRANTED') {
         permEl.classList.add('ok');
-        permTxt.textContent = '✓ Shellify permission: GRANTED — bridge relay active';
+        permTxt.textContent = '✓ Shellify permission: GRANTED, bridge relay active';
       } else if (perm === 'DENIED') {
         permEl.classList.add('err');
-        permTxt.textContent = '✗ Shellify permission: DENIED — blocked in PWA settings';
+        permTxt.textContent = '✗ Shellify permission: DENIED, blocked in PWA settings';
       } else if (perm === 'BLOCKED_BY_OS') {
         permEl.classList.add('err');
-        permTxt.textContent = '✗ Shellify permission: BLOCKED — notifications disabled in Android settings';
+        permTxt.textContent = '✗ Shellify permission: BLOCKED, notifications disabled in Android settings';
       } else {
-        permTxt.textContent = '○ Shellify permission: ' + perm + ' — not yet configured in PWA settings';
+        permTxt.textContent = '○ Shellify permission: ' + perm + ', not yet configured in PWA settings';
       }
       log('Shellify notification permission: ' + perm, perm === 'GRANTED' ? 'ok' : null);
     } catch(e) {
@@ -923,19 +923,19 @@ window.addEventListener('load', () => {
     }
   } else {
     pill.classList.add('err');
-    text.textContent = '✗ ShellifyBridge not found — not running inside Shellify?';
+    text.textContent = '✗ ShellifyBridge not found. Not running inside Shellify?';
   }
 
   log('ShellifyBridge: ' + (hasBridge ? 'YES' : 'NO'), hasBridge ? 'ok' : 'err');
   log('window.Notification: ' + (hasNotif ? 'YES (bridge injected)' : 'NO (need GRANTED + reload)'), hasNotif ? 'ok' : null);
   if (hasNotif) log('Notification.permission = ' + Notification.permission);
 
-  // Background service auto-fire (headless GeckoView session — no ShellifyBridge present)
+  // Background service auto-fire (headless GeckoView session, no ShellifyBridge present)
   if (!hasBridge && hasNotif && Notification.permission === 'granted') {
-    log('Background session detected — auto-firing in 3s', 'ok');
+    log('Background session detected: auto-firing in 3s', 'ok');
     setTimeout(() => {
       try {
-        new Notification('Background Test', { body: 'Auto-fired by background service — it works!', tag: 'bg-auto' });
+        new Notification('Background Test', { body: 'Auto-fired by background service. It works!', tag: 'bg-auto' });
         log('Background notification fired', 'ok');
       } catch(e) { log('Auto-fire error: ' + e.message, 'err'); }
     }, 3000);
@@ -946,7 +946,7 @@ window.addEventListener('load', () => {
 function directBasic() {
   if (!window.ShellifyBridge) { log('ERROR: ShellifyBridge not available', 'err'); return; }
   window.ShellifyBridge.onNotification('Hello from Shellify', 'Basic test notification', '');
-  log('Direct basic notification fired — check shade + history', 'ok');
+  log('Direct basic notification fired: check shade + history', 'ok');
 }
 
 function directRich() {
@@ -960,28 +960,28 @@ function directMany() {
   for (let i = 1; i <= 25; i++) {
     window.ShellifyBridge.onNotification('Rate limit #' + i, 'Notification ' + i + ' of 25', '');
   }
-  log('Fired 25 — only first N (daily limit) should appear', 'ok');
+  log('Fired 25, only first N (daily limit) should appear', 'ok');
 }
 
 function directLong() {
   if (!window.ShellifyBridge) { log('ERROR: ShellifyBridge not available', 'err'); return; }
   window.ShellifyBridge.onNotification('T'.repeat(300), 'B'.repeat(1100), '');
-  log('Sent 300-char title + 1100-char body — should truncate to 256/1024', 'ok');
+  log('Sent 300-char title + 1100-char body: should truncate to 256/1024', 'ok');
 }
 
 // ── Notification API ──────────────────────────────────
 function checkPermission() {
-  if (typeof Notification === 'undefined') { log('window.Notification undefined — grant permission + reload first', 'err'); return; }
+  if (typeof Notification === 'undefined') { log('window.Notification undefined: grant permission + reload first', 'err'); return; }
   log('Notification.permission = ' + Notification.permission);
 }
 
 function requestPermission() {
-  if (typeof Notification === 'undefined') { log('window.Notification undefined — grant permission + reload first', 'err'); return; }
+  if (typeof Notification === 'undefined') { log('window.Notification undefined: grant permission + reload first', 'err'); return; }
   Notification.requestPermission().then(r => log('requestPermission() → ' + r, r === 'granted' ? 'ok' : null)).catch(e => log('Error: ' + e, 'err'));
 }
 
 function fireApi() {
-  if (typeof Notification === 'undefined') { log('window.Notification undefined — grant permission + reload first', 'err'); return; }
+  if (typeof Notification === 'undefined') { log('window.Notification undefined: grant permission + reload first', 'err'); return; }
   try {
     new Notification('API Test', { body: 'via window.Notification', tag: 'api-test' });
     log('Fired via window.Notification API', 'ok');
@@ -1002,8 +1002,8 @@ function startBackgroundTimer() {
   btn.disabled = true;
   status.style.display = 'block';
   status.className = 'bg-status';
-  status.textContent = 'Timer running — press Home now';
-  log('Background timer started — press Home now');
+  status.textContent = 'Timer running: press Home now';
+  log('Background timer started: press Home now');
 
   bgTimer = setInterval(checkBgTimer, 500);
   document.addEventListener('visibilitychange', onVisibilityChange);
@@ -1039,12 +1039,12 @@ function fireBgNotification() {
 
   try {
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      new Notification('Background Test', { body: 'Fired after 10s — background notifications work!', tag: 'bg-timer' });
+      new Notification('Background Test', { body: 'Fired after 10s: background notifications work!', tag: 'bg-timer' });
       status.className  = 'bg-status ok';
       status.textContent = '✓ Fired via Notification API';
       log('Background notification fired via Notification API', 'ok');
     } else if (window.ShellifyBridge) {
-      window.ShellifyBridge.onNotification('Background Test', 'Fired after 10s — background notifications work!', '');
+      window.ShellifyBridge.onNotification('Background Test', 'Fired after 10s: background notifications work!', '');
       status.className  = 'bg-status ok';
       status.textContent = '✓ Fired via ShellifyBridge';
       log('Background notification fired via ShellifyBridge', 'ok');
@@ -1074,7 +1074,7 @@ function clearPopupLog() {
 }
 
 // Opens an about:blank popup and writes content into it. We deliberately do NOT pass a data: URL
-// to window.open() — Chromium/WebView blocks navigating a popup's top frame to a data: URL
+// to window.open(): Chromium/WebView blocks navigating a popup's top frame to a data: URL
 // ("Not allowed to navigate top frame to data URL"), so the page would never load and its script
 // would never run. about:blank + document.write() is the offline-safe pattern that works in both
 // System WebView and GeckoView.
@@ -1090,7 +1090,7 @@ function openWrittenPopup(bodyHtml, features) {
 
 function openPopup() {
   const w = window.open('https://example.com', '_blank', 'width=400,height=600');
-  plog(w ? '✓ window.open(example.com) returned a window — overlay should appear' : '✗ window.open() returned null — popup dropped', w ? 'ok' : 'err');
+  plog(w ? '✓ window.open(example.com) returned a window: overlay should appear' : '✗ window.open() returned null: popup dropped', w ? 'ok' : 'err');
 }
 
 function openSelfClosing() {
@@ -1098,7 +1098,7 @@ function openSelfClosing() {
     + '<p>Closing automatically in 2s…</p>'
     + '<scr' + 'ipt>setTimeout(function(){window.close();},2000);<\/scr' + 'ipt></body>';
   const w = openWrittenPopup(body, 'width=360,height=480');
-  plog(w ? '✓ Self-closing popup opened — should dismiss in 2s (onCloseWindow / onCloseRequest)' : '✗ window.open() returned null — popup dropped', w ? 'ok' : 'err');
+  plog(w ? '✓ Self-closing popup opened: should dismiss in 2s (onCloseWindow / onCloseRequest)' : '✗ window.open() returned null: popup dropped', w ? 'ok' : 'err');
 }
 
 function oauthRoundTrip() {
@@ -1107,7 +1107,7 @@ function oauthRoundTrip() {
     if (e.data && e.data.shellifyOAuth) {
       received = true;
       window.removeEventListener('message', onMsg);
-      plog('✓ Popup messaged the opener (' + e.data.shellifyOAuth + ') — window.opener works, sign-in can complete', 'ok');
+      plog('✓ Popup messaged the opener (' + e.data.shellifyOAuth + '): window.opener works, sign-in can complete', 'ok');
     }
   }
   window.addEventListener('message', onMsg);
@@ -1118,12 +1118,12 @@ function oauthRoundTrip() {
   const w = openWrittenPopup(body, 'width=380,height=560');
   if (!w) {
     window.removeEventListener('message', onMsg);
-    plog('✗ window.open() returned null — popup dropped, OAuth would fail here', 'err');
+    plog('✗ window.open() returned null: popup dropped, OAuth would fail here', 'err');
     return;
   }
-  plog('Popup opened — awaiting postMessage + auto-close…');
+  plog('Popup opened: awaiting postMessage + auto-close…');
   setTimeout(function() {
-    if (!received) plog('⚠ No message after 5s — opener channel may be broken or popup still open', 'err');
+    if (!received) plog('⚠ No message after 5s: opener channel may be broken or popup still open', 'err');
   }, 5000);
 }
 
@@ -1264,7 +1264,7 @@ function pickFiles(options) {
   input.multiple = !!options.multiple;
   if (options.accept) input.accept = options.accept;
   input.addEventListener('change', () => reportFiles(input.files, 'Picker'));
-  input.addEventListener('cancel', () => flog('Picker cancelled — tap again, it must reopen'));
+  input.addEventListener('cancel', () => flog('Picker cancelled: tap again, it must reopen'));
   flog('Opening picker (multiple=' + input.multiple + ', accept=' + (input.accept || 'any') + ')…');
   input.click();
 }
@@ -1276,7 +1276,7 @@ function openUploadPopup() {
     + 'document.getElementById(\'r\').textContent = this.files[0].name + \' (\' + this.files[0].size + \' bytes)\'">'
     + '<p id="r">No file yet</p><p>Press Back to return.</p></body>';
   const w = openWrittenPopup(body, 'width=360,height=480');
-  flog(w ? 'Upload popup opened' : '✗ window.open() returned null — popup dropped', w ? '' : 'err');
+  flog(w ? 'Upload popup opened' : '✗ window.open() returned null: popup dropped', w ? '' : 'err');
 }
 
 // ── Cookie / storage sharing ───────────────────────────
@@ -1305,7 +1305,7 @@ function setShareVerdict(state, msg) {
 function shareAppName() { return (document.getElementById('share-app-name').value || '').trim(); }
 
 // Remember this app's name for the browsing session (sessionStorage is per-WebView, so it is NOT
-// shared across apps — the name stays local even when cookies/localStorage are shared).
+// shared across apps: the name stays local even when cookies/localStorage are shared).
 (function initShareName() {
   const el = document.getElementById('share-app-name');
   if (!el) return;
@@ -1378,21 +1378,21 @@ async function checkShareMarkers() {
     const when = p && p.ts ? new Date(p.ts).toLocaleTimeString() : '?';
     if (p && p.app && me && p.app === me)      { own++;     slog('• ' + s.name + ': your own marker ("' + who + '", ' + when + ')'); }
     else if (p && p.app && me && p.app !== me) { foreign++; slog('• ' + s.name + ': written by "' + who + '" at ' + when + ' ✓', 'ok'); }
-    else                                       { unknown++; slog('• ' + s.name + ': marker present ("' + who + '") — set this app\'s name to compare'); }
+    else                                       { unknown++; slog('• ' + s.name + ': marker present ("' + who + '"); set this app\'s name to compare'); }
   });
 
   if (foreign > 0) {
-    setShareVerdict('ok', '✓ SHARED — this app sees a marker written by another app. Shared cookies are working.');
-    slog('VERDICT: SHARED ✓ — ' + foreign + '/3 stores carry another app\'s marker.', 'ok');
+    setShareVerdict('ok', '✓ SHARED: this app sees a marker written by another app. Shared cookies are working.');
+    slog('VERDICT: SHARED ✓ ' + foreign + '/3 stores carry another app\'s marker.', 'ok');
   } else if (unknown > 0) {
-    setShareVerdict('', '○ Markers present but this app has no name set — type a name and Check again to compare.');
-    slog('VERDICT: inconclusive — set this app\'s name to tell writers apart.', null);
+    setShareVerdict('', '○ Markers present but this app has no name set: type a name and Check again to compare.');
+    slog('VERDICT: inconclusive: set this app\'s name to tell writers apart.', null);
   } else if (own > 0) {
     setShareVerdict('', '○ Only this app\'s own markers are visible. Write in app A, then Check here in app B.');
-    slog('VERDICT: inconclusive — only your own markers found.', null);
+    slog('VERDICT: inconclusive: only your own markers found.', null);
   } else {
-    setShareVerdict('err', '✗ NOT SHARED — no marker from another app. This partition looks isolated (or nothing was written yet).');
-    slog('VERDICT: NOT SHARED ✗ — no markers found in this partition.', 'err');
+    setShareVerdict('err', '✗ NOT SHARED: no marker from another app. This partition looks isolated (or nothing was written yet).');
+    slog('VERDICT: NOT SHARED ✗: no markers found in this partition.', 'err');
   }
 }
 
@@ -1407,7 +1407,7 @@ async function clearShareMarkers() {
 // ── Downloads ──────────────────────────────────────────
 // A page cannot see whether a download was saved, so this only records what was asked for.
 function dlog(msg) {
-  document.getElementById('downloads-log').textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+  document.getElementById('downloads-log').textContent = new Date().toLocaleTimeString() + ': ' + msg;
 }
 
 // The link is never added to the page, as most sites do it.

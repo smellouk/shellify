@@ -65,7 +65,7 @@ dependencies {
 }
 ```
 
-`feature:translate` deliberately has no dependency on `core:engine` or `core:translate` — it only persists the *configuration*. The actual `TranslateBridge` injection at browse time is handled by `feature:webview` using the saved config.
+`feature:translate` deliberately has no dependency on `core:engine` or `core:translate`; it only persists the *configuration*. The actual `TranslateBridge` injection at browse time is handled by `feature:webview` using the saved config.
 
 ## Usage / How to navigate here
 
@@ -110,5 +110,5 @@ flowchart LR
 
 - **Language list**: the 16 supported languages are defined in the `TranslateLanguage` enum in `core:domain`. To add a new language, extend the enum there and the radio list in `TranslateConfigScreen` will pick it up automatically via `TranslateLanguage.entries`.
 - **Auto-save vs explicit save**: the current implementation saves on every toggle and language selection change (no "Cancel" path). If an explicit save/cancel pattern is needed, buffer changes in a local `MutableStateFlow` and only call `saveWebApp` when the user taps Save.
-- **Source language detection**: source language detection is performed at runtime by `TranslateBridge` in `feature:webview` using the page's `<html lang>` attribute or ML Kit language ID. `feature:translate` does not perform any detection — it only stores the target preference.
+- **Source language detection**: source language detection is performed at runtime by `TranslateBridge` in `feature:webview` using the page's `<html lang>` attribute or ML Kit language ID. `feature:translate` does not perform any detection; it only stores the target preference.
 - **No network in this module**: translation itself is done client-side (via `core:translate`'s bridge). This module touches only DataStore and Room through the use case layer.

@@ -62,13 +62,13 @@
 
     <!-- ── Disabled rules ─────────────────────────────────────────────── -->
 
-    <!-- Compose uses programmatic UI — no XML layouts -->
+    <!-- Compose uses programmatic UI, no XML layouts -->
     <issue id="UnusedIds" severity="ignore" />
 
     <!-- Accepted: GeckoView native libs are downloaded at runtime intentionally -->
     <issue id="UnsafeDynamicallyLoadedCode" severity="ignore" />
 
-    <!-- We use SQLCipher (custom SQLite) — standard SQLiteString rules don't apply -->
+    <!-- We use SQLCipher (custom SQLite): standard SQLiteString rules don't apply -->
     <issue id="SQLiteString" severity="ignore" />
 
     <!-- Backup is managed manually via BackupManager -->

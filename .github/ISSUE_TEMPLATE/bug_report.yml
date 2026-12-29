@@ -85,6 +85,6 @@ body:
     id: additional
     attributes:
       label: Additional context
-      description: Any other information that might help — screenshots, screen recordings, etc.
+      description: Any other information that might help (screenshots, screen recordings, etc.)
     validations:
       required: false

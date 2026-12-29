@@ -56,6 +56,6 @@ interface WebViewServiceProvider {
     fun registerActiveApp(appId: Long)
     fun unregisterActiveApp(appId: Long)
 
-    // Loads GeckoView native libraries — must be called before accessing geckoEngineManager.getRuntime().
+    // Loads GeckoView native libraries. Must be called before accessing geckoEngineManager.getRuntime().
     fun injectAndLoadGeckoView()
 }

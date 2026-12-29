@@ -14,7 +14,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
         with(target) {
             with(pluginManager) {
                 apply("com.android.library")
-                // org.jetbrains.kotlin.android no longer required — AGP 9.0+ has built-in Kotlin support.
+                // org.jetbrains.kotlin.android no longer required: AGP 9.0+ has built-in Kotlin support.
                 apply("com.adarshr.test-logger")
             }
             extensions.configure<TestLoggerExtension> {

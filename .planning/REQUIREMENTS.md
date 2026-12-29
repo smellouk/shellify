@@ -1,7 +1,7 @@
 # Requirements: Shellify
 
 **Defined:** 2026-05-15
-**Core Value:** Each PWA runs in its own isolated, locked, privacy-hardened container — native-app convenience without sacrificing control over data or identity.
+**Core Value:** Each PWA runs in its own isolated, locked, privacy-hardened container: native-app convenience without sacrificing control over data or identity.
 
 ## v1 Requirements
 
@@ -98,7 +98,7 @@
 
 | Feature | Reason |
 |---------|--------|
-| External analytics / telemetry | Privacy principle — all data stays on-device, no network calls |
+| External analytics / telemetry | Privacy principle: all data stays on-device, no network calls |
 | Cloud backup (v1) | Requires server infrastructure; deferred to v2 |
 | Reader mode (v1) | Lower leverage than selected productivity features; deferred to v2 |
 | Password manager autofill | High security and UX complexity; deferred post-privacy hardening |

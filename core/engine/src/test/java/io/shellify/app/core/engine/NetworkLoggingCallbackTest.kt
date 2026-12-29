@@ -12,12 +12,12 @@ import org.junit.Test
  * following the same pattern used in GeckoViewEngineNotificationTest for notifications.
  *
  * Covered behaviours:
- *  1. SystemWebViewEngine — sub-resource request fires onRequestIntercepted (blocked)
- *  2. SystemWebViewEngine — sub-resource request fires onRequestIntercepted (allowed)
- *  3. SystemWebViewEngine — main-frame request does NOT fire onRequestIntercepted
- *  4. GeckoViewEngine ContentBlocking — onContentBlocked with isBlocking=true
- *  5. GeckoViewEngine ContentBlocking — onContentBlocked with isBlocking=false (tracked, not blocked)
- *  6. GeckoViewEngine ContentBlocking — onContentLoaded fires with blocked=false
+ *  1. SystemWebViewEngine: sub-resource request fires onRequestIntercepted (blocked)
+ *  2. SystemWebViewEngine: sub-resource request fires onRequestIntercepted (allowed)
+ *  3. SystemWebViewEngine: main-frame request does NOT fire onRequestIntercepted
+ *  4. GeckoViewEngine ContentBlocking: onContentBlocked with isBlocking=true
+ *  5. GeckoViewEngine ContentBlocking: onContentBlocked with isBlocking=false (tracked, not blocked)
+ *  6. GeckoViewEngine ContentBlocking: onContentLoaded fires with blocked=false
  */
 class NetworkLoggingCallbackTest {
 
@@ -72,7 +72,7 @@ class NetworkLoggingCallbackTest {
     }
 
     // ──────────────────────────────────────────────────────────────────────────────
-    // GeckoViewEngine — ContentBlocking.Delegate
+    // GeckoViewEngine: ContentBlocking.Delegate
     // ──────────────────────────────────────────────────────────────────────────────
 
     @Test

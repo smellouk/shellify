@@ -1,6 +1,6 @@
 # Android Instrumented Tests
 
-All instrumented tests for the entire app live here — never inside feature or core modules.
+All instrumented tests for the entire app live here, never inside feature or core modules.
 
 Run: `./gradlew connectedDebugAndroidTest`
 
@@ -16,7 +16,7 @@ androidTest/
     navigation/  NavHost route tests
     screen/   Composable screen tests (mocked ViewModels)
   util/
-    FakeData.kt   centralised domain-object builders — use these, never construct manually
+    FakeData.kt   centralised domain-object builders; use these, never construct manually
     LocalTestServer.kt  loopback HTTP server for WebView tests that must not depend on the network
     FakeTorNetwork.kt  SOCKS proxy on Tor's port plus a web server, recording which requests bypassed the proxy
 ```
@@ -97,7 +97,7 @@ class WebAppDaoTest {
 
 ### WebViewActivity E2E (real WebView, real URLs)
 
-Use `EXTRA_PREVIEW_URL` to skip the DB lookup. Navigate via the `@VisibleForTesting navigateTo()` helper. Use `PageLoadIdlingResource` (backed by `WebViewActivity.pageFinishedCallback`) to wait for page loads without `Thread.sleep`. Use a `CountDownLatch` on `onDestroy()` for cleanup — do **not** call `scenario.close()` as it calls `waitForIdleSync()` which hangs while Compose has pending frame callbacks.
+Use `EXTRA_PREVIEW_URL` to skip the DB lookup. Navigate via the `@VisibleForTesting navigateTo()` helper. Use `PageLoadIdlingResource` (backed by `WebViewActivity.pageFinishedCallback`) to wait for page loads without `Thread.sleep`. Use a `CountDownLatch` on `onDestroy()` for cleanup: do **not** call `scenario.close()` as it calls `waitForIdleSync()` which hangs while Compose has pending frame callbacks.
 
 ```kotlin
 @RunWith(AndroidJUnit4::class)
@@ -147,8 +147,8 @@ class WebViewBackNavigationTest {
 ```
 
 **Key hooks on `WebViewActivity` (both `@VisibleForTesting`):**
-- `pageFinishedCallback` — companion `var` invoked from `onPageFinished()`; wire to `PageLoadIdlingResource.onPageFinished()` in `@Before`
-- `navigateTo(url)` — instance method delegating to `engine.loadUrl()`
+- `pageFinishedCallback`: companion `var` invoked from `onPageFinished()`; wire to `PageLoadIdlingResource.onPageFinished()` in `@Before`
+- `navigateTo(url)`: instance method delegating to `engine.loadUrl()`
 
 ---
 

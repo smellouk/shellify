@@ -25,7 +25,7 @@ expected: AlertDialog shown on first notification request; GRANTED/DENIED persis
 result: pass
 
 ### 4. DND suppression
-expected: device clock at 23:00 with 22→8 DND window — notification suppressed; outside window — delivered
+expected: device clock at 23:00 with 22→8 DND window (notification suppressed; outside window) delivered
 result: pass
 
 ### 5. BackgroundNotificationService keepalive

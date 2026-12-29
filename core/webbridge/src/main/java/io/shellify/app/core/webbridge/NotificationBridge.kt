@@ -3,10 +3,10 @@ package io.shellify.app.core.webbridge
 /**
  * Builds JS payloads for System WebView notification handling.
  *
- * [buildScript] — full bridge for GRANTED state: patches window.Notification so that
+ * [buildScript]: full bridge for GRANTED state. Patches window.Notification so that
  * `new Notification()` calls are forwarded to ShellifyBridge.onNotification().
  *
- * [buildPermissionRequestScript] — lightweight interceptor for NOT_ASKED state: patches
+ * [buildPermissionRequestScript]: lightweight interceptor for NOT_ASKED state. Patches
  * window.Notification.requestPermission() to route the request through the native dialog
  * via ShellifyBridge.requestNotificationPermission(). The native side resolves the Promise
  * by calling window.__shellifyResolvePermission(granted) after the dialog closes.

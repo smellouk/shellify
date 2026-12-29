@@ -19,8 +19,8 @@ progress:
 
 See: `.planning/PROJECT.md` (updated 2026-05-27)
 
-**Core value:** Each PWA runs in its own isolated, locked, privacy-hardened container — native-app convenience without sacrificing control over data or identity.
-**Current focus:** Phase 18 — per-app custom proxy
+**Core value:** Each PWA runs in its own isolated, locked, privacy-hardened container, native-app convenience without sacrificing control over data or identity.
+**Current focus:** Phase 18, per-app custom proxy
 
 ## Current Phase
 
@@ -37,7 +37,7 @@ See: `.planning/PROJECT.md` (updated 2026-05-27)
 | 1 | Web Integration | Complete | 2026-05-21 |
 | 2 | Privacy & Tor | Complete | 2026-05-25 |
 | 6 | PWA Notification Handling | Complete | 2026-05-24 |
-| 7 | Run Music in Background | Complete | — |
+| 7 | Run Music in Background | Complete | - |
 | 8 | Swipe to Refresh | Complete | 2026-05-26 |
 | 17 | Reading Mode | Complete | 2026-05-27 |
 | 22 | Network Request Log | Complete | 2026-05-24 |
@@ -56,7 +56,7 @@ See: `.planning/PROJECT.md` (updated 2026-05-27)
 
 ## Decisions Log
 
-*(Populated during execution — see PROJECT.md Key Decisions for current state)*
+*(Populated during execution; see PROJECT.md Key Decisions for current state)*
 
 ---
 *State initialized: 2026-05-15*

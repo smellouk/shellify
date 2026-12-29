@@ -52,7 +52,7 @@
 | `feature:translate` | Per-app translation config screen | `feature/translate/src/main/java/io/shellify/app/presentation/translate/` |
 | `feature:share` | QR code + deep-link export sheet | `feature/share/src/main/java/io/shellify/app/presentation/share/AppShareSheet.kt` |
 | `feature:link-dispatcher` | Android "Open with…" handler for http/https intents and share targets | `feature/link-dispatcher/src/main/java/io/shellify/app/presentation/linkdispatcher/` |
-| `core:navigation` | `WebViewIntentFactory` interface — dependency inversion so `feature:link-dispatcher` can launch WebView without importing `feature:webview` | `core/navigation/src/main/java/io/shellify/app/core/navigation/WebViewIntentFactory.kt` |
+| `core:navigation` | `WebViewIntentFactory` interface: dependency inversion so `feature:link-dispatcher` can launch WebView without importing `feature:webview` | `core/navigation/src/main/java/io/shellify/app/core/navigation/WebViewIntentFactory.kt` |
 | `core:domain` | Domain models, repository interfaces, use cases | `core/domain/src/main/java/io/shellify/app/domain/` |
 | `core:database` | Room DAOs, entities, mappers, repository impls | `core/database/src/main/java/io/shellify/app/data/` |
 | `core:engine` | `BrowserEngine` abstraction, `SystemWebViewEngine`, `GeckoViewEngine` | `core/engine/src/main/java/io/shellify/app/core/engine/` |
@@ -61,22 +61,22 @@
 | `core:security` | `PasswordManager`, `BiometricHelper`, `CryptoManager` (in `core:crypto`) | `core/security/src/main/java/io/shellify/app/core/security/` |
 | `core:pwa` | `PwaAnalyzer` (manifest/meta fetch), `FaviconFetcher` | `core/pwa/src/main/java/io/shellify/app/core/pwa/` |
 | `core:backup` | `.pwab` encrypted ZIP export/import, `BackupWorker` | `core/backup/src/main/java/io/shellify/app/core/backup/` |
-| `core:deeplink` | `DeepLinkHandler` — parses `shellify://add` and `https://shellify.app/add` | `core/deeplink/src/main/java/io/shellify/app/core/deeplink/DeepLinkHandler.kt` |
+| `core:deeplink` | `DeepLinkHandler`: parses `shellify://add` and `https://shellify.app/add` | `core/deeplink/src/main/java/io/shellify/app/core/deeplink/DeepLinkHandler.kt` |
 | `core:shortcut` | `PwaShortcutManager`, launcher shortcut icons | `core/shortcut/src/main/java/io/shellify/app/core/shortcut/` |
 | `core:iconpack` | Simple Icons catalogue reader | `core/iconpack/src/main/java/io/shellify/app/core/iconpack/` |
 | `core:translate` | `TranslateBridge` (JS injection) | `core/translate/src/main/java/io/shellify/app/core/translate/TranslateBridge.kt` |
 | `core:ui` | Shared Composables, theme colors, Dimens | `core/ui/src/main/java/io/shellify/app/` |
-| `core:locale` | `LocaleHelper` — language wrapping | `core/locale/src/main/java/io/shellify/app/core/locale/LocaleHelper.kt` |
-| `core:crypto` | `CryptoManager` — Android Keystore passphrase | `core/crypto/src/main/java/io/shellify/app/core/crypto/CryptoManager.kt` |
+| `core:locale` | `LocaleHelper`: language wrapping | `core/locale/src/main/java/io/shellify/app/core/locale/LocaleHelper.kt` |
+| `core:crypto` | `CryptoManager`: Android Keystore passphrase | `core/crypto/src/main/java/io/shellify/app/core/crypto/CryptoManager.kt` |
 
 ## Pattern Overview
 
 **Overall:** Clean Architecture + MVVM (feature modules), manual service-locator DI via `ShellifyApplication`
 
 **Key Characteristics:**
-- Three-layer Clean Architecture: **domain** (`core:domain`) — **data** (`core:database`) — **presentation** (each `feature:*`)
+- Three-layer Clean Architecture: **domain** (`core:domain`): **data** (`core:database`): **presentation** (each `feature:*`)
 - Feature modules contain only `Screen.kt` (Composable or Activity) and `ViewModel.kt`; no repositories, DAOs, or database references
-- `ShellifyApplication` acts as the manual DI container — it constructs and exposes all use cases, managers, and repositories as `lazy` properties
+- `ShellifyApplication` acts as the manual DI container; it constructs and exposes all use cases, managers, and repositories as `lazy` properties
 - ViewModels receive use cases via constructor injection (passed from `AppNavigation` at nav-graph composition time); no Hilt/Dagger
 - UI state is modelled as immutable `data class UiState` emitted through `StateFlow`; pattern is MVVM with unidirectional data flow
 - Features are navigation-isolated: no `feature:*` module depends on another `feature:*` module (exception: `feature:home` → `feature:share` and `feature:webview`, `feature:shortcut` → `feature:webview`)
@@ -113,7 +113,7 @@
 
 ## Data Flow
 
-### Primary Request Path — display the app list
+### Primary Request Path: display the app list
 
 1. `ShellifyApplication.getWebApps` exposes `GetWebAppsUseCase(webAppRepository)` (`app/src/main/java/io/shellify/app/ShellifyApplication.kt:45`)
 2. `AppNavigation` passes `app.getWebApps` into `HomeViewModel` constructor (`app/src/main/java/io/shellify/app/presentation/navigation/AppNavigation.kt:160`)
@@ -160,7 +160,7 @@
 **Use Cases:**
 - Purpose: Single-responsibility actions bridging presentation to data
 - Examples: `core/domain/src/main/java/io/shellify/app/domain/usecase/` (11 use cases, including `FindAppsForUrlUseCase` added in phase 1)
-- Pattern: Command / Interactor — each class has one `operator fun invoke()` method
+- Pattern: Command / Interactor; each class has one `operator fun invoke()` method
 
 **IsolationManager:**
 - Purpose: Abstracts API-level difference in WebView isolation (Profiles on API 33+, CookieJar on API 23–32)
@@ -219,8 +219,8 @@
 **Strategy:** `runCatching` at I/O boundaries; Result-wrapped returns for backup operations; null returns for optional lookups
 
 **Patterns:**
-- Network calls in `PwaAnalyzer` and `GeckoEngineManager` use `runCatching { … }.getOrNull()` — failures are silently swallowed and callers receive `null` or empty defaults
-- `BackupManager.backup()` returns `Result<String>` — callers can check `isSuccess`/`isFailure`
+- Network calls in `PwaAnalyzer` and `GeckoEngineManager` use `runCatching { … }.getOrNull()`: failures are silently swallowed and callers receive `null` or empty defaults
+- `BackupManager.backup()` returns `Result<String>`: callers can check `isSuccess`/`isFailure`
 - ViewModels catch exceptions per-operation via `viewModelScope.launch { runCatching { … } }` and surface errors through `UiState` fields
 
 ## Cross-Cutting Concerns
@@ -231,4 +231,4 @@
 
 ---
 
-*Architecture analysis: 2026-05-15 — updated 2026-05-21*
+*Architecture analysis: 2026-05-15; updated 2026-05-21*

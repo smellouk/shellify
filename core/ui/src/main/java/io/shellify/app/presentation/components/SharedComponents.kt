@@ -60,7 +60,7 @@ import io.shellify.app.presentation.theme.Dimens
 
 /**
  * Unified bordered card used in both the Add and Settings screens.
- * Provides only the card shell (shape, border, elevation, colors) — callers control inner layout.
+ * Provides only the card shell (shape, border, elevation, colors): callers control inner layout.
  */
 @Composable
 fun SurfaceCard(
@@ -187,7 +187,7 @@ fun EmptyStateIllustration(
                 tint = Color.White,
             )
         }
-        // Ghost tiles — positions match design handoff absolute coords
+        // Ghost tiles: positions match design handoff absolute coords
         Box(
             modifier = Modifier
                 .size(Dimens.size2xl)

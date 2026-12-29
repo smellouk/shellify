@@ -11,7 +11,7 @@ import org.junit.runner.RunWith
 
 /**
  * Verifies that BiometricManager returns a recognised status code on the test device.
- * The actual biometric prompt UI is not exercised here — automated tests cannot
+ * The actual biometric prompt UI is not exercised here: automated tests cannot
  * simulate fingerprint/face/PIN input.
  */
 @RunWith(AndroidJUnit4::class)

@@ -225,7 +225,7 @@ class AppSettingsViewModel(
     /**
      * Emits [AppSettingsCommand.NewTorIdentity] so the NavHost caller can invoke
      * `torManager.newIdentity()`. The NavHost and Activities own the daemon lifecycle
-     * (CLAUDE.md §Known gap — Activities may access core:* infrastructure directly).
+     * (CLAUDE.md §Known gap: Activities may access core:* infrastructure directly).
      * tryEmit is non-suspending; no coroutine wrapper needed.
      */
     fun onNewTorIdentity() {
@@ -286,7 +286,7 @@ class AppSettingsViewModel(
         val app = _state.value.app ?: return
         // Toggle between GRANTED (enabled) and NOT_ASKED (disabled). Setting GRANTED here
         // pre-grants permission so the engine auto-approves the site's next JS request
-        // without showing a dialog — the user explicitly chose to allow from settings.
+        // without showing a dialog: the user explicitly chose to allow from settings.
         val newPermission = if (app.notificationPermission == NotificationPermission.GRANTED) {
             NotificationPermission.NOT_ASKED
         } else {

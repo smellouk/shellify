@@ -128,7 +128,7 @@ class ShortcutsDeleteAllE2ETest {
     // ─── D-SC-03 ──────────────────────────────────────────────────────────────
 
     /**
-     * D-SC-03: tapping Cancel dismisses the dialog — the title is no longer shown.
+     * D-SC-03: tapping Cancel dismisses the dialog; the title is no longer shown.
      * The delete-all action on the ViewModel must NOT have been called.
      */
     @Test

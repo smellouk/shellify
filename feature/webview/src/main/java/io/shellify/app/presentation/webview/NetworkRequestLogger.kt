@@ -33,7 +33,7 @@ class NetworkRequestLogger(
     private val _sessionLog = MutableStateFlow<List<NetworkRequestLog>>(emptyList())
     val sessionLog: StateFlow<List<NetworkRequestLog>> = _sessionLog.asStateFlow()
 
-    // IO scope for fire-and-forget DB writes — supervised so individual write failures
+    // IO scope for fire-and-forget DB writes, supervised so individual write failures
     // do not cancel subsequent writes (T-22-04-02 DoS mitigation).
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 

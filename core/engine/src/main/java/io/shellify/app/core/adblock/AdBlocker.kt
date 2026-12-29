@@ -15,7 +15,7 @@ class AdBlocker(val cache: AdBlockFilterCache = AdBlockFilterCache()) {
 
     fun shouldBlock(request: WebResourceRequest, trackerBlockingEnabled: Boolean = false): WebResourceResponse? {
         val url = request.url.toString()
-        // Never block the main frame — only sub-resources (scripts, images, iframes, etc.)
+        // Never block the main frame, only sub-resources (scripts, images, iframes, etc.)
         if (request.isForMainFrame) return null
         val blocked = cache.shouldBlock(url) ||
             (trackerBlockingEnabled && cache.shouldBlockTracker(url))

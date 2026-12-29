@@ -27,7 +27,7 @@ class ShortcutsViewModel(
 
 | Responsibility | Detail |
 |---|---|
-| Shortcut list | `StateFlow<List<WebApp>>` — `GetWebApps` filtered by `webApp.hasShortcut == true` |
+| Shortcut list | `StateFlow<List<WebApp>>`: `GetWebApps` filtered by `webApp.hasShortcut == true` |
 | Open | Emits `NavigateToWebView(webApp.id)` one-shot effect |
 | Recreate shortcut | `shortcutIconBuilder.build(webApp)` → `pwaShortcutManager.createShortcut(webApp, icon)` |
 | Remove shortcut | `pwaShortcutManager.removeShortcut(webApp.id)` → `saveWebApp(webApp.copy(hasShortcut = false))` → list updates automatically |

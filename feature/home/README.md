@@ -1,6 +1,6 @@
 # `feature:home`
 
-> The app grid — your installed PWAs at a glance, with search and category filtering.
+> The app grid: your installed PWAs at a glance, with search and category filtering.
 
 ## Overview
 
@@ -62,12 +62,12 @@ dependencies {
 }
 ```
 
-Navigation targets (not compile-time dependencies — resolved at runtime through the nav graph):
+Navigation targets (not compile-time dependencies: resolved at runtime through the nav graph):
 
-- `feature:add` — via FAB or long-press "Edit"
-- `feature:webview` — via card tap
-- `feature:settings` — via long-press "Settings"
-- `feature:share` — via long-press "Share"
+- `feature:add`: via FAB or long-press "Edit"
+- `feature:webview`: via card tap
+- `feature:settings`: via long-press "Settings"
+- `feature:share`: via long-press "Share"
 
 ## Usage / How to navigate here
 
@@ -111,7 +111,7 @@ stateDiagram-v2
 ## Configuration
 
 - **Icon loading**: Coil is configured app-wide in `ShellifyApplication` with an SVG decoder (`coil-svg`). No per-module Coil config is needed.
-- **Grid columns**: responsive — `GridCells.Adaptive(minSize = 96.dp)` so the grid adapts to screen width automatically.
+- **Grid columns**: responsive; `GridCells.Adaptive(minSize = 96.dp)` so the grid adapts to screen width automatically.
 - **Category filter persistence**: the selected category chip is ephemeral (held in ViewModel `StateFlow`); it resets on process death. Category data itself is persisted in `core:database`.
 
 ## Phase 2 Privacy Additions
@@ -128,7 +128,7 @@ onOpenIncognito = {
 }
 ```
 
-`WebViewActivity.incognitoIntent()` is the companion-object function that launches an ephemeral session. `feature:home` uses `WebViewActivity` directly here — this is an existing Konsist `knownViolations` exemption; no new import category is introduced.
+`WebViewActivity.incognitoIntent()` is the companion-object function that launches an ephemeral session. `feature:home` uses `WebViewActivity` directly here. This is an existing Konsist `knownViolations` exemption; no new import category is introduced.
 
 ### Incognito session badge
 

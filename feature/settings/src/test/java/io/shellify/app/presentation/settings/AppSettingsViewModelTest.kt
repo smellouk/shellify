@@ -220,7 +220,7 @@ class AppSettingsViewModelTest {
     }
 
     @Test
-    fun `toggleSwipeToRefresh is idempotent — toggling twice restores original value`() = runTest {
+    fun `toggleSwipeToRefresh is idempotent, toggling twice restores original value`() = runTest {
         val initial = viewModel.uiState.value.app?.swipeToRefreshEnabled ?: false
         viewModel.toggleSwipeToRefresh()
         advanceUntilIdle()

@@ -99,7 +99,7 @@ class LinkDispatcherSheetTest {
     }
 
     // On API 35+, KeyEvent.KEYCODE_BACK is no longer delivered to apps targeting API 35+.
-    // UiDevice.pressBack() sends KEYCODE_BACK via InputManager — a no-op on API 35+ emulators
+    // UiDevice.pressBack() sends KEYCODE_BACK via InputManager: a no-op on API 35+ emulators
     // because the system routes back exclusively through OnBackInvokedCallback, which
     // UiAutomator cannot trigger for a Dialog window. The test remains valid on API <= 34.
     @SdkSuppress(maxSdkVersion = 34)

@@ -101,7 +101,7 @@ class NavigationTest {
     @Test
     fun addRoute_createRoute_encodesUrl() {
         val route = Screen.Add.createRoute(url = "https://example.com")
-        // URL is encoded via Uri.encode — just check it's non-empty in the route
+        // URL is encoded via Uri.encode, just check it's non-empty in the route
         assert(route.isNotBlank())
     }
 

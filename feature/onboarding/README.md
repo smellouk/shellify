@@ -1,6 +1,6 @@
 # `feature:onboarding`
 
-> First impressions count — guide new users through consent, preferences, and their first PWA in seven steps.
+> First impressions count: guide new users through consent, preferences, and their first PWA in seven steps.
 
 ## Overview
 
@@ -25,7 +25,7 @@ fun ConsentScreen(onAccepted: () -> Unit)
 - Shown to first-time users only (`consentVersion == 0`).
 - Scrollable summary of all key terms (6 sections) plus links to the full Privacy Policy and Terms of Service.
 - **I Agree & Continue** (enabled once the checkbox is ticked) → `ThemeManager.setConsentGiven()` (writes `consent_given = true` and `consent_version = CURRENT_CONSENT_VERSION`) → routes to `OnboardingScreen`.
-- **Decline** calls `finish()` on the host Activity — Shellify will not launch without consent.
+- **Decline** calls `finish()` on the host Activity: Shellify will not launch without consent.
 
 ### `UpdateConsentScreen`
 
@@ -93,8 +93,8 @@ dependencies {
 
 Navigation targets (runtime):
 
-- `feature:add` — step 4 CTA
-- `feature:category` — step 5 CTA
+- `feature:add`: step 4 CTA
+- `feature:category`: step 5 CTA
 
 ## Usage / How to navigate here
 
@@ -140,6 +140,6 @@ flowchart TD
 ## Configuration
 
 - **Terms updates**: to require existing users to re-consent, increment `CURRENT_CONSENT_VERSION` in `ThemeManager`. Users whose stored `consent_version` is lower will see `UpdateConsentScreen` on the next launch. Update `consent_update_changes_*` strings to describe what changed.
-- **Step order**: the step list is defined as a `List<OnboardingStep>` sealed class in `OnboardingViewModel`. Reordering or removing steps requires only changing that list — the `HorizontalPager` derives its page count dynamically.
+- **Step order**: the step list is defined as a `List<OnboardingStep>` sealed class in `OnboardingViewModel`. Reordering or removing steps requires only changing that list: the `HorizontalPager` derives its page count dynamically.
 - **RTL support**: step 1 language selection immediately triggers `AppCompatDelegate.setApplicationLocales()`, so the wizard itself re-renders in RTL for Arabic without requiring a restart.
 - **Permission requests**: step 7 uses `accompanist-permissions` (or Compose `rememberPermissionState`). Declined permissions are not re-requested within the wizard; the user can grant them later via system settings.

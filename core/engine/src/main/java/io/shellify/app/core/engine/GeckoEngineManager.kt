@@ -59,7 +59,7 @@ class GeckoEngineManager(private val context: Context) {
             "x86" to "geckoview-x86",
         )
 
-        // SHA-256 of the AAR for each ABI at GECKO_VERSION — fetched from maven.mozilla.org
+        // SHA-256 of the AAR for each ABI at GECKO_VERSION, fetched from maven.mozilla.org
         private val KNOWN_SHA256 = mapOf(
             "arm64-v8a" to "ac09410e56d92310a05df56df4eeafbfbcf82243dc66a214b788e2a1b413fa45",
             "armeabi-v7a" to "34aefeb7a5400a4cec4475d41ee6f231c50f1cd04dd5c82ea550ffa96fffaebf",
@@ -72,7 +72,7 @@ class GeckoEngineManager(private val context: Context) {
 
     }
 
-    // GeckoView enforces exactly ONE GeckoRuntime per process — a second GeckoRuntime.create()
+    // GeckoView enforces exactly ONE GeckoRuntime per process; a second GeckoRuntime.create()
     // throws IllegalStateException. A single runtime is created lazily on first use and reused for
     // every subsequent call.
     @Volatile private var runtime: GeckoRuntime? = null
@@ -253,7 +253,7 @@ class GeckoEngineManager(private val context: Context) {
                 if (expectedHash == null) {
                     Log.w(
                         TAG,
-                        "No expected hash available for $artifact $version — skipping verification"
+                        "No expected hash available for $artifact $version: skipping verification"
                     )
                     verified = false
                 } else {
@@ -262,7 +262,7 @@ class GeckoEngineManager(private val context: Context) {
                         Log.e(TAG, "SHA-256 mismatch! expected=$expectedHash actual=$actualHash")
                         tempAar.delete()
                         _installState.value =
-                            GeckoInstallState.Error("Integrity check failed — download may be corrupted or tampered")
+                            GeckoInstallState.Error("Integrity check failed: download may be corrupted or tampered")
                         return@withContext false
                     }
                     Log.i(TAG, "SHA-256 verified: $actualHash")
@@ -275,7 +275,7 @@ class GeckoEngineManager(private val context: Context) {
 
                 if (!extracted) {
                     _installState.value =
-                        GeckoInstallState.Error("Extraction failed — no .so files found in AAR")
+                        GeckoInstallState.Error("Extraction failed, no .so files found in AAR")
                     return@withContext false
                 }
 

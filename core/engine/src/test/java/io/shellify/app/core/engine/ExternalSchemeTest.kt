@@ -28,7 +28,7 @@ class ExternalSchemeTest {
 
     @Test
     fun `data url is not external`() {
-        // OAuth popups and JS-generated documents load via data: — must stay in the WebView,
+        // OAuth popups and JS-generated documents load via data: and must stay in the WebView,
         // otherwise the popup is sent to startActivity() and its script never runs.
         assertFalse(isExternalScheme("data:text/html;base64,PGgxPmhpPC9oMT4="))
     }

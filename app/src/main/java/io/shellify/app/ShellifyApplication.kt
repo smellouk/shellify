@@ -78,7 +78,7 @@ class ShellifyApplication :
 
     private val applicationScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
-    // Crypto first — everything else depends on it
+    // Crypto first: everything else depends on it
     val cryptoManager by lazy { CryptoManager(this) }
 
     private val database by lazy { AppDatabase.getInstance(this, cryptoManager) }
@@ -142,7 +142,7 @@ class ShellifyApplication :
         IsolatedDataCleaner(isolationManager, getWebApps, getCategories, resolveIsolationId)
     }
 
-    // Tor daemon manager — on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.
+    // Tor daemon manager, on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.
     override val torManager by lazy { TorManager(this, routing = geckoEngineManager.torRouting) }
 
     val siteRouter by lazy { SiteRouter(TorManagerAccess(torManager)) }

@@ -112,10 +112,10 @@
     <string name="add_pick_color_title">Choisir la couleur du thème</string>
     <string name="add_hex_color">Couleur hexadécimale</string>
     <string name="add_engine_section">Moteur de navigation</string>
-    <string name="add_engine_gecko_not_installed">Non installé — allez dans Paramètres → Moteur de navigation pour télécharger (~%d Mo)</string>
+    <string name="add_engine_gecko_not_installed">Non installé. Allez dans Paramètres → Moteur de navigation pour télécharger (~%d Mo)</string>
     <string name="add_engine_gecko_downloading">Téléchargement dans les paramètres… %d%%</string>
     <string name="add_engine_gecko_installing">Installation…</string>
-    <string name="add_engine_gecko_error">Erreur — réessayer dans les paramètres</string>
+    <string name="add_engine_gecko_error">Erreur. Réessayer dans les paramètres</string>
     <string name="settings_engine_gecko_missing">GeckoView non installé</string>
     <string name="webview_reload">Recharger</string>
     <string name="webview_back">Retour</string>
@@ -127,8 +127,8 @@
     <string name="webview_adblock_off">Blocage des pubs désactivé</string>
     <string name="webview_password_prompt">Entrez le mot de passe pour ouvrir cette application</string>
     <string name="webview_password_error">Mot de passe incorrect</string>
-    <string name="webview_password_error_2_attempts">Mot de passe incorrect — 2 tentatives restantes avant effacement des données</string>
-    <string name="webview_password_error_1_attempt">Mot de passe incorrect — 1 tentative restante avant effacement des données</string>
+    <string name="webview_password_error_2_attempts">Mot de passe incorrect. 2 tentatives restantes avant effacement des données</string>
+    <string name="webview_password_error_1_attempt">Mot de passe incorrect. 1 tentative restante avant effacement des données</string>
     <string name="webview_unlock_button">Ouvrir</string>
     <string name="webview_lock_prompt_title">Ouvrir %s</string>
     <string name="webview_controls_fab_cd">Contrôles de l\'application</string>
@@ -149,7 +149,7 @@
     <string name="settings_privacy">Confidentialité</string>
     <string name="settings_privacy_security">Confidentialité &amp; Sécurité</string>
     <string name="settings_always_incognito">Toujours en navigation privée</string>
-    <string name="settings_always_incognito_desc">Chaque session est éphémère — aucune donnée n\'est sauvegardée</string>
+    <string name="settings_always_incognito_desc">Chaque session est éphémère. Aucune donnée n\'est sauvegardée</string>
     <string name="settings_tracker_blocking">Bloquer les traceurs</string>
     <string name="settings_tracker_blocking_desc">Bloque les domaines de suivi connus en plus des publicités</string>
     <string name="settings_adblock">Bloquer les publicités</string>
@@ -201,7 +201,7 @@
     <string name="global_settings_engine_webview_title">WebView système</string>
     <string name="global_settings_engine_webview_desc">Moteur Chromium intégré d\'Android. Toujours disponible, aucun téléchargement supplémentaire. Idéal pour la vitesse et la compatibilité.</string>
     <string name="global_settings_engine_gecko_title">GeckoView (Firefox)</string>
-    <string name="global_settings_engine_gecko_desc">Moteur Gecko de Mozilla avec blocage des traceurs intégré, confidentialité renforcée et rendu indépendant — non lié aux mises à jour Android.</string>
+    <string name="global_settings_engine_gecko_desc">Moteur Gecko de Mozilla avec blocage des traceurs intégré, confidentialité renforcée et rendu indépendant, non lié aux mises à jour Android.</string>
     <string name="global_settings_gecko_not_installed">Non installé</string>
     <string name="global_settings_gecko_download_size">~55 Mo de téléchargement requis</string>
     <string name="global_settings_download_gecko_cd">Télécharger GeckoView</string>
@@ -209,8 +209,8 @@
     <string name="global_settings_gecko_update_available">Mise à jour disponible : %s</string>
     <string name="global_settings_gecko_version">Version %1$s  ·  ~%2$d Mo</string>
     <string name="global_settings_gecko_download_failed">Échec du téléchargement : %s</string>
-    <string name="global_settings_gecko_sha_verified">SHA-256 vérifié — correspond à la version de Mozilla</string>
-    <string name="global_settings_gecko_sha_unverified">Intégrité non vérifiée — réinstallez pour vérifier</string>
+    <string name="global_settings_gecko_sha_verified">SHA-256 vérifié : correspond à la version de Mozilla</string>
+    <string name="global_settings_gecko_sha_unverified">Intégrité non vérifiée. Réinstallez pour vérifier</string>
     <string name="global_settings_app_password_headline">Mot de passe de l\'application</string>
     <string name="global_settings_password_set">Mot de passe défini</string>
     <string name="global_settings_password_not_set">Aucun mot de passe défini</string>
@@ -230,7 +230,7 @@
     <string name="global_settings_backup_disabled">Désactivé</string>
     <string name="global_settings_backup_password_headline">Mot de passe de sauvegarde</string>
     <string name="global_settings_backup_password_set">Mot de passe défini</string>
-    <string name="global_settings_backup_password_required">Aucun mot de passe — requis pour la sauvegarde</string>
+    <string name="global_settings_backup_password_required">Aucun mot de passe défini. Requis pour la sauvegarde</string>
     <string name="global_settings_backup_folder_headline">Dossier de sauvegarde</string>
     <string name="global_settings_backup_folder_not_selected">Aucun dossier sélectionné</string>
     <string name="global_settings_select_folder_cd">Sélectionner un dossier</string>
@@ -242,7 +242,7 @@
     <string name="global_settings_backup_now">Sauvegarder maintenant</string>
     <string name="global_settings_import_backup">Importer une sauvegarde</string>
     <string name="global_settings_backup_session_warning_title">La sauvegarde contient des données sensibles</string>
-    <string name="global_settings_backup_session_warning_body">Les sauvegardes peuvent contenir des cookies ou des données de session donnant accès à des sites et comptes tiers. Gardez votre fichier de sauvegarde et votre mot de passe en sécurité — quiconque possède les deux peut accéder à vos sessions enregistrées.</string>
+    <string name="global_settings_backup_session_warning_body">Les sauvegardes peuvent contenir des cookies ou des données de session donnant accès à des sites et comptes tiers. Gardez votre fichier de sauvegarde et votre mot de passe en sécurité. Quiconque possède les deux peut accéder à vos sessions enregistrées.</string>
     <string name="global_settings_backup_scheduled_note">Les sauvegardes planifiées sont enregistrées uniquement dans le dossier que vous avez sélectionné. Aucune donnée n\'est transmise sur le réseau. Vous pouvez désactiver la sauvegarde automatique à tout moment.</string>
     <string name="global_settings_section_about">À propos</string>
     <string name="global_settings_version_headline">Version</string>
@@ -277,7 +277,7 @@
     <string name="consent_responsibility_1">Vous êtes responsable des sites web auxquels vous accédez et du contenu que vous utilisez via Shellify</string>
     <string name="consent_responsibility_2">Vous êtes responsable du respect des conditions, politiques et lois applicables à tout site ou service tiers que vous utilisez</string>
     <string name="consent_responsibility_3">Vous devez avoir au moins 13 ans, ou l\'âge numérique minimum requis dans votre juridiction</string>
-    <string name="consent_responsibility_4">Vous êtes responsable de la protection de vos fichiers de sauvegarde et mots de passe — les sauvegardes peuvent contenir des données de session authentifiées pour des services tiers</string>
+    <string name="consent_responsibility_4">Vous êtes responsable de la protection de vos fichiers de sauvegarde et mots de passe. Les sauvegardes peuvent contenir des données de session authentifiées pour des services tiers</string>
     <string name="consent_responsibility_5">Vous êtes responsable de vous assurer que l\'utilisation des données de session exportées ou restaurées est conforme aux conditions et politiques applicables des tiers</string>
     <string name="consent_section_legal_title">Limitation de responsabilité</string>
     <string name="consent_legal_intro">Shellify est fourni "tel quel" et "selon disponibilité" sans garantie d\'aucune sorte. Dans la mesure maximale permise par la loi, nous déclinons toute responsabilité pour :</string>
@@ -298,11 +298,11 @@
     <string name="global_settings_remove_password_title">Supprimer le mot de passe de l\'application ?</string>
     <string name="global_settings_remove_password_warning">La suppression du mot de passe supprimera immédiatement et définitivement toutes les données stockées pour chaque application protégée. Cette action est irréversible.</string>
     <string name="global_settings_backup_password_dialog_title">Mot de passe de sauvegarde</string>
-    <string name="global_settings_backup_password_dialog_desc">Ce mot de passe chiffre votre fichier de sauvegarde. Gardez-le en sécurité — vous en aurez besoin pour restaurer.</string>
+    <string name="global_settings_backup_password_dialog_desc">Ce mot de passe chiffre votre fichier de sauvegarde. Gardez-le en sécurité. Vous en aurez besoin pour restaurer.</string>
     <string name="global_settings_import_password_dialog_title">Entrer le mot de passe de sauvegarde</string>
     <string name="global_settings_import_password_dialog_desc">Entrez le mot de passe utilisé lors de la création de cette sauvegarde.</string>
     <string name="global_settings_restore_confirm_title">Restaurer la sauvegarde ?</string>
-    <string name="global_settings_restore_confirm_body">Ceci remplacera toutes les données actuelles — applications, catégories, paramètres et icônes — par le contenu du fichier de sauvegarde. Cette action est irréversible.</string>
+    <string name="global_settings_restore_confirm_body">Ceci remplacera toutes les données actuelles (applications, catégories, paramètres et icônes) par le contenu du fichier de sauvegarde. Cette action est irréversible.</string>
     <string name="global_settings_backup_result_title">Sauvegarde</string>
     <string name="settings_backup_error_no_password">Définissez d\'abord un mot de passe de sauvegarde</string>
     <string name="settings_backup_error_no_folder">Sélectionnez d\'abord un dossier de sauvegarde</string>
@@ -323,7 +323,7 @@
     <string name="categories_delete">Supprimer</string>
     <string name="categories_delete_cd">Supprimer</string>
     <string name="categories_empty">Triez vos apps par espace</string>
-    <string name="categories_empty_subtitle">Regroupez vos tuiles par usage — Travail, Lecture, Médias — puis naviguez entre elles depuis le tiroir.</string>
+    <string name="categories_empty_subtitle">Regroupez vos tuiles par usage (Travail, Lecture, Médias), puis naviguez entre elles depuis le tiroir.</string>
     <string name="categories_new_dialog_title">Nouvelle catégorie</string>
     <string name="categories_edit_dialog_title">Modifier la catégorie</string>
     <string name="categories_edit_cd">Modifier</string>
@@ -331,7 +331,7 @@
     <string name="categories_icon_label">Icône</string>
     <string name="categories_color_label">Couleur</string>
     <string name="categories_shared_space_label">Espace partagé</string>
-    <string name="categories_shared_space_desc">Les applis de cette catégorie partagent un même espace — connexions et données sont partagées entre elles.</string>
+    <string name="categories_shared_space_desc">Les applis de cette catégorie partagent un même espace. Connexions et données sont partagées entre elles.</string>
     <string name="categories_add_button">Ajouter</string>
     <string name="categories_save_button">Enregistrer</string>
     <string name="categories_suggestion_media">Médias</string>
@@ -396,7 +396,7 @@
     <string name="onboarding_appearance_subtitle">Choisissez l\'apparence. Vous pouvez la modifier à tout moment dans les Paramètres.</string>
     <string name="onboarding_appearance_preview_label">Aperçu</string>
     <string name="onboarding_security_title">Verrouiller le lanceur</string>
-    <string name="onboarding_security_subtitle">Un mot de passe principal protège toutes les applications dans Shellify. Facultatif — vous pouvez le configurer plus tard.</string>
+    <string name="onboarding_security_subtitle">Un mot de passe principal protège toutes les applications dans Shellify. Facultatif. Vous pouvez le configurer plus tard.</string>
     <string name="onboarding_security_set">Définir le mot de passe</string>
     <string name="onboarding_security_set_done">Mot de passe défini</string>
     <string name="onboarding_strength">Force du mot de passe</string>
@@ -405,7 +405,7 @@
     <string name="onboarding_strength_good">Bon</string>
     <string name="onboarding_strength_strong">Fort</string>
     <string name="onboarding_backup_title">Sauvegardez</string>
-    <string name="onboarding_backup_subtitle">Des instantanés chiffrés de vos applications et paramètres — entièrement conservés sur votre appareil ou votre propre dossier.</string>
+    <string name="onboarding_backup_subtitle">Des instantanés chiffrés de vos applications et paramètres, entièrement conservés sur votre appareil ou votre propre dossier.</string>
     <string name="onboarding_backup_hint">AES-256, clé dérivée de votre mot de passe</string>
     <string name="onboarding_backup_enable">Sauvegarde automatique chiffrée</string>
     <string name="onboarding_backup_folder_label">Dossier de sauvegarde</string>
@@ -413,10 +413,10 @@
     <string name="onboarding_get_started">Commencer à ajouter des applications</string>
     <string name="onboarding_all_set">Tout est prêt.</string>
     <string name="onboarding_ready">Ajoutons votre premier site. Saisissez une URL sur l\'écran suivant et Shellify en fera une application isolée.</string>
-    <string name="onboarding_done_tip_title">Astuce — appui long sur une tuile</string>
+    <string name="onboarding_done_tip_title">Astuce : appui long sur une tuile</string>
     <string name="onboarding_done_tip_body">Pour configurer le blocage des publicités, l\'isolation et les permissions par application.</string>
     <string name="onboarding_quickpicks_title">Commencez avec quelques apps</string>
-    <string name="onboarding_quickpicks_subtitle">Choisissez parmi les apps web courantes — vous pourrez modifier ça plus tard.</string>
+    <string name="onboarding_quickpicks_subtitle">Choisissez parmi les apps web courantes. Vous pourrez modifier ça plus tard.</string>
     <string name="onboarding_quickpicks_eyebrow">Suggestions rapides</string>
     <string name="onboarding_quickpicks_selected">sélectionnée(s)</string>
     <string name="onboarding_quickpicks_add_n">Ajouter %d apps</string>
@@ -466,11 +466,11 @@
     <string name="whats_new_subtitle">Voici ce que nous avons livré depuis votre dernière mise à jour.</string>
     <string name="whats_new_got_it">Compris</string>
     <string name="whats_new_reading_mode_title">Mode lecture</string>
-    <string name="whats_new_reading_mode_body">Appuyez sur le centre de contrôle dans n\'importe quelle application pour afficher la page en mode lecture — sans publicités ni barres de navigation.</string>
+    <string name="whats_new_reading_mode_body">Appuyez sur le centre de contrôle dans n\'importe quelle application pour afficher la page en mode lecture, sans publicités ni barres de navigation.</string>
     <string name="whats_new_reader_security_title">Lecteur sécurisé</string>
     <string name="whats_new_reader_security_body">La vue lecteur assainit le contenu injecté en supprimant les gestionnaires d\'événements et les liens non sécurisés avant l\'affichage.</string>
     <string name="whats_new_tor_reliability_title">Fiabilité de Tor</string>
-    <string name="whats_new_tor_reliability_body">Tor signale désormais les erreurs de connexion et impose un délai d\'expiration de 90 secondes — plus de blocages silencieux.</string>
+    <string name="whats_new_tor_reliability_body">Tor signale désormais les erreurs de connexion et impose un délai d\'expiration de 90 secondes : fini les blocages silencieux.</string>
 
     <string name="consent_update_title">Nous avons mis à jour nos conditions</string>
     <string name="consent_update_subtitle">Une légère mise à jour de nos Conditions d\'utilisation et de notre Politique de confidentialité. Veuillez examiner les changements et accepter pour continuer à utiliser Shellify.</string>
@@ -479,7 +479,7 @@
     <string name="consent_update_changes_2">Précisé que la traduction intégrée charge un script hébergé par Google lorsque la fonctionnalité est active</string>
     <string name="consent_update_checkbox_label">J\'ai lu et j\'accepte les Conditions et la Politique de confidentialité mises à jour</string>
     <string name="consent_update_agree_button">Accepter &amp; continuer</string>
-    <string name="consent_what_5">Affiche les logos de marque fournis par Simple Icons pour identifier les apps que vous ajoutez. Ces logos sont des marques déposées de leurs propriétaires respectifs et sont utilisés uniquement à des fins d\'identification — Shellify n\'en revendique pas la propriété</string>
+    <string name="consent_what_5">Affiche les logos de marque fournis par Simple Icons pour identifier les apps que vous ajoutez. Ces logos sont des marques déposées de leurs propriétaires respectifs et sont utilisés uniquement à des fins d\'identification. Shellify n\'en revendique pas la propriété</string>
     <string name="consent_what_6">Injecte de petits ponts JavaScript dans les pages web uniquement pour activer les fonctionnalités que vous utilisez : notifications, contrôles médias et traduction intégrée. Lorsque la traduction est active, un script hébergé par Google est chargé. Aucun pont ne transmet de données hors de votre appareil au-delà de ce que la fonctionnalité requiert</string>
     <string name="deeplink_confirm_title">Ajouter la web app ?</string>
     <string name="deeplink_confirm_body">Vous êtes sur le point d\'ajouter une web app depuis un lien partagé. Destination :</string>
@@ -547,7 +547,7 @@
     <string name="network_log_history_title">Journal réseau</string>
     <string name="network_log_history_empty_title">Aucun historique</string>
     <string name="network_log_history_empty_body">Les sessions de plus de 30 jours sont supprimées automatiquement.</string>
-    <string name="network_log_session_header" formatted="true">Session — %s</string>
+    <string name="network_log_session_header" formatted="true">Session : %s</string>
     <string name="network_log_request_count" formatted="true">%d requête(s)</string>
     <string name="network_log_blocked_label">Bloqué</string>
     <string name="network_log_gecko_notice">La journalisation détaillée des requêtes n\'est pas disponible pour le moteur GeckoView. Le domaine et le nombre de blocages sont affichés.</string>

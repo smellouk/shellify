@@ -49,7 +49,7 @@ object DeepLinkHandler {
 
     /**
      * Builds a shellify://open?url=<b64> URI encoding the given https URL.
-     * Does not include a name parameter — URL-only format per design decision D-01.
+     * Does not include a name parameter: URL-only format per design decision D-01.
      */
     fun buildOpen(url: String, codec: Base64Codec = UrlSafeBase64Codec): String =
         Uri.Builder().scheme("shellify").authority("open")

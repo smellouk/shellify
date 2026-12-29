@@ -107,7 +107,7 @@ class BackupManager(
                 }.toString().toByteArray()
             }
 
-            // Database — portable SQL dump (works across devices with different SQLCipher keys)
+            // Database: portable SQL dump (works across devices with different SQLCipher keys)
             zip.entry("db/dump.sql") { exportDatabaseSql().toByteArray(Charsets.UTF_8) }
 
             // Icons
@@ -120,7 +120,7 @@ class BackupManager(
                 zip.entry("icon_packs/$relative") { file.readBytes() }
             }
 
-            // DataStore binary files — kept for the encrypted backup password (device-specific)
+            // DataStore binary files: kept for the encrypted backup password (device-specific)
             val datastoreDir = File(context.filesDir.parent!!, "datastore")
             listOf(
                 "pwa_theme.preferences_pb",
@@ -131,18 +131,18 @@ class BackupManager(
                 if (f.exists()) zip.entry("datastore/$name") { f.readBytes() }
             }
 
-            // Settings snapshot — applied via manager APIs on restore so DataStore flows update
+            // Settings snapshot: applied via manager APIs on restore so DataStore flows update
             // immediately without a process restart.
             zip.entry("settings.json") { buildSettingsJson().toByteArray(Charsets.UTF_8) }
 
-            // SharedPreferences — user locale + icon pack import state
+            // SharedPreferences: user locale + icon pack import state
             val prefsDir = File(context.filesDir.parent!!, "shared_prefs")
             listOf("locale_prefs.xml", "simple_icons.xml").forEach { name ->
                 val f = File(prefsDir, name)
                 if (f.exists()) zip.entry("shared_prefs/$name") { f.readBytes() }
             }
 
-            // Cookies — decrypted for cross-device portability, re-encrypted by BackupCrypto
+            // Cookies: decrypted for cross-device portability, re-encrypted by BackupCrypto
             val cookies = cookieJarManager.exportAll()
             if (cookies.isNotEmpty()) {
                 zip.entry("cookies.json") {
@@ -150,7 +150,7 @@ class BackupManager(
                 }
             }
 
-            // WebView profile directories (API 33+) — best-effort binary copy
+            // WebView profile directories (API 33+): best-effort binary copy
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val profilesDir = File(context.filesDir.parent!!, "app_webview/profiles")
                 profilesDir.walkSafe { file, relative ->
@@ -402,7 +402,7 @@ class BackupManager(
         try {
             sql.lineSequence().filter { it.isNotBlank() }.forEach { stmt ->
                 val trimmed = stmt.trim()
-                // Only allow INSERT OR REPLACE statements into known tables — no arbitrary SQL.
+                // Only allow INSERT OR REPLACE statements into known tables, no arbitrary SQL.
                 if (!trimmed.startsWith("INSERT OR REPLACE INTO `")) return@forEach
                 val table = trimmed.removePrefix("INSERT OR REPLACE INTO `").substringBefore("`")
                 if (table !in RESTORE_ALLOWED_TABLES) return@forEach
@@ -431,7 +431,7 @@ class BackupManager(
 
     /**
      * Resolves [name] relative to this directory and returns the File only if it stays
-     * inside this directory — i.e., rejects path traversal sequences like "../../etc".
+     * inside this directory, i.e. rejects path traversal sequences like "../../etc".
      */
     private fun File.safeResolve(name: String): File? {
         if (name.isBlank()) return null

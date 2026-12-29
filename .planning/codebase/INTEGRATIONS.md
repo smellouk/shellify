@@ -79,7 +79,7 @@
 
 ## Other Services
 
-**CI/CD — GitHub Actions:**
+**CI/CD: GitHub Actions:**
 - Workflows: `.github/workflows/pull-request.yml`, `.github/workflows/release.yml`
 - PR checks: Android Lint, Detekt, unit tests + Konsist, screenshot tests (Roborazzi)
 - Release flow: tag-triggered, builds signed APK/AAB, generates CHANGELOG via `git-cliff` (`cliff.toml`), publishes GitHub Release
@@ -103,4 +103,4 @@
 
 ---
 
-*Integration audit: 2026-05-15 — updated 2026-05-21*
+*Integration audit: 2026-05-15; updated 2026-05-21*

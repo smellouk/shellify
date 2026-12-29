@@ -510,7 +510,7 @@ class WebViewViewModel(
         // Fail loudly if critical use cases are not wired. Their nullable type allows test
         // injection to omit them, but in production Factory.create() always provides both.
         // A null here means a misconfigured build where the wipe would silently skip clearing
-        // isolation data — the most sensitive step (WR-05).
+        // isolation data: the most sensitive step (WR-05).
         checkNotNull(dataCleaner) { "executePanicWipe: dataCleaner not wired" }
         checkNotNull(deleteAllAppsUseCase) { "executePanicWipe: deleteAllAppsUseCase not wired" }
         dataCleaner.clearAll()
@@ -570,7 +570,7 @@ class WebViewViewModel(
 
     /**
      * Called by the Activity when the user taps Allow or Not Now in the permission dialog.
-     * No-ops if the dialog is not currently shown — guards against double-invocation when
+     * No-ops if the dialog is not currently shown: guards against double-invocation when
      * Material3 fires onDismissRequest after a button click.
      */
     fun onPermissionDialogResult(granted: Boolean) {

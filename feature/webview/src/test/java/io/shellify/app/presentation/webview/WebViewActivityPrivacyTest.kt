@@ -56,7 +56,7 @@ class WebViewActivityPrivacyTest {
         )
     }
 
-    // Leaving and coming back must not clear isolation data — cookie auto-wipe was removed.
+    // Leaving and coming back must not clear isolation data: cookie auto-wipe was removed.
     @Test
     fun `returning to the app does not clear isolation data`() = runTest {
         val vm = buildVm()

@@ -4,7 +4,7 @@
 
 ## Overview
 
-`core:engine` provides a unified interface for embedding web content in Shellify. It abstracts over two distinct browser backends — Android's built-in System WebView and Mozilla GeckoView — so the rest of the app remains agnostic to the underlying rendering engine. GeckoView is downloaded and installed at runtime (not bundled) to keep the base APK lightweight.
+`core:engine` provides a unified interface for embedding web content in Shellify. It abstracts over two distinct browser backends (Android's built-in System WebView and Mozilla GeckoView) so the rest of the app remains agnostic to the underlying rendering engine. GeckoView is downloaded and installed at runtime (not bundled) to keep the base APK lightweight.
 
 - Namespace: `io.shellify.core.engine`
 - Convention plugin: `shellify.android.library`
@@ -130,8 +130,8 @@ stateDiagram-v2
 
 OAuth and SSO flows open their consent screen in a popup via `window.open()` / `target="_blank"`. Both engines surface popups as real, interactive windows instead of dropping them:
 
-- **System WebView** — `WebViewManager` enables `setSupportMultipleWindows(true)`; `SystemWebViewEngine` overrides `WebChromeClient.onCreateWindow` to spawn a popup `WebView` and `onCloseWindow` to dismiss it. The popup must share the parent's per-app WebView profile (applied by the host in `onShowPopup`) so cookies set during sign-in reach the opener.
-- **GeckoView** — `GeckoViewEngine.onNewSession` returns a new **unopened** child `GeckoSession` built from the parent's settings (per the GeckoView contract; GeckoView opens it). The child inherits the parent `contextId`, so cookies/storage are shared automatically. `ContentDelegate.onCloseRequest` dismisses the popup.
+- **System WebView**: `WebViewManager` enables `setSupportMultipleWindows(true)`; `SystemWebViewEngine` overrides `WebChromeClient.onCreateWindow` to spawn a popup `WebView` and `onCloseWindow` to dismiss it. The popup must share the parent's per-app WebView profile (applied by the host in `onShowPopup`) so cookies set during sign-in reach the opener.
+- **GeckoView**: `GeckoViewEngine.onNewSession` returns a new **unopened** child `GeckoSession` built from the parent's settings (per the GeckoView contract; GeckoView opens it). The child inherits the parent `contextId`, so cookies/storage are shared automatically. `ContentDelegate.onCloseRequest` dismisses the popup.
 
 The engine creates the popup view and asks the host to display it via `BrowserEngineCallback.onShowPopup(view)` / `onClosePopup(view)`. `BrowserEngine.closeTopPopup()` lets the host (e.g. back-press) dismiss the topmost popup, tearing down its session. Popups are also destroyed with the engine. The shared `isExternalScheme(url)` guard keeps http(s) navigation (including `accounts.google.com` redirects) inside the popup and hands non-http schemes to the host.
 
@@ -139,8 +139,8 @@ The engine creates the popup view and asks the host to display it via `BrowserEn
 
 Both engines turn a page's file request into a `FileChooserRequest` and hand it to `BrowserEngineCallback.onShowFileChooser`. The host shows the picker and answers with `resolve(uris)` or `cancel()`. The default implementation cancels, so a host without UI never leaves the page waiting. Popup windows use the same path.
 
-- **System WebView** — `WebChromeClient.onShowFileChooser`. The page receives the picked `content://` URIs directly. This works with `allowContentAccess = false`, which only stops *pages* from loading `content://` URLs, so that setting stays off.
-- **GeckoView** — `PromptDelegate.onFilePrompt`. Gecko needs real file paths, so the picked files are copied to `cacheDir/webview_uploads/` first. Copies are deleted when the engine is destroyed; leftovers from a killed process are deleted at the next upload.
+- **System WebView**: `WebChromeClient.onShowFileChooser`. The page receives the picked `content://` URIs directly. This works with `allowContentAccess = false`, which only stops *pages* from loading `content://` URLs, so that setting stays off.
+- **GeckoView**: `PromptDelegate.onFilePrompt`. Gecko needs real file paths, so the picked files are copied to `cacheDir/webview_uploads/` first. Copies are deleted when the engine is destroyed; leftovers from a killed process are deleted at the next upload.
 
 Not supported: camera capture (`capture`) and folder upload (`webkitdirectory`).
 
@@ -154,11 +154,11 @@ Not supported: camera capture (`capture`) and folder upload (`webkitdirectory`).
 
 Both engines turn a download into a `DownloadRequest` and pass it to `BrowserEngineCallback.onDownload(request)`. The host must either save it with `PublicDownloadStore` or call `discard()`, which is the default. The code is in `core/download/`.
 
-- **GeckoView** — `onExternalResponse` already holds the response, also for `blob:` and `data:` links. `StreamContent` copies that stream and nothing is requested again, so Tor, cookies and one-time links behave as in the page.
-- **System WebView** — a `DownloadListener` only gets the address, so the file is requested again. `HttpContent` sends the cookies of the web app's own profile (not the global cookie jar), its user agent and the referrer. It uses `HttpURLConnection`, follows redirects itself so each host gets only its own cookies, and adds no `OkHttpClient`. `BlobContent` reads `blob:` links through the page and `DataUrlContent` decodes `data:` links.
-- **Tor** — System WebView has no download listener for Tor apps, because the second request would bypass Tor. Tor downloads work on GeckoView only.
+- **GeckoView**: `onExternalResponse` already holds the response, also for `blob:` and `data:` links. `StreamContent` copies that stream and nothing is requested again, so Tor, cookies and one-time links behave as in the page.
+- **System WebView**: a `DownloadListener` only gets the address, so the file is requested again. `HttpContent` sends the cookies of the web app's own profile (not the global cookie jar), its user agent and the referrer. It uses `HttpURLConnection`, follows redirects itself so each host gets only its own cookies, and adds no `OkHttpClient`. `BlobContent` reads `blob:` links through the page and `DataUrlContent` decodes `data:` links.
+- **Tor**: System WebView has no download listener for Tor apps, because the second request would bypass Tor. Tor downloads work on GeckoView only.
 - **File names** come from the server or page and pass through `downloadFileName`, which removes folders and characters that are not allowed.
-- **Storage** — `MediaStore` on Android 10 and later; the public folder with `WRITE_EXTERNAL_STORAGE` on Android 8 and 9.
+- **Storage**: `MediaStore` on Android 10 and later; the public folder with `WRITE_EXTERNAL_STORAGE` on Android 8 and 9.
 - **Popups** that never showed a page are closed when their download starts or, on GeckoView, when their load fails.
 - **Older System WebViews** without `DOCUMENT_START_SCRIPT` (seen on version 91) get the page script in `onPageStarted` instead. Without it, page-made files lose their name and a revoked `blob:` link can't be read. Files offered while the page is still loading, or inside an iframe, are not covered there.
 
@@ -168,8 +168,8 @@ Known limits on System WebView: files generated by a form post and one-time link
 
 Both engines send passkey requests to Android's Credential Manager (Android 14+), which shows the system prompt and the user's providers. The app manifest declares `CREDENTIAL_MANAGER_SET_ORIGIN` and `CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS`; without the first one, neither engine can pass the page's origin on.
 
-- **System WebView** — off by default. `WebViewManager` calls `PasskeySupport.configure`, which selects `WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER`. `FOR_APP` is no use here: it only serves sites that list Shellify in their Digital Asset Links file. Passkey autofill (`mediation: "conditional"`) is not supported by WebView.
-- **GeckoView** — on by default. `GeckoEngineManager` turns it off where Credential Manager is missing, because the Play services fallback only serves browsers allowlisted by Google and leaves a refused sign-in pending forever.
+- **System WebView**: off by default. `WebViewManager` calls `PasskeySupport.configure`, which selects `WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER`. `FOR_APP` is no use here: it only serves sites that list Shellify in their Digital Asset Links file. Passkey autofill (`mediation: "conditional"`) is not supported by WebView.
+- **GeckoView**: on by default. `GeckoEngineManager` turns it off where Credential Manager is missing, because the Play services fallback only serves browsers allowlisted by Google and leaves a refused sign-in pending forever.
   **Known limit:** GeckoView 140 also takes that fallback when Credential Manager returns no passkey, for example because no provider has a matching one or Google refused Shellify. On an emulator with only Google Play services, the sign-in was still pending after 90 seconds. Registration ended with an error at once.
 
 Each provider decides whether it trusts Shellify as a browser. Bitwarden asks the user once; Google Password Manager needs an approval from Google for the package name and signing certificate. Passkeys belong to the provider, not to a Shellify app: two isolated apps on the same site can use the same passkey.
@@ -183,7 +183,7 @@ Each provider decides whether it trusts Shellify as a browser. Bitwarden asks th
 | Method | Description |
 |--------|-------------|
 | `loadTrackerRules(lines: Sequence<String>)` | Parses a sequence of lines (comments starting with `#` and blank lines are skipped), lowercases each entry, strips a leading `www.` prefix, and adds it to the internal `blockedTrackerHosts` set. |
-| `shouldBlockTracker(url: String): Boolean` | Extracts the host from `url` via the existing `extractHost()` helper and returns `true` if the host is present in `blockedTrackerHosts`. Does not evaluate pattern rules — tracker blocking is host-exact only. |
+| `shouldBlockTracker(url: String): Boolean` | Extracts the host from `url` via the existing `extractHost()` helper and returns `true` if the host is present in `blockedTrackerHosts`. Does not evaluate pattern rules: tracker blocking is host-exact only. |
 
 The existing `shouldBlock(url)` method is unchanged and continues to evaluate both host and pattern rules for the ad-block rule set.
 
@@ -191,13 +191,13 @@ The existing `shouldBlock(url)` method is unchanged and continues to evaluate bo
 
 `AdBlocker.shouldBlock(request, trackerBlockingEnabled)` now accepts a per-app flag:
 - When `trackerBlockingEnabled = false` (default): only ad-block rules are evaluated.
-- When `trackerBlockingEnabled = true`: also evaluates `cache.shouldBlockTracker(url)` — returns an empty response if the host is in the tracker set.
+- When `trackerBlockingEnabled = true`: also evaluates `cache.shouldBlockTracker(url)`: returns an empty response if the host is in the tracker set.
 
 `SystemWebViewEngine` threads `app.trackerBlockingEnabled` from the active `WebApp` into this parameter.
 
 ### `easyprivacy_domains.txt` asset
 
-Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a curated static subset of high-impact tracking domains from the EasyPrivacy list (≥ 145 entries). Attribution: EasyPrivacy authors (CC BY-SA 3.0). Loaded during `AdBlocker` initialisation in `ShellifyApplication` via `runCatching { }` so a corrupted or missing asset falls back to an empty tracker set — fail-open for tracker rules; ad-block rules are unaffected.
+Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a curated static subset of high-impact tracking domains from the EasyPrivacy list (≥ 145 entries). Attribution: EasyPrivacy authors (CC BY-SA 3.0). Loaded during `AdBlocker` initialisation in `ShellifyApplication` via `runCatching { }` so a corrupted or missing asset falls back to an empty tracker set: fail-open for tracker rules; ad-block rules are unaffected.
 
 ---
 
@@ -205,22 +205,22 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 
 `core:engine` now includes a full Tor daemon lifecycle stack backed by [Guardian Project](https://guardianproject.info) libraries:
 
-- `info.guardianproject:tor-android:0.4.9.8` — embeds the Tor binary as an Android Service
-- `info.guardianproject:jtorctl:0.4.5.7` — Java control connection that TorService uses for its daemon
+- `info.guardianproject:tor-android:0.4.9.8`: embeds the Tor binary as an Android Service
+- `info.guardianproject:jtorctl:0.4.5.7`: Java control connection that TorService uses for its daemon
 
 ### ProxyConfig
 
-`sealed class ProxyConfig` — the route Gecko traffic takes.
+`sealed class ProxyConfig`: the route Gecko traffic takes.
 
 | Subtype | Description |
 |---------|-------------|
 | `ProxyConfig.None` | No proxy (default; data object singleton) |
-| `ProxyConfig.Socks5(host, port)` | SOCKS5 proxy — used for Tor on 127.0.0.1, with the port our daemon reports |
+| `ProxyConfig.Socks5(host, port)` | SOCKS5 proxy, used for Tor on 127.0.0.1, with the port our daemon reports |
 | `ProxyConfig.Http(host, port)` | HTTP/HTTPS proxy (future use) |
 
 ### TorState
 
-`sealed class TorState` — Tor daemon lifecycle state exposed as `StateFlow<TorState>` from `TorManager`.
+`sealed class TorState`: Tor daemon lifecycle state exposed as `StateFlow<TorState>` from `TorManager`.
 
 | Subtype | Description |
 |---------|-------------|
@@ -254,12 +254,12 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 - A daemon that dies is restarted, at most `MAX_RESTARTS` times in a row. Until it is back, or if it gives up, Gecko requests fail; they never go out directly.
 - A new identity is a new daemon rather than a `NEWNYM` signal: Tor may delay the signal, and connections that Gecko still has open would keep their old circuit. The entry relay stays the same, as Tor intends.
 - Unless `WebApp.preserveTorIdentity` is set, a Tor session shares no circuit with sessions that were closed before it or are opened after it. The daemon is replaced when the next session opens, not when the last one closes, so that plain apps keep their connection. Tor apps that are open at the same time share the daemon, and a service worker that a closed app left behind may still use the new one.
-- `TorManager` does NOT create its own `OkHttpClient` (per CONCERNS.md — there are already 4 independent instances; this would be a 5th).
+- `TorManager` does NOT create its own `OkHttpClient` (per CONCERNS.md, there are already 4 independent instances and this would be a 5th).
 - The port is not assumed. TorService silently takes another one if 9050 is in use, for example by Orbot, so `TorDaemonProcess` asks our daemon through its control socket, which other apps cannot open. A daemon that does not confirm its port is replaced and never reported as `Ready`.
 - One daemon at a time. TorService does not wait for its daemon to end, and its broadcasts do not say which daemon they are about. Before a new one is bound, the old one is asked to stop (it then saves its entry relay) and the `:tor` process is ended. The new status receiver is registered only after that, so it cannot hear the old daemon.
 - TorService is only bound, never started, and has no notification of its own. A started service is sticky: Android would bring the daemon back after the process has ended.
 
-### GeckoTorRouting — one route for all Gecko apps
+### GeckoTorRouting: one route for all Gecko apps
 
 GeckoView allows one `GeckoRuntime` per process and has no proxy setting per session, so all GeckoView apps share one route. The rule is fail closed: **once a Tor app was let in, every GeckoView app goes through Tor until the process ends**, plain apps included. A plain app may be slower, sites may block it, and it has no connection when Tor is down, but a Tor app never goes out directly.
 

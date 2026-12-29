@@ -75,13 +75,13 @@ class GeckoEngineManagerProxyTest {
     @Test
     fun `G7 - clearDataForContext does not throw when runtime exists`() {
         manager.getRuntime()
-        // GeckoRuntime is a relaxed mock — just assert no exception is thrown.
+        // GeckoRuntime is a relaxed mock, just assert no exception is thrown.
         manager.clearDataForContext("test-isolation-id")
     }
 
     @Test
     fun `G8 - clearDataForContext is a no-op when Gecko is not installed`() {
-        // No getRuntime() call — runtime is null. Must not throw.
+        // No getRuntime() call: runtime is null. Must not throw.
         manager.clearDataForContext("test-isolation-id")
     }
 }

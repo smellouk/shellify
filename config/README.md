@@ -1,6 +1,6 @@
 # config
 
-> Static analysis configuration — Detekt and Android Lint rules applied consistently across every build.
+> Static analysis configuration: Detekt and Android Lint rules applied consistently across every build.
 
 ## Overview
 
@@ -8,12 +8,12 @@ The `config/` directory holds two analysis tool configurations that are referenc
 
 Key files:
 
-- `detekt/detekt.yml` — Detekt 1.23.7 rule configuration; controls complexity thresholds, naming conventions, line-length limits, and ktlint-based formatting rules
-- `lint/lint.xml` — Android Lint severity overrides; promotes security-related checks to errors, suppresses false positives specific to this project (Compose-only UI, SQLCipher, GeckoView dynamic loading, manual backup)
+- `detekt/detekt.yml`: Detekt 1.23.7 rule configuration; controls complexity thresholds, naming conventions, line-length limits, and ktlint-based formatting rules
+- `lint/lint.xml`: Android Lint severity overrides; promotes security-related checks to errors, suppresses false positives specific to this project (Compose-only UI, SQLCipher, GeckoView dynamic loading, manual backup)
 
 ## Purpose
 
-Centralising analysis config in `config/` means every module is checked against the same standards. Without it, each module would need its own config file or would rely on tool defaults — which differ between Detekt versions and do not capture project-specific exceptions.
+Centralising analysis config in `config/` means every module is checked against the same standards. Without it, each module would need its own config file or would rely on tool defaults, which differ between Detekt versions and do not capture project-specific exceptions.
 
 - **Detekt** catches Kotlin code-quality issues: overly complex functions, naming violations, long parameter lists, missing explicit return types.
 - **Android Lint** catches Android-specific bugs: insecure SharedPreferences commits, world-readable files, wrong API level usage, missing content descriptions.

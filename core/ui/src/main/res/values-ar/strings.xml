@@ -112,10 +112,10 @@
     <string name="add_pick_color_title">اختيار لون السمة</string>
     <string name="add_hex_color">لون هكساديسيمال</string>
     <string name="add_engine_section">محرك المتصفح</string>
-    <string name="add_engine_gecko_not_installed">غير مثبَّت — اذهب إلى الإعدادات ← محرك المتصفح للتنزيل (~%d ميغابايت)</string>
+    <string name="add_engine_gecko_not_installed">غير مثبَّت. اذهب إلى الإعدادات ← محرك المتصفح للتنزيل (~%d ميغابايت)</string>
     <string name="add_engine_gecko_downloading">جارٍ التنزيل في الإعدادات… %d%%</string>
     <string name="add_engine_gecko_installing">جارٍ التثبيت…</string>
-    <string name="add_engine_gecko_error">خطأ — أعد المحاولة في الإعدادات</string>
+    <string name="add_engine_gecko_error">خطأ. أعد المحاولة في الإعدادات</string>
     <string name="settings_engine_gecko_missing">GeckoView غير مثبَّت</string>
     <string name="webview_reload">إعادة التحميل</string>
     <string name="webview_back">رجوع</string>
@@ -127,8 +127,8 @@
     <string name="webview_adblock_off">حجب الإعلانات معطَّل</string>
     <string name="webview_password_prompt">أدخل كلمة المرور لفتح هذا التطبيق</string>
     <string name="webview_password_error">كلمة مرور خاطئة</string>
-    <string name="webview_password_error_2_attempts">كلمة مرور خاطئة — محاولتان متبقيتان قبل مسح البيانات</string>
-    <string name="webview_password_error_1_attempt">كلمة مرور خاطئة — محاولة واحدة متبقية قبل مسح البيانات</string>
+    <string name="webview_password_error_2_attempts">كلمة مرور خاطئة. محاولتان متبقيتان قبل مسح البيانات</string>
+    <string name="webview_password_error_1_attempt">كلمة مرور خاطئة. محاولة واحدة متبقية قبل مسح البيانات</string>
     <string name="webview_unlock_button">فتح</string>
     <string name="webview_lock_prompt_title">فتح %s</string>
     <string name="webview_controls_fab_cd">أدوات التطبيق</string>
@@ -149,7 +149,7 @@
     <string name="settings_privacy">الخصوصية</string>
     <string name="settings_privacy_security">الخصوصية والأمان</string>
     <string name="settings_always_incognito">التصفح الخاص دائماً</string>
-    <string name="settings_always_incognito_desc">كل جلسة مؤقتة — لا يتم حفظ أي بيانات</string>
+    <string name="settings_always_incognito_desc">كل جلسة مؤقتة. لا يتم حفظ أي بيانات</string>
     <string name="settings_tracker_blocking">حجب أدوات التتبع</string>
     <string name="settings_tracker_blocking_desc">يحجب نطاقات التتبع المعروفة بالإضافة إلى الإعلانات</string>
     <string name="settings_adblock">حجب الإعلانات</string>
@@ -209,8 +209,8 @@
     <string name="global_settings_gecko_update_available">تحديث متاح: %s</string>
     <string name="global_settings_gecko_version">الإصدار %1$s  ·  ~%2$d ميغابايت</string>
     <string name="global_settings_gecko_download_failed">فشل التنزيل: %s</string>
-    <string name="global_settings_gecko_sha_verified">تم التحقق من SHA-256 — يطابق إصدار Mozilla</string>
-    <string name="global_settings_gecko_sha_unverified">لم يتم التحقق من التكامل — أعد التثبيت للتحقق</string>
+    <string name="global_settings_gecko_sha_verified">تم التحقق من SHA-256: يطابق إصدار Mozilla</string>
+    <string name="global_settings_gecko_sha_unverified">لم يتم التحقق من التكامل. أعد التثبيت للتحقق</string>
     <string name="global_settings_app_password_headline">كلمة مرور التطبيق</string>
     <string name="global_settings_password_set">كلمة المرور محددة</string>
     <string name="global_settings_password_not_set">لم تُحدَّد كلمة مرور</string>
@@ -230,7 +230,7 @@
     <string name="global_settings_backup_disabled">معطَّل</string>
     <string name="global_settings_backup_password_headline">كلمة مرور النسخ الاحتياطي</string>
     <string name="global_settings_backup_password_set">كلمة المرور محددة</string>
-    <string name="global_settings_backup_password_required">لا توجد كلمة مرور — مطلوبة للنسخ الاحتياطي</string>
+    <string name="global_settings_backup_password_required">لا توجد كلمة مرور. مطلوبة للنسخ الاحتياطي</string>
     <string name="global_settings_backup_folder_headline">مجلد النسخ الاحتياطي</string>
     <string name="global_settings_backup_folder_not_selected">لم يُحدَّد مجلد</string>
     <string name="global_settings_select_folder_cd">اختيار مجلد</string>
@@ -242,7 +242,7 @@
     <string name="global_settings_backup_now">نسخ احتياطي الآن</string>
     <string name="global_settings_import_backup">استيراد نسخة احتياطية</string>
     <string name="global_settings_backup_session_warning_title">تحتوي النسخة الاحتياطية على بيانات حساسة</string>
-    <string name="global_settings_backup_session_warning_body">قد تحتوي النسخ الاحتياطية على ملفات تعريف الارتباط أو بيانات الجلسة التي تُتيح الوصول إلى مواقع وحسابات الأطراف الثالثة. احتفظ بملف النسخة الاحتياطية وكلمة المرور في مكان آمن — فأي شخص يمتلكهما معاً قد يتمكن من الوصول إلى جلساتك المحفوظة.</string>
+    <string name="global_settings_backup_session_warning_body">قد تحتوي النسخ الاحتياطية على ملفات تعريف الارتباط أو بيانات الجلسة التي تُتيح الوصول إلى مواقع وحسابات الأطراف الثالثة. احتفظ بملف النسخة الاحتياطية وكلمة المرور في مكان آمن، فأي شخص يمتلكهما معاً قد يتمكن من الوصول إلى جلساتك المحفوظة.</string>
     <string name="global_settings_backup_scheduled_note">تُحفَظ النسخ الاحتياطية المجدولة في المجلد الذي اخترته فحسب، ولا تُرسَل أي بيانات عبر الشبكة. يمكنك تعطيل النسخ الاحتياطي التلقائي في أي وقت.</string>
     <string name="global_settings_section_about">حول</string>
     <string name="global_settings_version_headline">الإصدار</string>
@@ -277,7 +277,7 @@
     <string name="consent_responsibility_1">أنت مسؤول عن المواقع التي تصل إليها والمحتوى الذي تستخدمه عبر شيليفاي</string>
     <string name="consent_responsibility_2">أنت مسؤول عن الامتثال للشروط والسياسات والقوانين المُطبَّقة المتعلقة بأي موقع أو خدمة طرف ثالث تستخدمها</string>
     <string name="consent_responsibility_3">يجب أن يكون عمرك 13 عاماً على الأقل، أو الحد الأدنى للسن الرقمي المطلوب في نطاق اختصاصك القضائي</string>
-    <string name="consent_responsibility_4">أنت مسؤول عن حماية ملفات النسخ الاحتياطي وكلمات المرور — إذ قد تحتوي النسخ الاحتياطية على بيانات جلسات موثّقة لخدمات الأطراف الثالثة</string>
+    <string name="consent_responsibility_4">أنت مسؤول عن حماية ملفات النسخ الاحتياطي وكلمات المرور، إذ قد تحتوي النسخ الاحتياطية على بيانات جلسات موثّقة لخدمات الأطراف الثالثة</string>
     <string name="consent_responsibility_5">أنت مسؤول عن التأكد من أن استخدام بيانات الجلسة المُصدَّرة أو المُستعادة يتوافق مع شروط وسياسات الأطراف الثالثة المُطبَّقة</string>
     <string name="consent_section_legal_title">تحديد المسؤولية</string>
     <string name="consent_legal_intro">يُقدَّم شيليفاي "كما هو" و"حسب التوفّر" دون أي ضمانات من أي نوع. بالقدر الأقصى الذي يسمح به القانون، نتنصّل من المسؤولية عن:</string>
@@ -298,11 +298,11 @@
     <string name="global_settings_remove_password_title">إزالة كلمة مرور التطبيق؟</string>
     <string name="global_settings_remove_password_warning">ستؤدي إزالة كلمة المرور إلى حذف جميع البيانات المخزنة لكل تطبيق محمي فوراً ونهائياً. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="global_settings_backup_password_dialog_title">كلمة مرور النسخ الاحتياطي</string>
-    <string name="global_settings_backup_password_dialog_desc">تشفِّر كلمة المرور هذه ملف النسخ الاحتياطي. احتفظ بها بأمان — ستحتاجها للاستعادة.</string>
+    <string name="global_settings_backup_password_dialog_desc">تشفِّر كلمة المرور هذه ملف النسخ الاحتياطي. احتفظ بها بأمان. ستحتاجها للاستعادة.</string>
     <string name="global_settings_import_password_dialog_title">أدخل كلمة مرور النسخ الاحتياطي</string>
     <string name="global_settings_import_password_dialog_desc">أدخل كلمة المرور المستخدمة عند إنشاء هذه النسخة الاحتياطية.</string>
     <string name="global_settings_restore_confirm_title">استعادة النسخة الاحتياطية؟</string>
-    <string name="global_settings_restore_confirm_body">سيؤدي هذا إلى استبدال جميع بيانات التطبيق الحالية — التطبيقات والفئات والإعدادات والأيقونات — بمحتويات ملف النسخة الاحتياطية. لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="global_settings_restore_confirm_body">سيؤدي هذا إلى استبدال جميع بيانات التطبيق الحالية (التطبيقات والفئات والإعدادات والأيقونات) بمحتويات ملف النسخة الاحتياطية. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="global_settings_backup_result_title">النسخ الاحتياطي</string>
     <string name="settings_backup_error_no_password">عيِّن كلمة مرور للنسخ الاحتياطي أولاً</string>
     <string name="settings_backup_error_no_folder">حدِّد مجلد النسخ الاحتياطي أولاً</string>
@@ -323,7 +323,7 @@
     <string name="categories_delete">حذف</string>
     <string name="categories_delete_cd">حذف</string>
     <string name="categories_empty">رتّب تطبيقاتك في فضاءات</string>
-    <string name="categories_empty_subtitle">جمّع بلاطاتك حسب الغرض — عمل، قراءة، وسائط — ثم انتقل بينها من الدرج.</string>
+    <string name="categories_empty_subtitle">جمّع بلاطاتك حسب الغرض (عمل، قراءة، وسائط)، ثم انتقل بينها من الدرج.</string>
     <string name="categories_new_dialog_title">فئة جديدة</string>
     <string name="categories_edit_dialog_title">تعديل الفئة</string>
     <string name="categories_edit_cd">تعديل</string>
@@ -331,7 +331,7 @@
     <string name="categories_icon_label">الأيقونة</string>
     <string name="categories_color_label">اللون</string>
     <string name="categories_shared_space_label">مساحة مشتركة</string>
-    <string name="categories_shared_space_desc">التطبيقات في هذه الفئة تتشارك مساحة واحدة — تُشارَك بينها عمليات تسجيل الدخول والبيانات.</string>
+    <string name="categories_shared_space_desc">التطبيقات في هذه الفئة تتشارك مساحة واحدة. تُشارَك بينها عمليات تسجيل الدخول والبيانات.</string>
     <string name="categories_add_button">إضافة</string>
     <string name="categories_save_button">حفظ</string>
     <string name="categories_suggestion_media">وسائط</string>
@@ -396,7 +396,7 @@
     <string name="onboarding_appearance_subtitle">اختر كيف يبدو التطبيق. يمكنك تغيير ذلك في الإعدادات.</string>
     <string name="onboarding_appearance_preview_label">معاينة</string>
     <string name="onboarding_security_title">قفل المشغّل</string>
-    <string name="onboarding_security_subtitle">تحمي كلمة المرور الرئيسية جميع التطبيقات داخل Shellify. اختياري — يمكنك إعدادها لاحقاً.</string>
+    <string name="onboarding_security_subtitle">تحمي كلمة المرور الرئيسية جميع التطبيقات داخل Shellify. اختياري. يمكنك إعدادها لاحقاً.</string>
     <string name="onboarding_security_set">تعيين كلمة المرور</string>
     <string name="onboarding_security_set_done">تم تعيين كلمة المرور</string>
     <string name="onboarding_strength">قوة كلمة المرور</string>
@@ -405,7 +405,7 @@
     <string name="onboarding_strength_good">جيدة</string>
     <string name="onboarding_strength_strong">قوية</string>
     <string name="onboarding_backup_title">احتفظ بنسخة احتياطية</string>
-    <string name="onboarding_backup_subtitle">لقطات مشفرة من تطبيقاتك وإعداداتك — محفوظة بالكامل على جهازك أو مجلدك الخاص.</string>
+    <string name="onboarding_backup_subtitle">لقطات مشفرة من تطبيقاتك وإعداداتك، محفوظة بالكامل على جهازك أو مجلدك الخاص.</string>
     <string name="onboarding_backup_hint">AES-256، مفتاح مشتق من كلمة مرورك</string>
     <string name="onboarding_backup_enable">نسخ احتياطي تلقائي مشفر</string>
     <string name="onboarding_backup_folder_label">مجلد النسخ الاحتياطي</string>
@@ -413,10 +413,10 @@
     <string name="onboarding_get_started">ابدأ بإضافة التطبيقات</string>
     <string name="onboarding_all_set">لقد اكتملت الإعداد.</string>
     <string name="onboarding_ready">لنضف موقعك الأول. أدخل رابطاً في الشاشة التالية وسيحوله Shellify إلى تطبيق معزول.</string>
-    <string name="onboarding_done_tip_title">نصيحة — اضغط مطولاً على أي بلاطة</string>
+    <string name="onboarding_done_tip_title">نصيحة: اضغط مطولاً على أي بلاطة</string>
     <string name="onboarding_done_tip_body">لضبط حظر الإعلانات والعزل والأذونات لكل تطبيق.</string>
     <string name="onboarding_quickpicks_title">ابدأ ببعض التطبيقات</string>
-    <string name="onboarding_quickpicks_subtitle">اختر من تطبيقات الويب الشائعة — يمكنك تغيير ذلك لاحقاً.</string>
+    <string name="onboarding_quickpicks_subtitle">اختر من تطبيقات الويب الشائعة. يمكنك تغيير ذلك لاحقاً.</string>
     <string name="onboarding_quickpicks_eyebrow">اقتراحات سريعة</string>
     <string name="onboarding_quickpicks_selected">محدد</string>
     <string name="onboarding_quickpicks_add_n">إضافة %d تطبيقات</string>
@@ -466,11 +466,11 @@
     <string name="whats_new_subtitle">إليك ما أضفناه منذ آخر تحديث لك.</string>
     <string name="whats_new_got_it">فهمت</string>
     <string name="whats_new_reading_mode_title">وضع القراءة</string>
-    <string name="whats_new_reading_mode_body">اضغط على مركز التحكم في أي تطبيق لعرض الصفحة في وضع القراءة — بدون إعلانات أو أشرطة تنقل.</string>
+    <string name="whats_new_reading_mode_body">اضغط على مركز التحكم في أي تطبيق لعرض الصفحة في وضع القراءة، بدون إعلانات أو أشرطة تنقل.</string>
     <string name="whats_new_reader_security_title">قارئ آمن</string>
     <string name="whats_new_reader_security_body">تُعقّم طريقة عرض القارئ المحتوى المُحقن بإزالة معالجات الأحداث والروابط غير الآمنة قبل العرض.</string>
     <string name="whats_new_tor_reliability_title">موثوقية Tor</string>
-    <string name="whats_new_tor_reliability_body">يُظهر Tor الآن أخطاء الاتصال ويفرض مهلة بدء تشغيل مدتها 90 ثانية — لا مزيد من التوقفات الصامتة.</string>
+    <string name="whats_new_tor_reliability_body">يُظهر Tor الآن أخطاء الاتصال ويفرض مهلة بدء تشغيل مدتها 90 ثانية، فلا مزيد من التوقفات الصامتة.</string>
 
     <string name="consent_update_title">حدّثنا الشروط</string>
     <string name="consent_update_subtitle">تحديث بسيط لشروط الخدمة وسياسة الخصوصية. يرجى مراجعة التغييرات والموافقة لمتابعة استخدام Shellify.</string>
@@ -479,7 +479,7 @@
     <string name="consent_update_changes_2">توضيح أن ترجمة الصفحات تُحمِّل نصاً برمجياً مستضافاً على خوادم Google عند تفعيل الميزة</string>
     <string name="consent_update_checkbox_label">قرأت ووافقت على الشروط وسياسة الخصوصية المُحدَّثة</string>
     <string name="consent_update_agree_button">أوافق وأتابع</string>
-    <string name="consent_what_5">يعرض شعارات العلامات التجارية من Simple Icons لتمييز التطبيقات التي تضيفها. هذه الشعارات علامات مسجلة لأصحابها وتُستخدم فقط لأغراض التعريف — Shellify لا يدّعي ملكيتها</string>
+    <string name="consent_what_5">يعرض شعارات العلامات التجارية من Simple Icons لتمييز التطبيقات التي تضيفها. هذه الشعارات علامات مسجلة لأصحابها وتُستخدم فقط لأغراض التعريف. Shellify لا يدّعي ملكيتها</string>
     <string name="consent_what_6">تحقن جسوراً برمجية صغيرة بلغة JavaScript في صفحات الويب فقط لتفعيل الميزات التي تستخدمها: الإشعارات وعناصر التحكم في الوسائط والترجمة. عند تفعيل الترجمة، يُحمَّل نصٌّ برمجي مستضاف على خوادم Google. لا يرسل أي جسر بيانات خارج جهازك إلا بما تستلزمه الميزة</string>
     <string name="deeplink_confirm_title">إضافة تطبيق ويب؟</string>
     <string name="deeplink_confirm_body">أنت على وشك إضافة تطبيق ويب من رابط مُشارَك. الوجهة:</string>
@@ -547,7 +547,7 @@
     <string name="network_log_history_title">سجل الشبكة</string>
     <string name="network_log_history_empty_title">لا يوجد سجل</string>
     <string name="network_log_history_empty_body">تُحذف الجلسات الأقدم من 30 يومًا تلقائيًا.</string>
-    <string name="network_log_session_header" formatted="true">جلسة — %s</string>
+    <string name="network_log_session_header" formatted="true">جلسة: %s</string>
     <string name="network_log_request_count" formatted="true">%d طلب</string>
     <string name="network_log_blocked_label">محظور</string>
     <string name="network_log_gecko_notice">تسجيل الطلبات التفصيلي غير متاح لمحرك GeckoView. يتم عرض النطاق وعدد الطلبات المحظورة فقط.</string>

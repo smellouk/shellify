@@ -15,7 +15,7 @@ import javax.crypto.spec.GCMParameterSpec
  * AES-256-GCM encryption backed by the Android Keystore.
  *
  * The master key never leaves the Keystore (hardware-backed on supported devices).
- * All sensitive data at rest — database passphrase, cookie snapshots — is
+ * All sensitive data at rest (database passphrase, cookie snapshots) is
  * encrypted with this key and decrypted only when actively needed.
  *
  * Wire format: [IV 12 bytes][GCM ciphertext + 16-byte auth tag]

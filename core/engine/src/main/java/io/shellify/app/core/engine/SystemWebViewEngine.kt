@@ -32,7 +32,7 @@ internal fun dispatchInterceptedRequest(url: String, isForMainFrame: Boolean, bl
 
 // Schemes that render web content inside the engine and must NEVER be handed to the OS as an
 // external link. Besides http(s) this includes data:/blob:/about:/javascript:, which OAuth popups
-// and JS-generated documents (e.g. window.open() then document.write) rely on — treating them as
+// and JS-generated documents (e.g. window.open() then document.write) rely on. Treating them as
 // external sends them to startActivity() instead of loading, so the popup stays blank and its
 // script never runs (no postMessage back to the opener, no window.close()).
 private val INTERNAL_SCHEMES = listOf("http://", "https://", "data:", "blob:", "about:", "javascript:")

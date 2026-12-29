@@ -25,7 +25,7 @@ class CookieJarManager(
 ) {
     private val cookieManager = CookieManager.getInstance()
 
-    /** Call before loading a PWA's URL — clears the shared jar, restores this app's cookies. */
+    /** Call before loading a PWA's URL: clears the shared jar, restores this app's cookies. */
     suspend fun restoreFor(isolationId: String) = withContext(Dispatchers.IO) {
         clearAll()
         val decrypted = loadDecrypted(isolationId) ?: return@withContext
@@ -40,7 +40,7 @@ class CookieJarManager(
         cookieManager.flush()
     }
 
-    /** Call when the user closes the WebView — saves (encrypted) cookies for every visited URL, then clears. */
+    /** Call when the user closes the WebView: saves (encrypted) cookies for every visited URL, then clears. */
     suspend fun saveAndClearFor(isolationId: String, visitedUrls: Set<String>) =
         withContext(Dispatchers.IO) {
             // Flush pending writes before reading so no cookie is missed

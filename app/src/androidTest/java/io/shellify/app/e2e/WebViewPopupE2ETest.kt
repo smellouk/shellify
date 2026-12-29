@@ -94,7 +94,7 @@ class WebViewPopupE2ETest {
 
     /**
      * Regression for the OAuth flow: the popup must actually LOAD and run its script. The popup
-     * opens a data: URL that calls window.close() — which only fires if the data: page loaded (i.e.
+     * opens a data: URL that calls window.close(), which only fires if the data: page loaded (i.e.
      * was not mis-routed to an external intent by the scheme guard) and window.close() is honoured.
      */
     @Test
@@ -150,7 +150,7 @@ class WebViewPopupE2ETest {
     @Test
     fun geckoView_windowOpen_showsPopupOverlay() {
         assumeTrue(
-            "GeckoView runtime not installed — skipping real Gecko popup test",
+            "GeckoView runtime not installed: skipping real Gecko popup test",
             provider.geckoEngineManager.isInstalled(),
         )
         provider.injectAndLoadGeckoView()
@@ -179,17 +179,17 @@ class WebViewPopupE2ETest {
     @Test
     fun toolsPage_selfClosingPopup_smoke() {
         // Opt-in: this hits the LIVE shellify.app/tools page, so it can only pass once the
-        // about:blank tools.html fix is deployed there — a PR can't change the live site before
+        // about:blank tools.html fix is deployed there: a PR can't change the live site before
         // merge. Skipped by default (keeps CI green); run on demand with:
         //   ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.runToolsSmokeTest=true
         assumeTrue(
-            "Opt-in network smoke test — enable with -e runToolsSmokeTest true",
+            "Opt-in network smoke test: enable with -e runToolsSmokeTest true",
             InstrumentationRegistry.getArguments().getString("runToolsSmokeTest") == "true",
         )
         val loaded = CountDownLatch(1)
         ActivityScenario.launch<WebViewActivity>(previewIntent("https://shellify.app/tools.html")).use { scenario ->
             scenario.onActivity { it.pageFinishedCallback = { loaded.countDown() } }
-            assumeTrue("tools page unreachable — skipping network smoke test", loaded.await(20, TimeUnit.SECONDS))
+            assumeTrue("tools page unreachable: skipping network smoke test", loaded.await(20, TimeUnit.SECONDS))
 
             // Drive the page's own scenario. System WebView allows window.open() without a user
             // gesture (javaScriptCanOpenWindowsAutomatically), so a javascript: invocation suffices.
@@ -266,7 +266,7 @@ class WebViewPopupE2ETest {
 
     /**
      * Preview intent whose page opens an about:blank popup and writes a script that calls
-     * window.close() shortly after — exercises the full open→load→close path. Note we cannot
+     * window.close() shortly after. Exercises the full open→load→close path. Note we cannot
      * window.open() a data: URL: Chromium blocks navigating a popup's top frame to data:, so the
      * page would never load. about:blank + document.write() is the offline-safe equivalent.
      */
@@ -291,7 +291,7 @@ class WebViewPopupE2ETest {
 
     /**
      * Opener page that opens popup #1 (which postMessages the opener) and, on receiving that
-     * message, opens popup #2 — so a second overlay only appears if window.opener works.
+     * message, opens popup #2, so a second overlay only appears if window.opener works.
      */
     private fun openerRoundTripIntent(): Intent {
         val opener = "<html><body><script>" +

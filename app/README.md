@@ -1,6 +1,6 @@
 # app
 
-> Android application module — the single deployable APK that wires every core and feature module together.
+> Android application module: the single deployable APK that wires every core and feature module together.
 
 ## Overview
 
@@ -8,21 +8,21 @@ The `:app` module is the entry point for Shellify. It owns no business logic of 
 
 Key files:
 
-- `ShellifyApplication.kt` — custom `Application` subclass; manual DI container using `lazy val`s; implements `WebViewServiceProvider`
-- `StartupWork.kt` — which part of the startup work each process needs; Android runs `ShellifyApplication` in all of them
-- `TorExitHost.kt` — what `TorExit` (`feature:webview`) needs from the application to end the process
-- `presentation/ReopenActivity.kt` — opens again what the user opened while the process was ending; runs in its own process
-- `presentation/MainActivity.kt` — single Compose activity; edge-to-edge, locale wrapping, theme reveal animation, `FLAG_SECURE` screenshot protection, deep-link handling
-- `presentation/navigation/AppNavigation.kt` — `NavHost` with all route definitions and the bottom navigation bar (Home, Categories, Shortcuts, Settings)
-- `presentation/navigation/Screen.kt` — sealed class of typed route strings
-- `src/main/res/values/strings.xml` — English string resources
-- `src/main/res/values-fr/strings.xml` — French translations
-- `src/main/res/values-ar/strings.xml` — Arabic translations
-- `src/main/res/xml/network_security_config.xml` — network security policy
-- `src/main/res/xml/backup_rules.xml` — Auto-Backup inclusion/exclusion rules
-- `src/main/res/xml/file_paths.xml` — `FileProvider` path configuration
-- `src/androidTest/` — 8 smoke tests (navigation, consent gate, deep-link dialog, lifecycle)
-- `src/test/` — Roborazzi screenshot tests (20 golden images across 6 screens)
+- `ShellifyApplication.kt`: custom `Application` subclass; manual DI container using `lazy val`s; implements `WebViewServiceProvider`
+- `StartupWork.kt`: which part of the startup work each process needs; Android runs `ShellifyApplication` in all of them
+- `TorExitHost.kt`: what `TorExit` (`feature:webview`) needs from the application to end the process
+- `presentation/ReopenActivity.kt`: opens again what the user opened while the process was ending; runs in its own process
+- `presentation/MainActivity.kt`: single Compose activity; edge-to-edge, locale wrapping, theme reveal animation, `FLAG_SECURE` screenshot protection, deep-link handling
+- `presentation/navigation/AppNavigation.kt`: `NavHost` with all route definitions and the bottom navigation bar (Home, Categories, Shortcuts, Settings)
+- `presentation/navigation/Screen.kt`: sealed class of typed route strings
+- `src/main/res/values/strings.xml`: English string resources
+- `src/main/res/values-fr/strings.xml`: French translations
+- `src/main/res/values-ar/strings.xml`: Arabic translations
+- `src/main/res/xml/network_security_config.xml`: network security policy
+- `src/main/res/xml/backup_rules.xml`: Auto-Backup inclusion/exclusion rules
+- `src/main/res/xml/file_paths.xml`: `FileProvider` path configuration
+- `src/androidTest/`: 8 smoke tests (navigation, consent gate, deep-link dialog, lifecycle)
+- `src/test/`: Roborazzi screenshot tests (20 golden images across 6 screens)
 
 Namespace: `io.shellify.app` | minSdk: 23 | targetSdk: 36
 
@@ -30,8 +30,8 @@ Namespace: `io.shellify.app` | minSdk: 23 | targetSdk: 36
 
 `:app` solves two problems:
 
-1. **Dependency assembly** — no Hilt or Dagger; `ShellifyApplication` constructs every singleton exactly once using Kotlin `lazy`, in the correct order (crypto first, then database, then repositories, then use cases, then managers).
-2. **Navigation shell** — it provides a stable `NavHost` that feature modules never need to import; features expose composables and the app module wires them to routes.
+1. **Dependency assembly**: no Hilt or Dagger. `ShellifyApplication` constructs every singleton exactly once using Kotlin `lazy`, in the correct order (crypto first, then database, then repositories, then use cases, then managers).
+2. **Navigation shell**: it provides a stable `NavHost` that feature modules never need to import; features expose composables and the app module wires them to routes.
 
 ## Usage
 
@@ -77,7 +77,7 @@ Namespace: `io.shellify.app` | minSdk: 23 | targetSdk: 36
 
 ### What depends on `:app`
 
-Nothing — it is the root of the dependency graph.
+Nothing; it is the root of the dependency graph.
 
 ### Adding a new dependency
 

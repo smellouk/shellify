@@ -191,7 +191,7 @@ fun WebViewControlCenterSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Dimens.spaceXs),
                 ) {
-                    // Onion — 20% larger, full emoji colors preserved (no tint).
+                    // Onion: 20% larger, full emoji colors preserved (no tint).
                     Icon(
                         painter = painterResource(R.drawable.ic_tor_onion),
                         contentDescription = null,

@@ -36,7 +36,7 @@ class PwaNotificationDispatcher(
                 android.Manifest.permission.POST_NOTIFICATIONS,
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
     },
-    // Injected for testability — Robolectric library module tests cannot resolve cross-module resource IDs
+    // Injected for testability: Robolectric library module tests cannot resolve cross-module resource IDs
     private val channelNameProvider: (appName: String) -> String = { name ->
         context.getString(R.string.notification_channel_name, name)
     },
@@ -47,7 +47,7 @@ class PwaNotificationDispatcher(
         runCatching {
             PendingIntent.getActivity(
                 context,
-                (appId and 0x7FFFFFFFL).toInt(), // mask to positive Int range — Long IDs can overflow
+                (appId and 0x7FFFFFFFL).toInt(), // mask to positive Int range: Long IDs can overflow
                 WebViewActivity.launchIntent(context, appId),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -118,7 +118,7 @@ class PwaNotificationDispatcher(
             return DispatchResult.Dropped.PermissionDenied
         }
 
-        // Gate 2: permission not asked yet — suppress silently
+        // Gate 2: permission not asked yet; suppress silently
         if (app.notificationPermission == NotificationPermission.NOT_ASKED) {
             Log.d(TAG, "Dropped: permission not asked for app ${app.id}")
             return DispatchResult.Dropped.NotAsked
@@ -156,7 +156,7 @@ class PwaNotificationDispatcher(
             android.app.NotificationChannelGroup(groupId, groupName)
         )
 
-        // Create per-app channel inside the category group (idempotent — platform deduplicates).
+        // Create per-app channel inside the category group (idempotent: platform deduplicates).
         val channel = NotificationChannel(
             channelId,
             channelNameProvider(app.name),

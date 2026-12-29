@@ -188,7 +188,7 @@ fun GlobalSettingsScreen(
     val strRestore = stringResource(R.string.common_restore)
 
     // DataStore flows are reloaded in-place by BackupManager.reloadFromFile() after restore,
-    // so no activity restart is needed — just clear the flag.
+    // so no activity restart is needed, just clear the flag.
     androidx.compose.runtime.LaunchedEffect(state.restoreComplete) {
         if (state.restoreComplete) {
             viewModel.clearRestoreComplete()
@@ -199,9 +199,9 @@ fun GlobalSettingsScreen(
     val version = remember {
         @Suppress("DEPRECATION")
         runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "—"
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "-"
         }
-            .getOrDefault("—")
+            .getOrDefault("-")
     }
 
     // SAF launchers
@@ -461,7 +461,7 @@ fun GlobalSettingsScreen(
                             hint = stringResource(R.string.global_settings_engine_gecko_desc),
                         )
 
-                        // Download / status row — always visible
+                        // Download / status row, always visible
                         Spacer(Modifier.height(Dimens.spaceSm))
                         when (val gs = geckoInstallState) {
                             is GeckoInstallState.NotInstalled ->
@@ -540,7 +540,7 @@ fun GlobalSettingsScreen(
 
                             is GeckoInstallState.Installed -> {
                                 val installedVer =
-                                    viewModel.geckoEngineManager.getInstalledVersion() ?: "—"
+                                    viewModel.geckoEngineManager.getInstalledVersion() ?: "-"
                                 val sizeMb = viewModel.geckoEngineManager.getInstalledSizeMb()
                                 val hasUpdate = viewModel.geckoEngineManager.updateAvailable
                                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.spaceXs)) {
@@ -1889,7 +1889,7 @@ internal fun AccentColorRow(current: Int?, onSelect: (Int?) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Dimens.spaceXs),
             modifier = Modifier.horizontalScroll(rememberScrollState()),
         ) {
-            // "None" — uses system/dynamic primary
+            // "None": uses system/dynamic primary
             Box(
                 modifier = Modifier
                     .size(Dimens.sizeCard)
