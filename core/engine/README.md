@@ -176,6 +176,13 @@ Both engines send passkey requests to Android's Credential Manager (Android 14+)
 
 Each provider decides whether it trusts Shellify as a browser. Bitwarden asks the user once; Google Password Manager needs an approval from Google for the package name and signing certificate. Without it, registration fails at once with `NotReadableError`, and logcat shows `rejecting asserted origin` (confirmed on a Pixel with Android 17). The "use another device" option goes through the same check. The root README lists which password managers are expected to work and how to set up Bitwarden: keep that table current. Passkeys belong to the provider, not to a Shellify app: two isolated apps on the same site can use the same passkey.
 
+## Safe Browsing (GeckoView)
+
+Off by default, a global setting. `GeckoEngineManager.applySafeBrowsing` switches the check and the two
+`browser.safebrowsing.features.{malware,phishing}.update` preferences together: GeckoView would otherwise
+download Google's lists (`safebrowsing.googleapis.com`) even with the check off. `ShellifyApplication`
+follows the stored setting from the start of the process, so a web app opened from its shortcut gets it too.
+
 ## Tracker Blocking (Phase 2 additions)
 
 `AdBlockFilterCache` now carries a **parallel tracker rule set** alongside the existing ad-block rule set. The tracker set is loaded at application startup from the bundled `assets/easyprivacy_domains.txt` asset and is independent from the ad-block rules.

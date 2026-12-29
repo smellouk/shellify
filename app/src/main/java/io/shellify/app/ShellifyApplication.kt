@@ -65,6 +65,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -200,7 +201,17 @@ class ShellifyApplication :
         // Pre-loading each .so via System.load() puts them in the global linker table so
         // dlopen("liblgpllibs.so") from within libxul.so succeeds in all processes.
         if (work.shouldLoadGecko) injectAndLoadGeckoView()
-        if (work.shouldPruneDatabase) pruneDatabase()
+        if (work.isMainProcess) {
+            pruneDatabase()
+            followSafeBrowsingSetting()
+        }
+    }
+
+    // Not only from the settings screen: a web app opened from its shortcut never shows that screen.
+    private fun followSafeBrowsingSetting() {
+        applicationScope.launch(Dispatchers.Main) {
+            themeManager.geckoSafeBrowsing.distinctUntilChanged().collect { geckoEngineManager.applySafeBrowsing(it) }
+        }
     }
 
     private fun pruneDatabase() {

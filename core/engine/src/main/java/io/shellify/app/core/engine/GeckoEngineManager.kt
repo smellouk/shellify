@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.mozilla.geckoview.ContentBlocking
+import org.mozilla.geckoview.GeckoPreferenceController
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import org.mozilla.geckoview.GeckoRuntime
@@ -51,6 +52,10 @@ class GeckoEngineManager(private val context: Context) {
 
         const val GECKO_VERSION = "140.0.20250707120347"
         private const val MAVEN_BASE = "https://maven.mozilla.org/maven2/org/mozilla/geckoview"
+        internal val SAFE_BROWSING_UPDATE_PREFS = listOf(
+            "browser.safebrowsing.features.malware.update",
+            "browser.safebrowsing.features.phishing.update",
+        )
 
         private val ABI_ARTIFACT = mapOf(
             "arm64-v8a" to "geckoview-arm64-v8a",
@@ -135,8 +140,18 @@ class GeckoEngineManager(private val context: Context) {
 
     fun applySafeBrowsing(enabled: Boolean) {
         _safeBrowsingEnabled = enabled
+        val current = runtime ?: return
         val level = if (enabled) ContentBlocking.SafeBrowsing.DEFAULT else ContentBlocking.SafeBrowsing.NONE
-        runtime?.settings?.contentBlocking?.setSafeBrowsing(level)
+        current.settings.contentBlocking.setSafeBrowsing(level)
+        updateSafeBrowsingLists(enabled)
+    }
+
+    // GeckoView keeps Google's lists up to date even when the check itself is off, so it would contact
+    // Google at every start. Default branch: Gecko starts from its own values next time.
+    private fun updateSafeBrowsingLists(isEnabled: Boolean) {
+        SAFE_BROWSING_UPDATE_PREFS.forEach {
+            GeckoPreferenceController.setGeckoPref(it, isEnabled, GeckoPreferenceController.PREF_BRANCH_DEFAULT)
+        }
     }
 
     fun isInstalled(): Boolean {
@@ -193,7 +208,10 @@ class GeckoEngineManager(private val context: Context) {
             )
             .build()
         return GeckoRuntime.create(context.applicationContext, settings)
-            .also { PasskeySupport.configureGecko(PasskeySupport.isAvailable(context)) }
+            .also {
+                PasskeySupport.configureGecko(PasskeySupport.isAvailable(context))
+                updateSafeBrowsingLists(_safeBrowsingEnabled)
+            }
     }
 
 

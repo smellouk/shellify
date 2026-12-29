@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.Process
 
 /** What [ShellifyApplication.onCreate] has to do, because Android runs it in every process of the app. */
-internal data class StartupWork(val shouldLoadGecko: Boolean, val shouldPruneDatabase: Boolean) {
+internal data class StartupWork(val shouldLoadGecko: Boolean, val isMainProcess: Boolean) {
 
     companion object {
         // As declared in the manifest.
@@ -19,7 +19,7 @@ internal data class StartupWork(val shouldLoadGecko: Boolean, val shouldPruneDat
          */
         fun of(packageName: String, processName: String?) = StartupWork(
             shouldLoadGecko = PROCESSES_WITHOUT_GECKO.none { processName == packageName + it },
-            shouldPruneDatabase = processName == packageName,
+            isMainProcess = processName == packageName,
         )
     }
 }
