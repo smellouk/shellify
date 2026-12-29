@@ -780,9 +780,9 @@
   <!-- ── Client certificate panel ─────────────────────── -->
   <div class="tab-panel" id="panel-client-certificate" role="tabpanel">
 
-    <div class="status-pill err">
+    <div class="status-pill">
       <span class="status-dot"></span>
-      <span>Use only the public test certificate here. The test servers belong to others and see what a certificate contains. This page contacts them only after you tap.</span>
+      <span><strong>Use only the public test certificate here.</strong> The test servers belong to others and see what a certificate contains. This page contacts them only after you tap.</span>
     </div>
 
     <div class="tool-grid">
@@ -791,7 +791,7 @@
           <span class="tool-card-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </span>
-          <h3>1. Install the test certificate</h3>
+          <h3>Install the test certificate</h3>
         </div>
         <ol>
           <li>Download <a href="https://badssl.com/certs/badssl.com-client.p12" target="_blank" rel="noopener">badssl.com-client.p12</a>. Its password is <code>badssl.com</code>.</li>
@@ -803,23 +803,23 @@
       </div>
       <div class="tool-card">
         <div class="tool-card-header">
-          <span class="tool-card-icon teal">
+          <span class="tool-card-icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           </span>
-          <h3>2. Test servers</h3>
+          <h3>Test servers</h3>
         </div>
         <p>Add each address as its own app in Shellify. A link to another site may open outside the app, so a tap here would not test anything.</p>
         <p><code>https://server.cryptomix.com/secure/</code><br>Offers every installed certificate. With one, the page says “Authentication OK!”. Without one, it says that none was presented.</p>
-        <button class="btn-tool primary" onclick="copySample('https://server.cryptomix.com/secure/')">Copy the cryptomix address</button>
-        <p style="margin-top:16px;"><code>https://client.badssl.com/</code><br>Names the authority it accepts, so only the test certificate is offered. A green page with it, “400 Bad Request” without it. <strong>GeckoView: always 400 for now</strong>, because it cannot ask on sites that name their authorities.</p>
-        <button class="btn-tool primary" onclick="copySample('https://client.badssl.com/')">Copy the badssl address</button>
+        <button class="btn-tool secondary" onclick="copySample('https://server.cryptomix.com/secure/')">Copy <code>server.cryptomix.com</code></button>
+        <p style="margin-top:12px"><code>https://client.badssl.com/</code><br>Names the authority it accepts, so only the test certificate is offered. A green page with it, “400 Bad Request” without it. <strong>GeckoView: always 400 for now</strong>, because it cannot ask on sites that name their authorities.</p>
+        <button class="btn-tool secondary" onclick="copySample('https://client.badssl.com/')">Copy <code>client.badssl.com</code></button>
       </div>
       <div class="tool-card">
         <div class="tool-card-header">
-          <span class="tool-card-icon warn">
+          <span class="tool-card-icon teal">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </span>
-          <h3>3. What to test</h3>
+          <h3>How to test</h3>
         </div>
         <ol>
           <li><strong>Choose:</strong> Android's chooser opens, and the page loads with the certificate.</li>
@@ -839,7 +839,7 @@
         </div>
         <p>Loads an image from <code>client.badssl.com</code>, which that server only gives out with its test certificate. System WebView only. The choice is remembered for this app.</p>
         <button class="btn-tool primary" id="certificate-check" onclick="checkClientCertificate()">Load the protected image</button>
-        <div class="bg-status" id="certificate-result" role="status" style="display:block;">Not checked yet.</div>
+        <div class="bg-status" id="certificate-result" role="status"></div>
       </div>
     </div><!-- /.tool-grid -->
 
@@ -1570,7 +1570,7 @@ function usePasskey(unknown) {
 function checkClientCertificate() {
   const result = document.getElementById('certificate-result');
   const button = document.getElementById('certificate-check');
-  const show = (text, type) => { result.textContent = text; result.className = 'bg-status ' + type; };
+  const show = (text, type) => { result.style.display = 'block'; result.textContent = text; result.className = 'bg-status ' + type; };
   // GeckoView cannot ask on this server, so a failure would say nothing about the certificate. The user agent may be changed.
   if (CSS.supports('-moz-appearance', 'none')) {
     show('Not available in GeckoView. Add the cryptomix address as its own app instead.', '');
