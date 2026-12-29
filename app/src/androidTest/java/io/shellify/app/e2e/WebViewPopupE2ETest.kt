@@ -9,6 +9,9 @@ import android.view.View
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.GeckoViewEngine
@@ -20,6 +23,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.CountDownLatch
@@ -47,8 +51,26 @@ class WebViewPopupE2ETest {
     private val provider: WebViewServiceProvider
         get() = context.applicationContext as WebViewServiceProvider
 
+    private val popupShown = CountDownLatch(1)
+
+    /**
+     * Listens from the Activity's creation. A page may open a popup and close it again before
+     * ActivityScenario.launch() returns, so looking for the overlay afterwards can miss it.
+     */
+    private val popupListener = ActivityLifecycleCallback { activity, stage ->
+        if (activity is WebViewActivity && stage == Stage.PRE_ON_CREATE) {
+            activity.popupShownCallback = { popupShown.countDown() }
+        }
+    }
+
+    @Before
+    fun setUp() {
+        ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(popupListener)
+    }
+
     @After
     fun tearDown() {
+        ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(popupListener)
         WebViewActivity.engineFactory = null
         WebViewActivity.webAppOverride = null
     }
@@ -60,7 +82,7 @@ class WebViewPopupE2ETest {
         // engineFactory left null → activity builds a real SystemWebViewEngine. Preview apps default
         // to EngineType.SYSTEM_WEBVIEW.
         ActivityScenario.launch<WebViewActivity>(windowOpenIntent()).use { scenario ->
-            awaitPopupShown(scenario)
+            awaitPopupShown()
             scenario.onActivity { assertEquals(1, it.popupOverlayCount()) }
 
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -78,8 +100,7 @@ class WebViewPopupE2ETest {
     @Test
     fun systemWebView_popupSelfClose_dismissesOverlay() {
         ActivityScenario.launch<WebViewActivity>(selfClosingPopupIntent()).use { scenario ->
-            awaitPopupShown(scenario)
-            scenario.onActivity { assertEquals(1, it.popupOverlayCount()) }
+            awaitPopupShown()
             assertTrue(
                 "Popup must load its data: page and self-dismiss via window.close()",
                 awaitPopupCount(scenario, target = 0, timeoutSeconds = 10),
@@ -96,7 +117,7 @@ class WebViewPopupE2ETest {
     @Test
     fun systemWebView_popupOpenerPostMessage_roundTrips() {
         ActivityScenario.launch<WebViewActivity>(openerRoundTripIntent()).use { scenario ->
-            awaitPopupShown(scenario)
+            awaitPopupShown()
             assertTrue(
                 "Opener must receive the popup's postMessage and open a second window",
                 awaitPopupCount(scenario, target = 2, timeoutSeconds = 10),
@@ -174,8 +195,7 @@ class WebViewPopupE2ETest {
             // gesture (javaScriptCanOpenWindowsAutomatically), so a javascript: invocation suffices.
             scenario.onActivity { it.navigateTo("javascript:openSelfClosing()") }
 
-            awaitPopupShown(scenario)
-            scenario.onActivity { assertEquals(1, it.popupOverlayCount()) }
+            awaitPopupShown()
             assertTrue(
                 "Live /tools self-closing popup must dismiss (requires the about:blank tools.html fix deployed)",
                 awaitPopupCount(scenario, target = 0, timeoutSeconds = 10),
@@ -186,18 +206,10 @@ class WebViewPopupE2ETest {
 
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
-    /**
-     * Registers a popup-shown latch and waits for it. Also handles the race where the popup is
-     * already visible by the time onActivity runs (the page may open the window before we attach).
-     */
-    private fun awaitPopupShown(scenario: ActivityScenario<WebViewActivity>, timeoutSeconds: Long = 15) {
-        val shown = CountDownLatch(1)
-        scenario.onActivity {
-            if (it.popupOverlayCount() > 0) shown.countDown() else it.popupShownCallback = { shown.countDown() }
-        }
+    private fun awaitPopupShown(timeoutSeconds: Long = 15) {
         assertTrue(
             "Expected a popup overlay within ${timeoutSeconds}s after window.open()",
-            shown.await(timeoutSeconds, TimeUnit.SECONDS),
+            popupShown.await(timeoutSeconds, TimeUnit.SECONDS),
         )
     }
 
@@ -206,14 +218,12 @@ class WebViewPopupE2ETest {
      * appears, retrying because the page may not be laid out when the first tap lands.
      */
     private fun tapUntilPopupShown(scenario: ActivityScenario<WebViewActivity>, attempts: Int = 10) {
-        val shown = CountDownLatch(1)
-        scenario.onActivity { it.popupShownCallback = { shown.countDown() } }
         repeat(attempts) {
-            if (shown.count == 0L) return
+            if (popupShown.count == 0L) return
             tapCenter(scenario)
-            if (shown.await(2, TimeUnit.SECONDS)) return
+            if (popupShown.await(2, TimeUnit.SECONDS)) return
         }
-        assertTrue("Expected a popup overlay after tapping the sign-in button", shown.count == 0L)
+        assertTrue("Expected a popup overlay after tapping the sign-in button", popupShown.count == 0L)
     }
 
     private fun tapCenter(scenario: ActivityScenario<WebViewActivity>) {
