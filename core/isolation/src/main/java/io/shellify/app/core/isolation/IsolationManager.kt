@@ -77,7 +77,7 @@ class IsolationManager(
         }
     }
 
-    /** Ends an ephemeral session: its partition is deleted instead of saved. */
+    /** Ends an ephemeral session: its partition is cleared instead of saved. */
     fun discardSession(isolationId: String) {
         scope.launch { clearData(isolationId) }
     }

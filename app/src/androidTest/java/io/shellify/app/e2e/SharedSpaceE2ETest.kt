@@ -73,15 +73,21 @@ class SharedSpaceE2ETest {
         assertEquals(profileOf(outside.isolationId), openedProfile(outside))
     }
 
+    // Only the data can be checked: WebView refuses to delete a profile that this process has loaded.
     @Test
-    fun incognitoAppInSharedCategory_neverOpensTheSharedProfile_andLeavesNoProfileBehind() {
+    fun incognitoAppInSharedCategory_neverOpensTheSharedProfile_andLosesItsSessionOnClose() {
         val category = saveCategory(sharedSpace = true)
         val incognito = saveApp("Incognito", category.id, alwaysIncognito = true)
+        var isolationId = ""
 
-        val profile = openedProfile(incognito)
+        launch(incognito).use { scenario ->
+            isolationId = scenario.openProfileName().removePrefix(profileOf(""))
+            assertFalse(isolationId == category.sharedIsolationId)
+            assertFalse(isolationId == incognito.isolationId)
+            setCookie(isolationId)
+        }
 
-        assertFalse(profile == profileOf(category.sharedIsolationId))
-        waitUntil("ephemeral profile must be removed when the session ends") { profile !in profileNames() }
+        waitUntil("incognito cookies must be gone") { cookie(isolationId) == null }
     }
 
     @Test
@@ -191,12 +197,14 @@ class SharedSpaceE2ETest {
         return scenario
     }
 
-    private fun openedProfile(webApp: WebApp): String = launch(webApp).use { scenario ->
+    private fun openedProfile(webApp: WebApp): String = launch(webApp).use { it.openProfileName() }
+
+    private fun ActivityScenario<WebViewActivity>.openProfileName(): String {
         var name = ""
-        scenario.onActivity { activity ->
+        onActivity { activity ->
             name = WebViewCompat.getProfile(checkNotNull(findWebView(activity.window.decorView))).name
         }
-        name
+        return name
     }
 
     // The activity already created its ViewModel, so the default factory is never asked for one.
@@ -211,8 +219,6 @@ class SharedSpaceE2ETest {
     }
 
     private fun profileOf(isolationId: String) = "pwa_$isolationId"
-
-    private fun profileNames(): List<String> = onMain { ProfileStore.getInstance().allProfileNames }
 
     private fun setCookie(isolationId: String) {
         onMain {
