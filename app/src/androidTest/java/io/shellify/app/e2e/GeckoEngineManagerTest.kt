@@ -73,12 +73,6 @@ class GeckoEngineManagerTest {
     }
 
     @Test
-    fun updateAvailable_returnsFalse_whenNoLatestVersionKnown() {
-        fakeInstall(GeckoEngineManager.GECKO_VERSION)
-        assertFalse(GeckoEngineManager(context).updateAvailable)
-    }
-
-    @Test
     fun uninstall_clearsInstalledStateAndFiles() {
         fakeInstall(GeckoEngineManager.GECKO_VERSION)
         val m = GeckoEngineManager(context)

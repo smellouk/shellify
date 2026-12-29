@@ -381,10 +381,6 @@ class GlobalSettingsViewModel(
         geckoEngineManager.uninstall()
     }
 
-    fun checkForGeckoUpdate() = viewModelScope.launch { geckoEngineManager.checkForUpdate() }
-
-    fun updateGeckoEngine() = viewModelScope.launch { geckoEngineManager.updateEngine() }
-
     // ── Simple Icons ──────────────────────────────────────────────────────────
 
     fun downloadSimpleIcons() = viewModelScope.launch { simpleIconsManager.download() }

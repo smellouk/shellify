@@ -146,14 +146,9 @@ fun GlobalSettingsScreen(
     val state by viewModel.uiState.collectAsState()
     val geckoInstallState by viewModel.geckoEngineManager.installState.collectAsState()
     val simpleIconsState by viewModel.simpleIconsManager.state.collectAsState()
-    val geckoLatestVersion by viewModel.geckoEngineManager.latestVersion.collectAsState()
     var showUaDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    // Trigger version check whenever the engine is installed
-    androidx.compose.runtime.LaunchedEffect(geckoInstallState) {
-        if (geckoInstallState is GeckoInstallState.Installed) viewModel.checkForGeckoUpdate()
-    }
     var osNotificationsEnabled by remember {
         mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled())
     }
@@ -542,7 +537,6 @@ fun GlobalSettingsScreen(
                                 val installedVer =
                                     viewModel.geckoEngineManager.getInstalledVersion() ?: "-"
                                 val sizeMb = viewModel.geckoEngineManager.getInstalledSizeMb()
-                                val hasUpdate = viewModel.geckoEngineManager.updateAvailable
                                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.spaceXs)) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -562,14 +556,6 @@ fun GlobalSettingsScreen(
                                                 ),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                            if (hasUpdate) Text(
-                                                stringResource(
-                                                    R.string.global_settings_gecko_update_available,
-                                                    geckoLatestVersion ?: ""
-                                                ),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.primary
                                             )
                                         }
                                     }
@@ -616,11 +602,6 @@ fun GlobalSettingsScreen(
                                         horizontalArrangement = Arrangement.spacedBy(Dimens.spaceSm),
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        if (hasUpdate) Button(onClick = viewModel::updateGeckoEngine) {
-                                            Text(
-                                                stringResource(R.string.common_update)
-                                            )
-                                        }
                                         TextButton(
                                             onClick = viewModel::uninstallGeckoEngine,
                                             colors = ButtonDefaults.textButtonColors(

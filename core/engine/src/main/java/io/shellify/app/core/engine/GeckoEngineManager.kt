@@ -16,8 +16,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoPreferenceController
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserFactory
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.StorageController
@@ -103,28 +101,6 @@ class GeckoEngineManager(private val context: Context) {
         else GeckoInstallState.NotInstalled
     )
     val installState: StateFlow<GeckoInstallState> = _installState.asStateFlow()
-
-    private val _latestVersion = MutableStateFlow<String?>(null)
-    val latestVersion: StateFlow<String?> = _latestVersion.asStateFlow()
-
-    val updateAvailable: Boolean
-        get() {
-            val latest = _latestVersion.value ?: return false
-            val installed = getInstalledVersion() ?: return false
-            return isNewerVersion(candidate = latest, current = installed)
-        }
-
-    private fun isNewerVersion(candidate: String, current: String): Boolean {
-        val c = candidate.split(".").mapNotNull { it.toLongOrNull() }
-        val i = current.split(".").mapNotNull { it.toLongOrNull() }
-        for (idx in 0 until maxOf(c.size, i.size)) {
-            val cv = c.getOrElse(idx) { 0L }
-            val iv = i.getOrElse(idx) { 0L }
-            if (cv > iv) return true
-            if (cv < iv) return false
-        }
-        return false
-    }
 
     @Volatile
     private var cancelRequested = false
@@ -226,13 +202,13 @@ class GeckoEngineManager(private val context: Context) {
 
     // ── Download & install ────────────────────────────────────────────────────
 
-    suspend fun downloadAndInstall(version: String = GECKO_VERSION): Boolean =
+    suspend fun downloadAndInstall(): Boolean =
         withContext(Dispatchers.IO) {
             cancelRequested = false
             val abi = GeckoLibraries.processAbi()
                 .takeIf { it in ABI_ARTIFACT } ?: "arm64-v8a"
             val artifact = ABI_ARTIFACT[abi]!!
-            val url = "$MAVEN_BASE/$artifact/$version/$artifact-$version.aar"
+            val url = "$MAVEN_BASE/$artifact/$GECKO_VERSION/$artifact-$GECKO_VERSION.aar"
             Log.i(TAG, "Downloading GeckoView from $url")
 
             try {
@@ -258,30 +234,16 @@ class GeckoEngineManager(private val context: Context) {
 
                 // ── Integrity verification ────────────────────────────────────────
                 _installState.value = GeckoInstallState.Downloading(0.9f, "Verifying…")
-                val expectedHash = if (version == GECKO_VERSION) {
-                    KNOWN_SHA256[abi]
-                } else {
-                    fetchMavenSha256(artifact, version)
+                val expectedHash = KNOWN_SHA256.getValue(abi)
+                val actualHash = sha256(tempAar)
+                if (actualHash != expectedHash) {
+                    Log.e(TAG, "SHA-256 mismatch! expected=$expectedHash actual=$actualHash")
+                    tempAar.delete()
+                    _installState.value =
+                        GeckoInstallState.Error("Integrity check failed: download may be corrupted or tampered")
+                    return@withContext false
                 }
-                val verified: Boolean
-                if (expectedHash == null) {
-                    Log.w(
-                        TAG,
-                        "No expected hash available for $artifact $version: skipping verification"
-                    )
-                    verified = false
-                } else {
-                    val actualHash = sha256(tempAar)
-                    if (actualHash != expectedHash) {
-                        Log.e(TAG, "SHA-256 mismatch! expected=$expectedHash actual=$actualHash")
-                        tempAar.delete()
-                        _installState.value =
-                            GeckoInstallState.Error("Integrity check failed: download may be corrupted or tampered")
-                        return@withContext false
-                    }
-                    Log.i(TAG, "SHA-256 verified: $actualHash")
-                    verified = true
-                }
+                Log.i(TAG, "SHA-256 verified: $actualHash")
 
                 _installState.value = GeckoInstallState.Installing
                 val extracted = extractSoFiles(tempAar, abi)
@@ -295,12 +257,12 @@ class GeckoEngineManager(private val context: Context) {
 
                 prefs.edit()
                     .putBoolean(KEY_INSTALLED, true)
-                    .putString(KEY_VERSION, version)
-                    .putBoolean(KEY_VERIFIED, verified)
-                    .putString(KEY_SHA256, if (verified) expectedHash else null)
+                    .putString(KEY_VERSION, GECKO_VERSION)
+                    .putBoolean(KEY_VERIFIED, true)
+                    .putString(KEY_SHA256, expectedHash)
                     .apply()
-                _installState.value = GeckoInstallState.Installed(verified = verified)
-                Log.i(TAG, "GeckoView installed successfully (ABI=$abi, verified=$verified)")
+                _installState.value = GeckoInstallState.Installed(verified = true)
+                Log.i(TAG, "GeckoView installed successfully (ABI=$abi)")
                 true
             } catch (e: CancellationException) {
                 _installState.value = GeckoInstallState.NotInstalled
@@ -311,52 +273,6 @@ class GeckoEngineManager(private val context: Context) {
                 false
             }
         }
-
-    suspend fun checkForUpdate(): String? = withContext(Dispatchers.IO) {
-        try {
-            val abi = GeckoLibraries.processAbi()
-            val artifact = ABI_ARTIFACT[abi] ?: ABI_ARTIFACT["arm64-v8a"]!!
-            val metaUrl = "$MAVEN_BASE/$artifact/maven-metadata.xml"
-            val request = Request.Builder().url(metaUrl).header("User-Agent", "Mozilla/5.0").build()
-            val body = httpClient.newCall(request).execute().use { it.body?.string() }
-                ?: return@withContext null
-
-            // Parse <release> or last <version> from maven-metadata.xml.
-            // Prefer the <release> tag; only fall back to <version> if no <release> was found.
-            // Without foundRelease, every subsequent <version> element overwrites latest, which
-            // may point to an older build than <release> when <version> elements follow <release>
-            // in document order (WR-07).
-            val factory = XmlPullParserFactory.newInstance()
-            val xpp = factory.newPullParser().apply { setInput(body.reader()) }
-            var latest: String? = null
-            var inRelease = false
-            var foundRelease = false
-            var eventType = xpp.eventType
-            while (eventType != XmlPullParser.END_DOCUMENT) {
-                if (eventType == XmlPullParser.START_TAG && xpp.name == "release") inRelease = true
-                else if (eventType == XmlPullParser.TEXT && inRelease) {
-                    latest = xpp.text.trim()
-                    inRelease = false
-                    foundRelease = true
-                } else if (!foundRelease && eventType == XmlPullParser.START_TAG && xpp.name == "version") {
-                    xpp.next()
-                    if (xpp.eventType == XmlPullParser.TEXT) latest = xpp.text.trim()
-                }
-                eventType = xpp.next()
-            }
-            Log.i(TAG, "Latest GeckoView version: $latest (installed: ${getInstalledVersion()})")
-            if (latest != null) _latestVersion.value = latest
-            latest
-        } catch (e: Exception) {
-            Log.w(TAG, "Version check failed: ${e.message}")
-            null
-        }
-    }
-
-    suspend fun updateEngine(): Boolean {
-        val target = _latestVersion.value ?: return false
-        return downloadAndInstall(version = target)
-    }
 
     /**
      * Clears everything stored for [isolationId]. Only a running Gecko can do that, so it is started
@@ -440,19 +356,10 @@ class GeckoEngineManager(private val context: Context) {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun fetchMavenSha256(artifact: String, version: String): String? {
-        return try {
-            val url = "$MAVEN_BASE/$artifact/$version/$artifact-$version.aar.sha256"
-            val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()
-            httpClient.newCall(request).execute().use { it.body?.string()?.trim() }
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not fetch SHA-256 from Maven: ${e.message}")
-            null
-        }
-    }
-
     private fun extractSoFiles(aarFile: File, abi: String): Boolean {
         val outDir = getLibsDir()
+        // Libraries left from another GeckoView version would be loaded too.
+        outDir.listFiles()?.forEach { it.delete() }
         val prefix = "jni/$abi/"
         var count = 0
         ZipInputStream(aarFile.inputStream().buffered()).use { zis ->

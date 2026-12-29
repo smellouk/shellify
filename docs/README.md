@@ -90,7 +90,7 @@ The privacy policy lists the outbound destinations the app may contact. Any new 
 | Fetch app icon | Chosen domain + `google.com/s2/favicons` (fallback) |
 | Detect PWA manifest | Chosen domain |
 | Download icon library and single brand icons | `cdn.jsdelivr.net` (Simple Icons) |
-| Download Gecko engine (user-initiated), check for a newer version | `maven.mozilla.org` |
+| Download Gecko engine (user-initiated) | `maven.mozilla.org` |
 | In-page translation (if enabled by user) | `translate.googleapis.com` |
 | Tor routing (if enabled for a web app) | Tor network |
 | Web content | Any site the user opens (governed by that site) |

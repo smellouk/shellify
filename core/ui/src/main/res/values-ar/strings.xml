@@ -13,7 +13,6 @@
     <string name="common_change">تغيير</string>
     <string name="common_set">تعيين</string>
     <string name="common_retry">إعادة المحاولة</string>
-    <string name="common_update">تحديث</string>
     <string name="common_continue">متابعة</string>
     <string name="common_delete_all">حذف الكل</string>
     <string name="common_clear_all">مسح الكل</string>
@@ -206,7 +205,6 @@
     <string name="global_settings_gecko_download_size">~55 ميغابايت تنزيل مطلوب</string>
     <string name="global_settings_download_gecko_cd">تنزيل GeckoView</string>
     <string name="global_settings_gecko_installing">جارٍ تثبيت مكتبات المحرك…</string>
-    <string name="global_settings_gecko_update_available">تحديث متاح: %s</string>
     <string name="global_settings_gecko_version">الإصدار %1$s  ·  ~%2$d ميغابايت</string>
     <string name="global_settings_gecko_download_failed">فشل التنزيل: %s</string>
     <string name="global_settings_gecko_sha_verified">تم التحقق من SHA-256: يطابق إصدار Mozilla</string>

@@ -13,7 +13,6 @@
     <string name="common_change">Modifier</string>
     <string name="common_set">Définir</string>
     <string name="common_retry">Réessayer</string>
-    <string name="common_update">Mettre à jour</string>
     <string name="common_continue">Continuer</string>
     <string name="common_delete_all">Tout supprimer</string>
     <string name="common_clear_all">Tout effacer</string>
@@ -206,7 +205,6 @@
     <string name="global_settings_gecko_download_size">~55 Mo de téléchargement requis</string>
     <string name="global_settings_download_gecko_cd">Télécharger GeckoView</string>
     <string name="global_settings_gecko_installing">Installation des bibliothèques du moteur…</string>
-    <string name="global_settings_gecko_update_available">Mise à jour disponible : %s</string>
     <string name="global_settings_gecko_version">Version %1$s  ·  ~%2$d Mo</string>
     <string name="global_settings_gecko_download_failed">Échec du téléchargement : %s</string>
     <string name="global_settings_gecko_sha_verified">SHA-256 vérifié : correspond à la version de Mozilla</string>

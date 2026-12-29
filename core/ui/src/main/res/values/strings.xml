@@ -15,7 +15,6 @@
     <string name="common_change">Change</string>
     <string name="common_set">Set</string>
     <string name="common_retry">Retry</string>
-    <string name="common_update">Update</string>
     <string name="common_continue">Continue</string>
     <string name="deeplink_confirm_title">Add web app?</string>
     <string name="deeplink_confirm_body">You are about to add a web app from a shared link. Destination:</string>
@@ -249,7 +248,6 @@
     <string name="global_settings_gecko_download_size">~55 MB download required</string>
     <string name="global_settings_download_gecko_cd">Download GeckoView</string>
     <string name="global_settings_gecko_installing">Installing engine libraries…</string>
-    <string name="global_settings_gecko_update_available">Update available: %s</string>
     <string name="global_settings_gecko_version">Version %1$s  ·  ~%2$d MB</string>
     <string name="global_settings_gecko_download_failed">Download failed: %s</string>
     <string name="global_settings_gecko_sha_verified">SHA-256 verified: matches Mozilla\'s release</string>

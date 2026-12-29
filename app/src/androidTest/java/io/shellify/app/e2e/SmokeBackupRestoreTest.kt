@@ -150,7 +150,6 @@ class SmokeBackupRestoreTest {
     private fun setScreen(state: GlobalSettingsUiState) {
         val geckoManager = mockk<GeckoEngineManager>(relaxed = true)
         every { geckoManager.installState } returns MutableStateFlow(GeckoInstallState.NotInstalled)
-        every { geckoManager.latestVersion } returns MutableStateFlow(null)
 
         val iconsManager = mockk<SimpleIconsManager>(relaxed = true)
         every { iconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)

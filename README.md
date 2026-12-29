@@ -102,7 +102,7 @@ Shellify is local-first. No account, no cloud sync, no analytics, no crash repor
 | You open a web app | The website, and whatever it loads |
 | You add a web app | The website, for its name, icon and color; `www.google.com/s2/favicons` as a fallback for the icon (never for Tor apps or `.onion` sites) |
 | You download the brand icons or pick one | `cdn.jsdelivr.net` |
-| You install GeckoView, or open the settings while it is installed (version check) | `maven.mozilla.org` |
+| You install GeckoView | `maven.mozilla.org` |
 | Translation is on for an app | `translate.googleapis.com` |
 | You use a Tor app | The Tor network |
 | You turn on Safe Browsing for GeckoView (off by default) | The Safe Browsing service GeckoView is set up with |

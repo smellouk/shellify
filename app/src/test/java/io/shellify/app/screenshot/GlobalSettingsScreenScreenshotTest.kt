@@ -48,7 +48,6 @@ class GlobalSettingsScreenScreenshotTest {
     private fun buildVm(state: GlobalSettingsUiState): GlobalSettingsViewModel {
         val gecko = mockk<GeckoEngineManager>(relaxed = true).also {
             every { it.installState } returns MutableStateFlow(GeckoInstallState.NotInstalled)
-            every { it.latestVersion } returns MutableStateFlow(null)
         }
         val simpleIcons = mockk<SimpleIconsManager>(relaxed = true).also {
             every { it.state } returns MutableStateFlow(SimpleIconsState.NotImported)
