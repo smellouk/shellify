@@ -4,10 +4,10 @@
 
 ## Overview
 
-The `core/` directory contains **17 modules** split into two conceptual layers:
+The `core/` directory contains **18 modules** split into two conceptual layers:
 
 - **Domain layer** (`core:domain`): pure Kotlin, no Android dependencies, defines all entities, repository interfaces, and use cases.
-- **Infrastructure layer** (the remaining 16 modules): Android library modules that implement the domain interfaces, provide platform services, and expose UI primitives.
+- **Infrastructure layer** (the remaining 17 modules): Android library modules that implement the domain interfaces, provide platform services, and expose UI primitives.
 
 | Module | Responsibility |
 |---|---|
@@ -23,6 +23,7 @@ The `core/` directory contains **17 modules** split into two conceptual layers:
 | `locale` | Locale switching and i18n utilities |
 | `navigation` | Intent factory interfaces, so that features can open each other without depending on each other |
 | `pwa` | PWA manifest fetching and parsing |
+| `recovery` | Notices that the app crashes at every start, finds the cause and repairs it |
 | `shortcut` | Android home-screen shortcut management |
 | `theme` | Dynamic theming, color extraction, dark/light mode |
 | `translate` | Empty at the moment; translation lives in `webbridge` |
@@ -81,6 +82,9 @@ graph TD
     isolation --> crypto
     locale --> domain
     pwa --> domain
+    recovery --> domain
+    recovery --> backup
+    recovery --> engine
     security --> domain
     security --> crypto
     shortcut --> domain

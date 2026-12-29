@@ -134,6 +134,7 @@ dependencies {
     implementation(project(":core:theme"))
     implementation(project(":core:backup"))
     implementation(project(":core:navigation"))
+    implementation(project(":core:recovery"))
 
     // Feature modules
     implementation(project(":feature:home"))
@@ -147,6 +148,7 @@ dependencies {
     implementation(project(":feature:share"))
     implementation(project(":feature:shortcut"))
     implementation(project(":feature:link-dispatcher"))
+    implementation(project(":feature:recovery"))
 
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)

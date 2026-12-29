@@ -11,7 +11,7 @@ internal data class StartupWork(val shouldLoadGecko: Boolean, val isMainProcess:
 
     companion object {
         // As declared in the manifest.
-        private val PROCESSES_WITHOUT_GECKO = listOf(":tor", ":reopen")
+        private val PROCESSES_WITHOUT_GECKO = listOf(":tor", ":reopen", ":recovery")
 
         /**
          * All other processes besides the main one belong to GeckoView and need its libraries. An unknown

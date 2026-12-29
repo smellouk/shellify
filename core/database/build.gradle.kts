@@ -16,6 +16,10 @@ android {
         // MigrationTestHelper can read them when validating migration correctness.
         getByName("androidTest").assets.srcDir("$projectDir/schemas")
     }
+
+    testOptions {
+        unitTests { isIncludeAndroidResources = true }
+    }
 }
 
 dependencies {
@@ -39,6 +43,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext.junit)

@@ -23,7 +23,8 @@ class CookieJarManager(
     private val context: Context,
     private val crypto: CryptoManager,
 ) {
-    private val cookieManager = CookieManager.getInstance()
+    // Lazy: it loads the WebView, which backing up the stored cookies does not need and which may be what is broken.
+    private val cookieManager by lazy { CookieManager.getInstance() }
 
     /** Call before loading a PWA's URL: clears the shared jar, restores this app's cookies. */
     suspend fun restoreFor(isolationId: String) = withContext(Dispatchers.IO) {

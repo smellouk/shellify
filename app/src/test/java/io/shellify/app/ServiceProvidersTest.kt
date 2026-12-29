@@ -1,6 +1,7 @@
 package io.shellify.app
 
 import io.shellify.app.core.backup.BackupServiceProvider
+import io.shellify.app.core.recovery.RecoveryServiceProvider
 import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.webview.WebViewServiceProvider
@@ -21,5 +22,6 @@ class ServiceProvidersTest {
         WebViewServiceProvider::class.java,
         LinkDispatcherServiceProvider::class.java,
         CreateShortcutServiceProvider::class.java,
+        RecoveryServiceProvider::class.java,
     ).forEach(::assertProvided)
 }

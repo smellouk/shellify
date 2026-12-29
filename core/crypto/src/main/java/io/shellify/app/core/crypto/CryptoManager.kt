@@ -29,6 +29,7 @@ class CryptoManager(private val context: Context) {
         private const val ALGORITHM = "AES/GCM/NoPadding"
         private const val IV_LENGTH = 12
         private const val GCM_TAG_BITS = 128
+        private const val KEY_ATTEMPTS = 2
     }
 
     private val keyStore = KeyStore.getInstance("AndroidKeyStore").also { it.load(null) }
@@ -108,4 +109,32 @@ class CryptoManager(private val context: Context) {
             passphrase
         }
     }
+
+    /** Tells whether [databasePassphrase] would return the stored key, without ever creating one. */
+    fun databaseKeyState(): DatabaseKeyState {
+        val stored = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(PREF_DB_PASSPHRASE, null)
+            ?: return DatabaseKeyState.NONE
+        // The Keystore service can fail for a moment, for example right after a restart.
+        repeat(KEY_ATTEMPTS) {
+            val isUsable = runCatching {
+                keyStore.containsAlias(KEY_ALIAS) && decrypt(Base64.decode(stored, Base64.NO_WRAP)).isNotEmpty()
+            }.getOrDefault(false)
+            if (isUsable) return DatabaseKeyState.USABLE
+        }
+        return DatabaseKeyState.LOST
+    }
+
+    private fun isMasterKeyUsable(): Boolean = runCatching {
+        val sample = ByteArray(IV_LENGTH)
+        decrypt(encrypt(sample)).contentEquals(sample)
+    }.getOrDefault(false)
+
+    /** Lets the next [databasePassphrase] start over with a new key. Only for a database that was given up. */
+    fun forgetDatabaseKey() {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().remove(PREF_DB_PASSPHRASE).commit()
+        // A key that works stays: other secrets, such as the backup password, are encrypted with it too.
+        if (!isMasterKeyUsable()) runCatching { keyStore.deleteEntry(KEY_ALIAS) }
+    }
 }
+
+enum class DatabaseKeyState { NONE, USABLE, LOST }

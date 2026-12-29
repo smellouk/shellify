@@ -25,6 +25,7 @@ import io.shellify.app.data.local.migration.MIGRATION_4_5
 import io.shellify.app.data.local.migration.MIGRATION_5_6
 import io.shellify.app.data.local.migration.MIGRATION_6_7
 import io.shellify.app.data.local.migration.MIGRATION_7_8
+import java.io.File
 
 @Database(
     entities = [
@@ -52,6 +53,16 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var instance: AppDatabase? = null
 
+        private const val NAME = "shellify.db"
+
+        fun file(context: Context): File = context.getDatabasePath(NAME)
+
+        /** Lets the recovery replace the files. Afterwards [getInstance] opens the database again. */
+        fun closeInstance() = synchronized(this) {
+            instance?.close()
+            instance = null
+        }
+
         fun getInstance(context: Context, crypto: CryptoManager): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: buildDatabase(context, crypto).also { instance = it }
@@ -62,7 +73,7 @@ abstract class AppDatabase : RoomDatabase() {
             return Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
-                "shellify.db",
+                NAME,
             )
                 .openHelperFactory(EncryptedOpenHelperFactory(context, crypto))
                 .addMigrations(

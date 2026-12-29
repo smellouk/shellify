@@ -39,6 +39,7 @@ This includes:
 - **Cookies**: encrypted per-app cookie jars (AES-256-GCM)
 - **WebView storage**: per-app isolated profile directories containing cache, local storage, and IndexedDB (Android 13+)
 - **Notification history and network request log**: notifications sent by your web apps and the addresses they contacted, kept in the encrypted database and deleted after 30 days
+- **Crash notes**: when Shellify crashes, where in the app it happened, kept for the repair screen and never sent. The text of the error is left out because it could name a page
 - **Downloaded icons**: PWA favicons stored as image files
 - **Optional icon packs**: Simple Icons brand logo data downloaded on demand and stored locally for display purposes; these icons are trademarks of their respective owners
 

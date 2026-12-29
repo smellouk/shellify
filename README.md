@@ -81,6 +81,7 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
 
 - **Two engines**: Android System WebView, or Mozilla GeckoView as an optional download
 - **Encrypted backup**: one file, protected with your password, made by hand, weekly or monthly
+- **Repair screen**: when Shellify keeps crashing, it finds the cause and can save your apps, clear the damaged data and restore them
 - **Share a web app** as a link or QR code
 - **Categories, search and themes** (light, dark, Material You)
 - **English, French and Arabic**
@@ -216,7 +217,7 @@ graph TB
         screens["Compose Screens · ViewModels"]
     end
     subgraph Infrastructure["Infrastructure: core:*"]
-        infra["database · engine · security · backup · crypto\nisolation · pwa · translate · theme · locale\niconpack · shortcut · deeplink · ui"]
+        infra["database · engine · security · backup · crypto\nisolation · pwa · translate · theme · locale\niconpack · shortcut · deeplink · recovery · ui"]
     end
     subgraph Domain["Domain: core:domain  ·  Pure Kotlin, no Android deps"]
         domain["Models · Repository Interfaces · Use Cases"]
@@ -386,7 +387,7 @@ Three languages are supported at runtime, switchable from the onboarding screen 
 | `fr` | French |
 | `ar` | Arabic |
 
-English is in `values/strings.xml`, with `values-fr/` and `values-ar/` next to it, in three modules: `core/ui` (most texts), `app` and `feature/add`.
+English is in `values/strings.xml`, with `values-fr/` and `values-ar/` next to it, in four modules: `core/ui` (most texts), `app`, `feature/add` and `feature/recovery`.
 
 ### Store listing
 

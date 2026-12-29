@@ -4,7 +4,7 @@
 
 ## Overview
 
-The `feature/` directory is the parent of 11 Android library modules that together make up every screen in Shellify. They sit at the top of the dependency graph: they depend on `core:*` modules but never on each other. Navigation between features is done through the app-level navigation graph in the `:app` module, keeping inter-feature coupling to zero.
+The `feature/` directory is the parent of 12 Android library modules that together make up every screen in Shellify. They sit at the top of the dependency graph: they depend on `core:*` modules but never on each other. Navigation between features is done through the app-level navigation graph in the `:app` module, keeping inter-feature coupling to zero.
 
 ## Purpose
 
@@ -17,6 +17,7 @@ Each feature module owns exactly one logical user-facing flow:
 | `feature:home` | App grid, search, filter |
 | `feature:link-dispatcher` | URL dispatch: "Open with", share sheet, shellify://open deep link |
 | `feature:onboarding` | First-run consent wizard |
+| `feature:recovery` | Repair screen for an app that crashes at every start |
 | `feature:settings` | Per-app and global settings |
 | `feature:share` | QR code + deep-link export |
 | `feature:shortcut` | Launcher-shortcut trampoline activity |
@@ -66,6 +67,7 @@ core:pwa: PWA manifest analysis, icon processing
 core:iconpack: Simple Icons catalogue
 core:shortcut: launcher shortcut creation / removal
 core:backup: import / export
+core:recovery: crash loop detection, diagnosis and repair
 core:deeplink: URI builder and parser for shellify:// scheme
 core:translate: TranslateBridge injection
 core:theme: ThemeManager, locale helper

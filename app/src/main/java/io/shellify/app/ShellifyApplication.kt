@@ -1,6 +1,7 @@
 package io.shellify.app
 
 import android.app.Application
+import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.backup.BackupManager
@@ -23,10 +24,15 @@ import io.shellify.app.core.navigation.WebViewIntentFactory
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.pwa.SiteRouter
+import io.shellify.app.core.recovery.CrashGuard
+import io.shellify.app.core.recovery.RecoveryCenterImpl
+import io.shellify.app.core.recovery.RecoveryServiceProvider
+import io.shellify.app.core.recovery.RecoveryTools
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.data.local.AppDatabase
+import io.shellify.app.data.local.recovery.DatabaseDoctorImpl
 import io.shellify.app.data.repository.CategoryRepositoryImpl
 import io.shellify.app.data.repository.ClientCertificateRepositoryImpl
 import io.shellify.app.data.repository.NetworkRequestLogRepositoryImpl
@@ -63,6 +69,7 @@ import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
+import io.shellify.app.presentation.recovery.RecoveryActivity
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
 import io.shellify.app.presentation.webview.DownloadController
@@ -88,7 +95,8 @@ class ShellifyApplication :
     WebViewServiceProvider,
     LinkDispatcherServiceProvider,
     CreateShortcutServiceProvider,
-    BackupServiceProvider {
+    BackupServiceProvider,
+    RecoveryServiceProvider {
     val pendingDeepLink = MutableSharedFlow<Pair<String, String>>(replay = 1)
 
     private val applicationScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -126,9 +134,9 @@ class ShellifyApplication :
     override val backupManager by lazy {
         BackupManager(
             this,
-            database,
+            { database },
             isolationManager.cookieJarManager,
-            dataCleaner,
+            { dataCleaner },
             themeManager,
             passwordManager,
             backupSettings,
@@ -226,21 +234,62 @@ class ShellifyApplication :
 
     override fun unregisterActiveApp(appId: Long) { activeWebViewApps.update { it - appId } }
 
+    // Null in all processes but the main one.
+    private var crashGuard: CrashGuard? = null
+
+    /** True when the app crashes at every start. It then leaves its data to the recovery screen. */
+    override val isRecoveryNeeded: Boolean get() = crashGuard?.isRecoveryNeeded == true
+
+    // A backup of damaged data could take the place of a good one.
+    override val canBackUp: Boolean get() = !isRecoveryNeeded
+
+    override val recoveryCenter by lazy {
+        RecoveryCenterImpl(
+            this,
+            RecoveryTools(
+                doctor = DatabaseDoctorImpl(this, cryptoManager),
+                crypto = cryptoManager,
+                backupManager = backupManager,
+                backupSettings = backupSettings,
+                themeManager = themeManager,
+                passwordManager = passwordManager,
+                cookieJarManager = isolationManager.cookieJarManager,
+                geckoEngineManager = geckoEngineManager,
+            ),
+        )
+    }
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // As early as this, to notice a crash in a content provider or in onCreate too.
+        if (StartupWork.of(packageName, currentProcessName()).isMainProcess) {
+            crashGuard = CrashGuard(this, RecoveryActivity::class.java).also { it.install() }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         torExitHost = TorExitHost(this)
         PwaShortcutManager.init(ShortcutActivity::class.java)
+        if (isRecoveryNeeded) return
         val work = StartupWork.of(packageName, currentProcessName())
         // Preload all GeckoView .so files for every process that uses them (main + tab/gpu children).
         // Classloader injection alone is insufficient: libxul.so's transitive dep on
         // liblgpllibs.so is resolved by the native linker namespace, not the Java classloader.
         // Pre-loading each .so via System.load() puts them in the global linker table so
         // dlopen("liblgpllibs.so") from within libxul.so succeeds in all processes.
-        if (work.shouldLoadGecko) injectAndLoadGeckoView()
+        if (work.shouldLoadGecko) crashGuard?.loadGecko(::injectAndLoadGeckoView) ?: injectAndLoadGeckoView()
         if (work.isMainProcess) {
             pruneDatabase()
             followSafeBrowsingSetting()
-            applicationScope.launch { BackupScheduler.follow(this@ShellifyApplication) { backupSettings } }
+            followBackupSettings()
+        }
+        crashGuard?.onAppCreated()
+    }
+
+    private fun followBackupSettings() {
+        applicationScope.launch {
+            BackupScheduler.follow(this@ShellifyApplication, onDamaged = { crashGuard?.onSettingsDamaged() }) { backupSettings }
         }
     }
 

@@ -121,6 +121,7 @@ interface WebViewServiceProvider {
     val getWebAppById: GetWebAppById
     val downloads: DownloadController
     val clientCertificates: ClientCertificateManager
+    val isRecoveryNeeded: Boolean
 }
 ```
 

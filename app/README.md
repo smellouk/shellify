@@ -71,8 +71,8 @@ Versions are in `gradle/libs.versions.toml`.
 
 | Category | Modules |
 |---|---|
-| Core | `:core:domain`, `:core:crypto`, `:core:security`, `:core:locale`, `:core:ui`, `:core:database`, `:core:engine`, `:core:isolation`, `:core:iconpack`, `:core:pwa`, `:core:shortcut`, `:core:deeplink`, `:core:translate`, `:core:theme`, `:core:backup`, `:core:navigation` |
-| Feature | `:feature:home`, `:feature:add`, `:feature:category`, `:feature:settings`, `:feature:onboarding`, `:feature:shortcuts`, `:feature:translate`, `:feature:webview`, `:feature:share`, `:feature:shortcut`, `:feature:link-dispatcher` |
+| Core | `:core:domain`, `:core:crypto`, `:core:security`, `:core:locale`, `:core:ui`, `:core:database`, `:core:engine`, `:core:isolation`, `:core:iconpack`, `:core:pwa`, `:core:shortcut`, `:core:deeplink`, `:core:translate`, `:core:theme`, `:core:backup`, `:core:recovery`, `:core:navigation` |
+| Feature | `:feature:home`, `:feature:add`, `:feature:category`, `:feature:settings`, `:feature:onboarding`, `:feature:recovery`, `:feature:shortcuts`, `:feature:translate`, `:feature:webview`, `:feature:share`, `:feature:shortcut`, `:feature:link-dispatcher` |
 | AndroidX | Compose BOM, Navigation Compose, Lifecycle, Activity Compose, DataStore, Room runtime, AppCompat |
 | Image | Coil + SVG extension |
 | Async | Kotlinx Coroutines |

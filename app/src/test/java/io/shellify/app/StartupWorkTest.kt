@@ -14,7 +14,7 @@ class StartupWorkTest {
         assertEquals(StartupWork(shouldLoadGecko = true, isMainProcess = true), workOf(packageName))
 
     @Test
-    fun `the Tor and reopen processes do nothing`() = listOf(":tor", ":reopen").forEach {
+    fun `the Tor, reopen and recovery processes do nothing`() = listOf(":tor", ":reopen", ":recovery").forEach {
         assertEquals(it, StartupWork(shouldLoadGecko = false, isMainProcess = false), workOf(packageName + it))
     }
 

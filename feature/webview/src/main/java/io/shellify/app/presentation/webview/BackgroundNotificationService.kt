@@ -94,7 +94,7 @@ class BackgroundNotificationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // MUST be the very first statement: Android will ANR if startForeground is not
         // called promptly when the service is started via startForegroundService.
-        if (!enterForeground()) {
+        if (!enterForeground() || (application as? WebViewServiceProvider)?.isRecoveryNeeded == true) {
             stopSelf()
             return START_NOT_STICKY
         }

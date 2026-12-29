@@ -60,4 +60,7 @@ interface WebViewServiceProvider {
 
     // Loads GeckoView native libraries. Must be called before accessing geckoEngineManager.getRuntime().
     fun injectAndLoadGeckoView()
+
+    /** True when the app crashes at every start and must not touch its data or load an engine. */
+    val isRecoveryNeeded: Boolean
 }

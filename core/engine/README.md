@@ -32,6 +32,7 @@
 | `PublicDownloadStore` | Writes a `DownloadRequest` to the public Downloads folder and removes the file again if the download fails. |
 | `GeckoEngineManager` | Downloads GeckoView (version in `GECKO_VERSION`) from `maven.mozilla.org`; detects the ABI the app runs as (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
 | `GeckoLibraries` | The ABI this process runs as, and the order in which the GeckoView libraries are loaded. |
+| `GeckoInstallCheck` | Tells whether an installed GeckoView is complete and of the version the app was built for. Loads nothing. |
 | `WebViewManager` | Applies Shellify's settings to a `WebView`: JavaScript, storage, user agent, popups, cookies, no mixed content, passkeys. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
 | `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |

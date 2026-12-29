@@ -30,6 +30,8 @@ The single public entry point for this module.
 | `encryptString(value: String): String` | Base64-encodes the result of `encrypt()` for storage in text fields |
 | `decryptString(value: String): String` | Inverse of `encryptString()` |
 | `databasePassphrase(): ByteArray` | Returns a stable 32-byte key for SQLCipher; generated on first call, encrypted and stored in `SharedPreferences`; subsequent calls decrypt from storage using the Keystore key |
+| `databaseKeyState(): DatabaseKeyState` | Tells whether that key exists and can still be decrypted, without creating one |
+| `forgetDatabaseKey()` | Deletes a key that can no longer be used, so that the next call creates a new one. The Keystore key stays while it works, because other secrets need it. |
 
 **Wire format:**
 ```

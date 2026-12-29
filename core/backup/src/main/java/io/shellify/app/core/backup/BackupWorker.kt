@@ -10,6 +10,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     override suspend fun doWork(): Result {
         val provider = applicationContext as BackupServiceProvider
+        if (!provider.canBackUp) return Result.retry()
         val settings = provider.backupSettings
         val manager = provider.backupManager
 

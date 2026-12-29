@@ -90,6 +90,10 @@ class BackupSettings(private val context: Context, private val crypto: CryptoMan
     suspend fun setEncryptedPassword(enc: String) =
         context.backupStore.edit { it[keyPasswordEnc] = enc }
 
+    suspend fun clearAll() {
+        context.backupStore.edit { it.clear() }
+    }
+
     /** Reads a restored DataStore file and applies its contents (incl. encrypted password) to the live instance. */
     suspend fun reloadFromFile(restoredFile: File) {
         val tempFile = File(context.cacheDir, "tmp_backup_restore.preferences_pb")

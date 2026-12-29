@@ -20,10 +20,12 @@
 | Class | Description |
 |---|---|
 | `BackupManager` | Orchestrates backup creation and restoration. Accepts a user-supplied password; derives a 256-bit key via PBKDF2; encrypts the payload with AES-256-GCM; writes the result to a `.pwab` file via Android SAF. Restore reverses the process, and first clears every local shared space so that a restored category reusing a local id does not inherit its logins. Both operations are `suspend` functions that run to the end once started, even if the caller is cancelled; `awaitIdle()` waits for them. |
+| `BackupSection` | A part of the archive. The recovery saves each one on its own (`createRescueBackup`), so one unreadable part does not cost the others. |
+| `RestoreMarker` | Remembers that a restore was started, so that crashes after it can be traced to the restored data. |
 | `BackupCrypto` | PBKDF2-HMAC-SHA256 key derivation (100,000 iterations) + AES-256-GCM encrypt/decrypt. Intentionally separate from `core:crypto` (which is Keystore-bound and non-exportable). The salt is random for each backup and stored unencrypted at the start of the file. |
 | `BackupSettings` | DataStore-backed preferences for backup schedule: `NONE` (manual only), `WEEKLY`, or `MONTHLY`. |
-| `BackupScheduler` | Registers or cancels the WorkManager job. The application lets it `follow()` the settings, so no screen has to call it. There is a job only while backups are on and an interval, a folder and a readable password are set. |
-| `BackupWorker` | The `CoroutineWorker` that calls `BackupManager.backup()`. Gets its services by casting the application to `BackupServiceProvider`. |
+| `BackupScheduler` | Registers or cancels the WorkManager job. The application lets it `follow()` the settings, so no screen has to call it. There is a job only while backups are on and an interval, a folder and a readable password are set. A damaged settings file is reported, so that the next start offers to repair it. |
+| `BackupWorker` | The `CoroutineWorker` that calls `BackupManager.backup()`. Gets its services by casting the application to `BackupServiceProvider`. Waits while `canBackUp` is false, because the app needs a repair. |
 
 ### `.pwab` archive format
 
@@ -39,6 +41,8 @@ The file is `[salt 32 bytes][nonce 12 bytes][AES-256-GCM ciphertext and tag]`. T
 ├── cookies.json: cookies of the apps, readable once the archive is decrypted
 └── webview/: WebView profile folders (API 33+ only, best effort)
 ```
+
+The recovery screen writes the same format without `webview/`. It leaves website data on the device by default.
 
 ### Secrets in the archive
 
