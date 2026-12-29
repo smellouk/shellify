@@ -23,6 +23,15 @@
 
 </div>
 
+### Signing Certificate Fingerprints
+
+Use these to verify the APK signature.
+
+```
+SHA-256: EF:A3:C6:37:40:77:87:EE:97:18:58:7C:DE:FE:3F:86:02:E2:41:05:49:BE:DE:71:8F:4E:4D:74:EB:0C:23:21
+SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
+```
+
 You want Reddit, Discord or Mastodon on your phone, but not their apps. Shellify puts the website on your home screen as an app instead. Each one keeps its own logins, away from your browser and from your other web apps. You can block common ads, ask for a fingerprint before it opens, or send it through Tor.
 
 No account, no cloud, no analytics. Free and open source, for Android 8.0 and later.
@@ -129,15 +138,6 @@ A dash means that we found no clear statement, not that the feature is missing.
 ## Install
 
 Get the APK from [GitHub Releases](https://github.com/smellouk/shellify/releases/latest), or use the Obtainium button at the top to receive updates too.
-
-### Signing Certificate Fingerprints
-
-Use these to verify the APK signature.
-
-```
-SHA-256: EF:A3:C6:37:40:77:87:EE:97:18:58:7C:DE:FE:3F:86:02:E2:41:05:49:BE:DE:71:8F:4E:4D:74:EB:0C:23:21
-SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
-```
 
 ## Privacy
 
