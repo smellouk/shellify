@@ -1,6 +1,7 @@
 package io.shellify.app.e2e
 
 import android.content.Intent
+import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -10,7 +11,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.shellify.app.ShellifyApplication
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.presentation.webview.AuthState
 import io.shellify.app.presentation.webview.BackgroundNotificationService
 import io.shellify.app.presentation.webview.WebViewActivity
 import io.shellify.app.presentation.webview.WebViewViewModel
@@ -90,6 +93,12 @@ class SharedSpaceWhileOpenE2ETest {
 
     @Test
     fun geckoView_unrelatedChange_keepsThePageOpen() = unrelatedChangeKeepsThePageOpen(EngineType.GECKOVIEW)
+
+    @Test
+    fun systemWebView_lockedApp_asksToUnlockAgain() = lockedAppAsksToUnlockAgain(EngineType.SYSTEM_WEBVIEW)
+
+    @Test
+    fun geckoView_lockedApp_asksToUnlockAgain() = lockedAppAsksToUnlockAgain(EngineType.GECKOVIEW)
 
     /** Keeps an app logged in for notifications after it was closed; it must not keep the old login. */
     @Test
@@ -172,6 +181,30 @@ class SharedSpaceWhileOpenE2ETest {
         }
     }
 
+    private fun lockedAppAsksToUnlockAgain(engine: EngineType) {
+        runBlocking { app.passwordManager.setPassword("test-password") }
+        val category = saveCategory("Shared", sharedSpace = true)
+        val saved = saveApp(engine, category.id, LockType.PASSWORD)
+
+        launch(saved).use { scenario ->
+            scenario.awaitLockScreen()
+            scenario.unlock()
+            assertNull(scenario.awaitLogin(category.sharedIsolationId))
+
+            scenario.moveToState(Lifecycle.State.CREATED)
+            runBlocking { app.saveCategory(category.copy(sharedSpace = false)) }
+            waitUntil("the old page must be hidden before the app is reopened") { scenario.isContentHidden() }
+
+            scenario.moveToState(Lifecycle.State.RESUMED)
+            waitUntil("must run in the private partition") { scenario.read { it?.sessionIsolationId } == saved.isolationId }
+            scenario.awaitLockScreen()
+            assertNull("Nothing may load while locked", server.awaitRequest("GET", "/", timeoutSeconds = QUIET_SECONDS))
+
+            scenario.unlock()
+            assertNull("The shared login must not follow the app", scenario.awaitLogin(saved.isolationId))
+        }
+    }
+
     private fun unrelatedChangeKeepsThePageOpen(engine: EngineType) {
         val category = saveCategory("Shared", sharedSpace = true)
         val saved = saveApp(engine, category.id)
@@ -228,6 +261,19 @@ class SharedSpaceWhileOpenE2ETest {
         return result
     }
 
+    private fun ActivityScenario<WebViewActivity>.awaitLockScreen() =
+        waitUntil("must be locked") { read { it?.uiState?.value?.authState } is AuthState.PasswordRequired }
+
+    private fun ActivityScenario<WebViewActivity>.unlock() {
+        read { it?.onPasswordVerified() }
+    }
+
+    private fun ActivityScenario<WebViewActivity>.isContentHidden(): Boolean {
+        var isHidden = false
+        onActivity { isHidden = it.findViewById<View>(android.R.id.content).visibility != View.VISIBLE }
+        return isHidden
+    }
+
     private fun ActivityScenario<WebViewActivity>.instanceId(): Int {
         var id = 0
         onActivity { id = System.identityHashCode(it) }
@@ -241,6 +287,7 @@ class SharedSpaceWhileOpenE2ETest {
     private fun wipeDatabase() = runBlocking {
         app.deleteAllApps()
         app.deleteAllCategories()
+        app.passwordManager.clearPassword()
     }
 
     private fun saveCategory(name: String, sharedSpace: Boolean): Category = runBlocking {
@@ -248,13 +295,13 @@ class SharedSpaceWhileOpenE2ETest {
         category.copy(id = app.saveCategory(category))
     }
 
-    private fun saveApp(engine: EngineType, categoryId: Long): WebApp = runBlocking {
+    private fun saveApp(engine: EngineType, categoryId: Long, lockType: LockType = LockType.NONE): WebApp = runBlocking {
         if (engine == EngineType.GECKOVIEW) {
             assumeTrue("GeckoView runtime not installed", app.geckoEngineManager.isInstalled())
             app.injectAndLoadGeckoView()
         }
         val webApp = FakeData.webApp(name = "Login", url = "${server.baseUrl}/", categoryId = categoryId)
-            .copy(isolationId = UUID.randomUUID().toString(), engineType = engine)
+            .copy(isolationId = UUID.randomUUID().toString(), engineType = engine, lockType = lockType)
         webApp.copy(id = app.saveWebApp(webApp))
     }
 

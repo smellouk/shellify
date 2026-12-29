@@ -68,6 +68,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withStarted
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.FileChooserRequest
@@ -1185,13 +1186,15 @@ class WebViewActivity : FragmentActivity() {
      * An engine cannot change partition once created, and reopening an app only brings its running
      * activity to the front. Without this, an app would stay in the shared session after sharing was
      * switched off, its category changed, or the category was deleted.
+     *
+     * The change is usually made while this activity is in the background. The page is hidden right
+     * then, so that reopening the app never shows the old session, or a locked app before its lock.
      */
     private fun restartWhenPartitionChanges(app: WebViewServiceProvider, appId: Long) {
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                app.observeSessionPartition(appId).filterNotNull().first { viewModel.hasLeftPartition(it) }
-                recreate()
-            }
+            app.observeSessionPartition(appId).filterNotNull().first { viewModel.hasLeftPartition(it) }
+            findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
+            lifecycle.withStarted { recreate() }
         }
     }
 
