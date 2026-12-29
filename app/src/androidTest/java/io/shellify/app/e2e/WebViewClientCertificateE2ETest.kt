@@ -14,7 +14,6 @@ import android.webkit.WebViewClient
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.mockk.mockk
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.clientcert.ClientCertificate
 import io.shellify.app.core.clientcert.ClientCertificateChoices
@@ -48,6 +47,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.lang.reflect.Proxy
 import java.security.cert.X509Certificate
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -191,11 +191,12 @@ class WebViewClientCertificateE2ETest {
     /** What WebViewActivity does for one app. */
     private inner class OpenApp(app: WebApp) {
         private val session = ClientCertificateSession.of(app)
-        private val activity = mockk<Activity>()
         private lateinit var engine: SystemWebViewEngine
+        private lateinit var activity: Activity // The manager keeps only a weak reference.
 
         init {
             onMain {
+                activity = Activity()
                 engine = SystemWebViewEngine(AdBlocker())
                 engine.createView(context, app, callback())
                 engine.getWebView()!!.run { webViewClient = TrustingTestServer(webViewClient) }
@@ -227,7 +228,9 @@ class WebViewClientCertificateE2ETest {
         }
 
         private fun callback(): BrowserEngineCallback {
-            val rest = mockk<BrowserEngineCallback>(relaxed = true)
+            // Not a mock: MockK's agent aborts the process on Android 17.
+            val type = BrowserEngineCallback::class.java
+            val rest = Proxy.newProxyInstance(type.classLoader, arrayOf(type)) { _, _, _ -> null } as BrowserEngineCallback
             return object : BrowserEngineCallback by rest {
                 override fun onClientCertificateRequested(request: ClientCertificateRequest) = manager.request(session, request)
             }

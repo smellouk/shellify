@@ -87,7 +87,9 @@ class Migration7To8Test {
             isFullscreen, fullscreenShowStatusBar, fullscreenShowNavBar,
             fullscreenShowTopToolbar, has_launcher_shortcut, show_control_center,
             notification_permission, dnd_start_hour, dnd_end_hour,
-            background_notifications_enabled, swipe_to_refresh_enabled
+            background_notifications_enabled, swipe_to_refresh_enabled,
+            stealth_mode, cookie_auto_wipe, always_incognito,
+            tracker_blocking_enabled, use_tor, preserve_tor_identity
         ) VALUES (
             1, 'Home', 'https://home.example', 'iso-001',
             1, 0, '',
@@ -99,7 +101,9 @@ class Migration7To8Test {
             0, 0, 0,
             0, 0, 1,
             'NOT_ASKED', -1, -1,
-            0, 1
+            0, 1,
+            0, 0, 0,
+            0, 0, 0
         )"""
     )
 
