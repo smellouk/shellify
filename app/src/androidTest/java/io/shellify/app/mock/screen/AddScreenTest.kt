@@ -42,6 +42,7 @@ class AddScreenTest {
         val vm = mockk<AddViewModel>(relaxed = true)
         every { vm.uiState } returns MutableStateFlow(uiState)
         every { vm.geckoEngineManager } returns geckoManager
+        every { vm.categories } returns MutableStateFlow(emptyList())
         return vm
     }
 

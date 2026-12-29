@@ -271,6 +271,7 @@ class SmokePwaLifecycleTest {
         return mockk<AddViewModel>(relaxed = true).also {
             every { it.uiState } returns MutableStateFlow(state)
             every { it.geckoEngineManager } returns geckoManager
+            every { it.categories } returns MutableStateFlow(emptyList())
         }
     }
 
@@ -280,6 +281,7 @@ class SmokePwaLifecycleTest {
         return mockk<AppSettingsViewModel>(relaxed = true).also {
             every { it.uiState } returns MutableStateFlow(state)
             every { it.geckoEngineManager } returns geckoManager
+            every { it.categories } returns MutableStateFlow(emptyList())
             every { it.commands } returns MutableSharedFlow()
         }
     }

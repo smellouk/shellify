@@ -179,6 +179,7 @@ class SmokeProtectedAppTest {
         every { vm.uiState } returns MutableStateFlow(state)
         every { vm.geckoEngineManager } returns geckoManager
         every { vm.commands } returns MutableSharedFlow()
+        every { vm.categories } returns MutableStateFlow(emptyList())
         composeTestRule.setContent {
             ShellifyTheme {
                 AppSettingsScreen(viewModel = vm, onBack = {}, onDeleted = {})

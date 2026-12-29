@@ -169,6 +169,7 @@ class PrivacyAndTorE2ETest {
         every { vm.uiState } returns MutableStateFlow(AppSettingsUiState(app = displayedApp, isLoading = false))
         every { vm.geckoEngineManager } returns geckoManager
         every { vm.commands } returns MutableSharedFlow()
+        every { vm.categories } returns MutableStateFlow(emptyList())
         composeRule.setContent {
             ShellifyTheme {
                 AppSettingsScreen(viewModel = vm, onBack = {}, onDeleted = {})

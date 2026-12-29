@@ -49,6 +49,7 @@ class AppSettingsScreenTest {
         every { vm.uiState } returns MutableStateFlow(uiState)
         every { vm.geckoEngineManager } returns geckoManager
         every { vm.commands } returns MutableSharedFlow()
+        every { vm.categories } returns MutableStateFlow(emptyList())
         return vm
     }
 
