@@ -1,10 +1,7 @@
 package io.shellify.app.core.adblock
 
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CopyOnWriteArraySet
-
 /**
- * Compiled ad-block rules split into exact-host sets and substring patterns.
+ * Compiled ad-block rules split into host rules and substring patterns.
  * Also carries a parallel tracker host set loaded from the bundled EasyPrivacy asset.
  * Inspired by AppForge's AdBlockFilterCache.
  *
@@ -14,86 +11,84 @@ import java.util.concurrent.CopyOnWriteArraySet
  */
 class AdBlockFilterCache {
 
-    private val blockedHosts = CopyOnWriteArraySet<String>()
-    private val blockedPatterns = CopyOnWriteArrayList<String>()
+    private val adRules = AdBlockRules()
 
     // Parallel tracker rule set, loaded from assets/easyprivacy_domains.txt.
     // Evaluated independently from ad-block rules; gated by trackerBlockingEnabled flag in AdBlocker.
-    private val blockedTrackerHosts = CopyOnWriteArraySet<String>()
+    private val blockedTrackerHosts = HostRules()
 
     fun shouldBlockTracker(url: String): Boolean {
-        val host = extractHost(url) ?: return false
+        val host = hostOf(url) ?: return false
         return host in blockedTrackerHosts
     }
 
     fun loadTrackerRules(lines: Sequence<String>) {
-        lines
-            .map { it.trim() }
-            .filter { it.isNotBlank() && !it.startsWith("#") }
-            .forEach { host -> blockedTrackerHosts += host.lowercase().removePrefix("www.") }
+        blockedTrackerHosts.add(lines.map { it.trim() }.filter { it.isNotBlank() && !it.startsWith("#") }.toList())
     }
 
     init {
         loadBuiltInRules()
     }
 
-    fun shouldBlock(url: String): Boolean {
-        val host = extractHost(url) ?: return false
-        if (host in blockedHosts) return true
-        return blockedPatterns.any { url.contains(it, ignoreCase = true) }
-    }
-
-    private fun extractHost(url: String): String? = runCatching {
-        val start = url.indexOf("://").takeIf { it >= 0 }?.plus(3) ?: return@runCatching null
-        val end = url.indexOf('/', start).takeIf { it > 0 } ?: url.length
-        url.substring(start, end).lowercase().removePrefix("www.")
-    }.getOrNull()
+    fun shouldBlock(url: String): Boolean = adRules.matches(url)
 
     private fun loadBuiltInRules() {
-        // Common ad/tracker domains
-        blockedHosts += setOf(
-            "doubleclick.net",
-            "googleadservices.com",
-            "googlesyndication.com",
-            "adnxs.com",
-            "advertising.com",
-            "ads.yahoo.com",
-            "pagead2.googlesyndication.com",
-            "adservice.google.com",
-            "amazon-adsystem.com",
-            "adsymptotic.com",
-            "moatads.com",
-            "criteo.com",
-            "criteo.net",
-            "outbrain.com",
-            "taboola.com",
-            "revcontent.com",
-            "pubmatic.com",
-            "openx.net",
-            "rubiconproject.com",
-            "appnexus.com",
-            "smartadserver.com",
-            "adform.net",
-            "quantserve.com",
-            "scorecardresearch.com",
-            "omtrdc.net",
-            "adobedtm.com",
-            "demdex.net",
-            "adsafeprotected.com",
-            "googletagservices.com",
-            "googletagmanager.com",
-            "yandex.ru",
-            "mc.yandex.ru",
-            "hotjar.com",
-            "mixpanel.com",
-            "segment.com",
-            "segment.io",
-            "fullstory.com",
-            "mouseflow.com",
+        adRules.hosts.add(
+            listOf(
+                "*.doubleclick.net",
+                "*.googleadservices.com",
+                "*.googlesyndication.com",
+                "*.adnxs.com",
+                "*.advertising.com",
+                "ads.yahoo.com",
+                "adservice.google.com",
+                "*.amazon-adsystem.com",
+                "*.adsymptotic.com",
+                "*.moatads.com",
+                "*.criteo.com",
+                "*.criteo.net",
+                "outbrain.com",
+                "widgets.outbrain.com",
+                "odb.outbrain.com",
+                "taboola.com",
+                "cdn.taboola.com",
+                "trc.taboola.com",
+                "*.revcontent.com",
+                "*.pubmatic.com",
+                "*.openx.net",
+                "*.rubiconproject.com",
+                "appnexus.com",
+                "*.smartadserver.com",
+                "*.adform.net",
+                "*.quantserve.com",
+                "*.scorecardresearch.com",
+                "*.omtrdc.net",
+                "*.adobedtm.com",
+                "*.demdex.net",
+                "*.adsafeprotected.com",
+                "*.googletagservices.com",
+                "*.googletagmanager.com",
+                "yandex.ru",
+                "mc.yandex.ru",
+                "an.yandex.ru",
+                "hotjar.com",
+                "static.hotjar.com",
+                "script.hotjar.com",
+                "mixpanel.com",
+                "cdn.mxpnl.com",
+                "segment.com",
+                "cdn.segment.com",
+                "*.segment.io",
+                "fullstory.com",
+                "edge.fullstory.com",
+                "rs.fullstory.com",
+                "mouseflow.com",
+                "cdn.mouseflow.com",
+            ),
         )
 
         // Substring patterns for ad paths
-        blockedPatterns += listOf(
+        adRules.patterns += listOf(
             "/ads/",
             "/ad/",
             "/adserver/",
@@ -108,11 +103,5 @@ class AdBlockFilterCache {
         )
     }
 
-    fun addCustomRules(rules: List<String>) {
-        rules.forEach { rule ->
-            val cleaned = rule.trim().removePrefix("||").removeSuffix("^")
-            if (cleaned.contains('/')) blockedPatterns += cleaned
-            else blockedHosts += cleaned.lowercase().removePrefix("www.")
-        }
-    }
+    fun addCustomRules(rules: List<String>) = adRules.addFilters(rules)
 }

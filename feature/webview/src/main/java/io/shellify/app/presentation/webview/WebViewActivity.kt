@@ -387,6 +387,7 @@ class WebViewActivity : FragmentActivity() {
         }
 
         val engineView = engine.createView(this, sessionApp, buildCallback())
+        applyAdBlock()
 
         if (engine is SystemWebViewEngine) {
             val wv = (engine as SystemWebViewEngine).getWebView()
@@ -712,6 +713,7 @@ class WebViewActivity : FragmentActivity() {
                             // Loads with the current user agent, and is not cancelled by a reload for it.
                             userAgentCheck?.join()
                             if (!viewModel.isPartitionLeft) {
+                                applyAdBlock()
                                 engine.loadUrl(command.url)
                                 viewModel.onLoadHandled(command)
                             }
@@ -855,6 +857,10 @@ class WebViewActivity : FragmentActivity() {
     private suspend fun applyUserAgent(pwaApp: WebApp): Boolean {
         val globalDefault = (application as WebViewServiceProvider).themeManager.defaultUaMode.first()
         return engine.setUserAgent(pwaApp.effectiveUaMode(globalDefault))
+    }
+
+    private fun applyAdBlock() {
+        viewModel.uiState.value.app?.let(engine::applyAdBlock)
     }
 
     private var userAgentCheck: Job? = null
@@ -1343,6 +1349,8 @@ class WebViewActivity : FragmentActivity() {
         if (::viewModel.isInitialized) {
             viewModel.uiState.value.app?.let { applyTaskDescription(it, effectiveThemeColorHex) }
         }
+        // The settings of the app can change while this activity waits in the background.
+        if (::engine.isInitialized && ::viewModel.isInitialized) applyAdBlock()
     }
 
     override fun onDestroy() {

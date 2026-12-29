@@ -4,17 +4,18 @@
 # Attribution: EasyList authors (https://easylist.to)
 # Curated static subset of high-impact tracking domains for Shellify per-app tracker blocking.
 # Format: one domain per line, lowercase, no protocol, no path, no leading www.
+# A leading "*." also covers every subdomain. It was added by Shellify, not by EasyList.
 # Lines starting with # are comments and are ignored by loadTrackerRules().
 
 # Google Analytics and Advertising
-google-analytics.com
-googletagmanager.com
-googletagservices.com
-googlesyndication.com
-doubleclick.net
+*.google-analytics.com
+*.googletagmanager.com
+*.googletagservices.com
+*.googlesyndication.com
+*.doubleclick.net
 adservice.google.com
-googleadservices.com
-google-analytics.com
+*.googleadservices.com
+*.google-analytics.com
 analytics.google.com
 stats.g.doubleclick.net
 pagead2.googlesyndication.com
@@ -39,27 +40,27 @@ syndication.twitter.com
 # Microsoft/Bing
 bat.bing.com
 c.clarity.ms
-clarity.ms
+*.clarity.ms
 ads.microsoft.com
 bingads.microsoft.com
 
 # Amazon Advertising
-amazon-adsystem.com
-assoc-amazon.com
+*.amazon-adsystem.com
+*.assoc-amazon.com
 media-amazon.com
 fls-na.amazon.com
 
 # Scorecard Research / comScore
-scorecardresearch.com
+*.scorecardresearch.com
 comscore.com
 sb.scorecardresearch.com
 
 # Adobe Analytics
-omtrdc.net
-demdex.net
-adobedtm.com
-2o7.net
-everesttech.net
+*.omtrdc.net
+*.demdex.net
+*.adobedtm.com
+*.2o7.net
+*.everesttech.net
 
 # Hotjar
 hotjar.com
@@ -85,7 +86,7 @@ cdn.amplitude.com
 
 # Criteo
 criteo.com
-criteo.net
+*.criteo.net
 widget.criteo.com
 
 # Outbrain
@@ -98,19 +99,19 @@ trc.taboola.com
 cdn.taboola.com
 
 # AppNexus / Xandr
-adnxs.com
+*.adnxs.com
 appnexus.com
 
 # Rubicon Project / Magnite
-rubiconproject.com
+*.rubiconproject.com
 magnite.com
 
 # OpenX
-openx.net
+*.openx.net
 openx.com
 
 # PubMatic
-pubmatic.com
+*.pubmatic.com
 ads.pubmatic.com
 
 # Yandex Metrics
@@ -119,11 +120,11 @@ metrika.yandex.ru
 yandex-team.ru
 
 # Quantcast
-quantserve.com
+*.quantserve.com
 quantcast.com
 
 # Moat Analytics
-moatads.com
+*.moatads.com
 moat.com
 z.moatads.com
 
@@ -147,7 +148,7 @@ analytics.parsely.com
 
 # New Relic
 newrelic.com
-nr-data.net
+*.nr-data.net
 js-agent.newrelic.com
 insights-collector.newrelic.com
 
@@ -165,7 +166,7 @@ zopim.com
 ekr.zdassets.com
 
 # HubSpot
-hs-analytics.net
+*.hs-analytics.net
 hubspot.com
 hubspotlinks.com
 tracking.hubspot.com
@@ -188,7 +189,7 @@ luckyorange.net
 cdn.luckyorange.com
 
 # Heap Analytics
-heapanalytics.com
+*.heapanalytics.com
 cdn.heapanalytics.com
 
 # Kissmetrics
@@ -208,21 +209,21 @@ doubleverify.com
 cdn.doubleverify.com
 
 # Integral Ad Science
-adsafeprotected.com
+*.adsafeprotected.com
 iasds01.com
 
 # Index Exchange
 indexexchange.com
-casalemedia.com
+*.casalemedia.com
 
 # The Trade Desk
-adsrvr.org
+*.adsrvr.org
 thetradedesk.com
 
 # Verizon Media / Oath
 oath.com
 adtech.com
-yieldmanager.com
+*.yieldmanager.com
 
 # Teads
 teads.tv
@@ -234,17 +235,17 @@ native.sharethrough.com
 
 # LiveRamp
 liveramp.com
-rlcdn.com
-pippio.com
+*.rlcdn.com
+*.pippio.com
 
 # Neustar
 neustar.biz
-agkn.com
+*.agkn.com
 
 # Bluekai
 bluekai.com
-bkrtx.com
+*.bkrtx.com
 
 # Nielsen
-imrworldwide.com
+*.imrworldwide.com
 nielsen.com

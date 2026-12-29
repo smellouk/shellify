@@ -16,6 +16,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import io.shellify.app.core.adblock.AdBlockRules
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.download.SystemWebViewDownloads
@@ -83,10 +84,16 @@ class SystemWebViewEngine internal constructor(
     private var isPageScriptInstalled = false
     private var certificates: WebViewClientCertificates? = null
 
+    // Read on WebView's own threads, while the user changes the switches.
+    @Volatile private var filter: RequestFilter? = null
+
+    private class RequestFilter(val hasTrackerBlocking: Boolean, val appRules: AdBlockRules)
+
     override fun createView(context: Context, app: WebApp, callback: BrowserEngineCallback): View {
         storedCallback = callback
         val certificates = WebViewClientCertificates(ClientCertificateSession.of(app), certificateGuard, callback)
         this.certificates = certificates
+        applyAdBlock(app)
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate
         val wv = PullAwareWebView(context, gate)
@@ -95,7 +102,7 @@ class SystemWebViewEngine internal constructor(
 
         wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                val result = if (app.adBlockEnabled) adBlocker.shouldBlock(request, app.trackerBlockingEnabled) else null
+                val result = filter(request)
                 dispatchInterceptedRequest(
                     url = request.url.toString(),
                     isForMainFrame = request.isForMainFrame,
@@ -206,10 +213,8 @@ class SystemWebViewEngine internal constructor(
         val popup = FontScaledWebView(context)
         WebViewManager.configure(popup, userAgent)
         popup.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                val blocked = if (app.adBlockEnabled) adBlocker.shouldBlock(request, app.trackerBlockingEnabled) else null
-                return blocked ?: certificates?.blockForeignAnswer(request.url)
-            }
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                filter(request) ?: certificates?.blockForeignAnswer(request.url)
 
             override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) {
                 certificates?.onRequest(request) ?: request.ignore()
@@ -280,6 +285,13 @@ class SystemWebViewEngine internal constructor(
         view.settings.userAgentString = mode.uaString
         return true
     }
+
+    override fun applyAdBlock(app: WebApp) {
+        filter = if (app.adBlockEnabled) RequestFilter(app.trackerBlockingEnabled, AdBlockRules(app.adBlockCustomRules)) else null
+    }
+
+    private fun filter(request: WebResourceRequest): WebResourceResponse? =
+        filter?.let { adBlocker.shouldBlock(request, it.hasTrackerBlocking, it.appRules) }
 
     override fun loadUrl(url: String) {
         val view = webView ?: return

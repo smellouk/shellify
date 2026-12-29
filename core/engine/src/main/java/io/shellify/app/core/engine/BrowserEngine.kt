@@ -16,6 +16,12 @@ interface BrowserEngine {
      */
     fun setUserAgent(mode: UserAgentMode): Boolean = false
 
+    /**
+     * Takes over the ad-block switches of [app], for requests from now on. To be called whenever the app
+     * comes to the front and whenever the user changes a switch.
+     */
+    fun applyAdBlock(app: WebApp) {}
+
     fun loadUrl(url: String)
     fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)? = null)
     fun canGoBack(): Boolean
