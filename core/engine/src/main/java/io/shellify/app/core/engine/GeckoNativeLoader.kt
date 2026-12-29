@@ -10,9 +10,10 @@ object GeckoNativeLoader {
     private const val TAG = "GeckoNativeLoader"
 
     fun injectAndLoad(context: Context) {
-        val abi = GeckoLibraries.processAbi()
-        val libDir = File(context.filesDir, "gecko_engine/lib/$abi")
-        if (!libDir.exists()) return
+        // A loaded library stays until the process ends. Loading those of another GeckoView version
+        // would make a later install of the right one crash on first use.
+        if (!GeckoEngineManager.isInstalled(context)) return
+        val libDir = GeckoEngineManager.libsDir(context)
         injectDirIntoClassLoader(context, libDir)
         val libs = libDir.listFiles()?.filter { it.extension == "so" } ?: return
         for (lib in GeckoLibraries.inLoadOrder(libs)) {

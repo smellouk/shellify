@@ -69,6 +69,16 @@ class GeckoEngineManager(private val context: Context) {
             "x86" to "eec957f0b8242588a846a60e59a524d1fc25adedcd7b520399bfc9da2dfe1409",
         )
 
+        /** True when the libraries of exactly [GECKO_VERSION] are on disk. */
+        internal fun isInstalled(context: Context): Boolean {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            if (!prefs.getBoolean(KEY_INSTALLED, false)) return false
+            if (prefs.getString(KEY_VERSION, null) != GECKO_VERSION) return false
+            return libsDir(context).listFiles()?.any { it.extension == "so" } == true
+        }
+
+        internal fun libsDir(context: Context): File =
+            File(context.filesDir, "gecko_engine/lib/${GeckoLibraries.processAbi()}")
     }
 
     // GeckoView enforces exactly ONE GeckoRuntime per process; a second GeckoRuntime.create()
@@ -126,12 +136,7 @@ class GeckoEngineManager(private val context: Context) {
         }
     }
 
-    fun isInstalled(): Boolean {
-        if (!prefs.getBoolean(KEY_INSTALLED, false)) return false
-        if (prefs.getString(KEY_VERSION, null) != GECKO_VERSION) return false
-        val dir = getLibsDir()
-        return dir.exists() && dir.listFiles()?.any { it.extension == "so" } == true
-    }
+    fun isInstalled(): Boolean = isInstalled(context)
 
     fun getInstalledVersion(): String? = prefs.getString(KEY_VERSION, null)
     fun getInstalledSha256(): String? = prefs.getString(KEY_SHA256, null)
@@ -255,12 +260,13 @@ class GeckoEngineManager(private val context: Context) {
                     return@withContext false
                 }
 
+                // Written before going on: Gecko's own processes read it to decide what to load.
                 prefs.edit()
                     .putBoolean(KEY_INSTALLED, true)
                     .putString(KEY_VERSION, GECKO_VERSION)
                     .putBoolean(KEY_VERIFIED, true)
                     .putString(KEY_SHA256, expectedHash)
-                    .apply()
+                    .commit()
                 _installState.value = GeckoInstallState.Installed(verified = true)
                 Log.i(TAG, "GeckoView installed successfully (ABI=$abi)")
                 true
@@ -313,10 +319,7 @@ class GeckoEngineManager(private val context: Context) {
 
     // ── File helpers ──────────────────────────────────────────────────────────
 
-    private fun getLibsDir(): File {
-        val abi = GeckoLibraries.processAbi()
-        return File(context.filesDir, "gecko_engine/lib/$abi").also { it.mkdirs() }
-    }
+    private fun getLibsDir(): File = libsDir(context).also { it.mkdirs() }
 
     private fun downloadFile(url: String, dest: File, onProgress: (Float) -> Unit): Boolean {
         val request = Request.Builder().url(url).header("User-Agent", "Mozilla/5.0").build()

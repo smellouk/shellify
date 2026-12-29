@@ -47,7 +47,7 @@ NotInstalled → Downloading → Installing → Installed(verified)
                                         ↘ Error
 ```
 
-All native libraries of GeckoView are left out of the APK (`packaging { jniLibs }` in `app/build.gradle.kts`). They come with the download and are loaded from there. `GeckoLibraries` keeps the load order: the linker does not search the download folder, so each library must be loaded after the ones it needs. When GeckoView is updated, compare the exclusion list and the load order with the new AAR.
+All native libraries of GeckoView are left out of the APK (`packaging { jniLibs }` in `app/build.gradle.kts`). They come with the download and are loaded from there. `GeckoLibraries` keeps the load order: the linker does not search the download folder, so each library must be loaded after the ones it needs. At startup `GeckoNativeLoader` loads them only when the installed version is `GECKO_VERSION`: a loaded library stays in memory until the process ends, so an old one would make a newly installed version crash. When GeckoView is updated, compare the exclusion list and the load order with the new AAR.
 
 The app only accepts `GECKO_VERSION`, because its Kotlin code is compiled against that version. It never offers a newer one: a GeckoView update always comes with an app update.
 
