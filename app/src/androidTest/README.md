@@ -95,6 +95,10 @@ class WebAppDaoTest {
 }
 ```
 
+### Client certificates (HTTPS server on the device)
+
+`LocalTestServer(TestTls.askingServerSockets(identity)) { … }` serves HTTPS, asks for a client certificate and reports it in `Request.clientCertificate`. `TestTls.createIdentity(name)` makes throwaway keys in the Android Keystore, so no certificate is kept in the repository; call `TestTls.deleteIdentities()` afterwards. The server certificate is self-signed: `WebViewClientCertificateE2ETest` accepts it in a test-only `WebViewClient`, which GeckoView has no counterpart for. Android's certificate chooser needs a person and is replaced by a fake.
+
 ### WebViewActivity E2E (real WebView, real URLs)
 
 Use `EXTRA_PREVIEW_URL` to skip the DB lookup. Navigate via the `@VisibleForTesting navigateTo()` helper. Use `PageLoadIdlingResource` (backed by `WebViewActivity.pageFinishedCallback`) to wait for page loads without `Thread.sleep`. Use a `CountDownLatch` on `onDestroy()` for cleanup: do **not** call `scenario.close()` as it calls `waitForIdleSync()` which hangs while Compose has pending frame callbacks.

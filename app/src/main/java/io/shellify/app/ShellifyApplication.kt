@@ -5,11 +5,15 @@ import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.backup.BackupManager
 import io.shellify.app.core.backup.BackupSettings
+import io.shellify.app.core.clientcert.ClientCertificateChoices
+import io.shellify.app.core.clientcert.ClientCertificateManager
+import io.shellify.app.core.clientcert.KeyChainCertificateKeys
 import io.shellify.app.core.crypto.CryptoManager
 import io.shellify.app.core.download.PublicDownloadStore
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoNativeLoader
 import io.shellify.app.core.engine.TorManager
+import io.shellify.app.core.engine.WebViewCertificateGuard
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
@@ -22,21 +26,26 @@ import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.data.local.AppDatabase
 import io.shellify.app.data.repository.CategoryRepositoryImpl
+import io.shellify.app.data.repository.ClientCertificateRepositoryImpl
 import io.shellify.app.data.repository.NetworkRequestLogRepositoryImpl
 import io.shellify.app.data.repository.NotificationRepositoryImpl
 import io.shellify.app.data.repository.WebAppRepositoryImpl
+import io.shellify.app.domain.usecase.ClearClientCertificatesUseCase
 import io.shellify.app.domain.usecase.ClearNetworkLogsUseCase
 import io.shellify.app.domain.usecase.CountNotificationsTodayUseCase
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
 import io.shellify.app.domain.usecase.DeleteAllCategoriesUseCase
 import io.shellify.app.domain.usecase.DeleteCategoryUseCase
+import io.shellify.app.domain.usecase.DeleteClientCertificateUseCase
 import io.shellify.app.domain.usecase.DeleteOldNetworkLogsUseCase
 import io.shellify.app.domain.usecase.DeleteOldNotificationsUseCase
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
 import io.shellify.app.domain.usecase.ExportNetworkLogsUseCase
 import io.shellify.app.domain.usecase.FindAppsForUrlUseCase
+import io.shellify.app.domain.usecase.FindClientCertificateUseCase
 import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetCategoryByIdUseCase
+import io.shellify.app.domain.usecase.GetClientCertificatesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetNotificationsUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
@@ -47,6 +56,7 @@ import io.shellify.app.domain.usecase.LogNetworkRequestUseCase
 import io.shellify.app.domain.usecase.ObserveSessionPartitionUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveCategoryUseCase
+import io.shellify.app.domain.usecase.SaveClientCertificateUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import io.shellify.app.domain.usecase.UpdateWebAppUseCase
@@ -60,6 +70,7 @@ import io.shellify.app.presentation.webview.WebViewIntentFactoryImpl
 import io.shellify.app.presentation.webview.WebViewServiceProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,7 +151,29 @@ class ShellifyApplication :
     val simpleIconsManager by lazy { SimpleIconsManager(this) }
     override val isolationManager by lazy { IsolationManager(this, cryptoManager, geckoEngineManager) }
     override val dataCleaner by lazy {
-        IsolatedDataCleaner(isolationManager, getWebApps, getCategories, resolveIsolationId)
+        IsolatedDataCleaner(isolationManager, getWebApps, getCategories, resolveIsolationId, clientCertificates::clear)
+    }
+
+    private val clientCertificateChoices by lazy {
+        val repository = ClientCertificateRepositoryImpl(database.clientCertificateDao())
+        ClientCertificateChoices(
+            get = GetClientCertificatesUseCase(repository),
+            find = FindClientCertificateUseCase(repository),
+            save = SaveClientCertificateUseCase(repository),
+            delete = DeleteClientCertificateUseCase(repository),
+            clear = ClearClientCertificatesUseCase(repository),
+        )
+    }
+    override val clientCertificates by lazy {
+        ClientCertificateManager(
+            keys = KeyChainCertificateKeys(this),
+            choices = clientCertificateChoices,
+            engines = {
+                WebViewCertificateGuard.shared.forget()
+                geckoEngineManager.forgetClientCertificates()
+            },
+            scope = MainScope(),
+        )
     }
 
     // Tor daemon manager, on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.

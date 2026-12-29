@@ -13,6 +13,7 @@ import io.mockk.mockk
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.domain.model.Category
+import io.shellify.app.domain.model.ClientCertificateChoice
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -269,6 +270,33 @@ class AppSettingsScreenScreenshotTest {
                 )
             }
         }
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun clientCertificates_remembered() = clientCertificates(
+        app("Nextcloud", "https://cloud.home.example"),
+        ClientCertificateChoice(1L, "cloud.home.example", 443, "Phone of Sam"),
+        ClientCertificateChoice(1L, "login.home.example", ClientCertificateChoice.UNKNOWN_PORT, "Phone of Sam"),
+    )
+
+    @Test
+    fun clientCertificates_incognito() =
+        clientCertificates(app("Nextcloud", "https://cloud.home.example").copy(alwaysIncognito = true))
+
+    private fun clientCertificates(app: WebApp, vararg choices: ClientCertificateChoice) {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(AppSettingsUiState(app = app, isLoading = false, clientCertificates = choices.toList())),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        // The section below, so that the whole card is on the screen.
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_browser_network)).performScrollTo()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_client_certificates)).assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 

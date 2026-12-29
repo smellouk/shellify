@@ -8,17 +8,35 @@ import java.io.InputStream
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.cert.Certificate
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import javax.net.ServerSocketFactory
+import javax.net.ssl.SSLPeerUnverifiedException
+import javax.net.ssl.SSLServerSocket
+import javax.net.ssl.SSLSocket
 import kotlin.concurrent.thread
 
 /**
  * Minimal HTTP/1.1 server on the device's loopback interface. It lets a test observe what a page
  * really sends, on any engine: GeckoView cannot return JavaScript results to the app.
+ *
+ * With [TestTls] sockets it speaks HTTPS and tells which client certificate a request came with.
  */
-class LocalTestServer(private val respond: (Request) -> Response) : Closeable {
+class LocalTestServer(
+    sockets: ServerSocketFactory,
+    private val respond: (Request) -> Response,
+) : Closeable {
 
-    class Request(val method: String, val path: String, val headers: Map<String, String>, val body: ByteArray) {
+    constructor(respond: (Request) -> Response) : this(ServerSocketFactory.getDefault(), respond)
+
+    class Request(
+        val method: String,
+        val path: String,
+        val headers: Map<String, String>,
+        val body: ByteArray,
+        val clientCertificate: Certificate? = null,
+    ) {
         val bodyText: String get() = body.toString(Charsets.ISO_8859_1)
     }
 
@@ -29,10 +47,10 @@ class LocalTestServer(private val respond: (Request) -> Response) : Closeable {
         val headers: Map<String, String> = emptyMap(),
     )
 
-    private val socket = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
+    private val socket = sockets.createServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val requests = LinkedBlockingQueue<Request>()
 
-    val baseUrl: String = "http://127.0.0.1:${socket.localPort}"
+    val baseUrl: String = "${if (socket is SSLServerSocket) "https" else "http"}://127.0.0.1:${socket.localPort}"
 
     init {
         thread(isDaemon = true) {
@@ -61,7 +79,7 @@ class LocalTestServer(private val respond: (Request) -> Response) : Closeable {
         val headers = generateSequence { readLine(input).takeIf { it.isNotEmpty() } }
             .associate { it.substringBefore(':').trim().lowercase() to it.substringAfter(':').trim() }
         val body = readBody(input, headers["content-length"]?.toInt() ?: 0)
-        val request = Request(requestLine[0], requestLine[1], headers, body)
+        val request = Request(requestLine[0], requestLine[1], headers, body, client.certificate())
         val response = respond(request)
         requests.add(request)
         val head = buildString {
@@ -77,6 +95,12 @@ class LocalTestServer(private val respond: (Request) -> Response) : Closeable {
             write(response.body)
             flush()
         }
+    }
+
+    private fun Socket.certificate(): Certificate? = try {
+        (this as? SSLSocket)?.session?.peerCertificates?.firstOrNull()
+    } catch (_: SSLPeerUnverifiedException) {
+        null
     }
 
     private fun readLine(input: InputStream): String {

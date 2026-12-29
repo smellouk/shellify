@@ -251,6 +251,7 @@ fun AppNavigation(
                             app.getCategories,
                             app.themeManager.defaultUaMode,
                             siteRouter = app.siteRouter,
+                            clientCertificates = app.clientCertificates,
                         )
                     },
                     onBack = { navController.popBackStack() },

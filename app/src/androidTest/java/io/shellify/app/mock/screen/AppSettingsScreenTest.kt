@@ -13,6 +13,8 @@ import io.shellify.app.R
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.core.ui.R as CoreUiR
 import io.shellify.app.core.engine.GeckoInstallState
+import io.shellify.app.domain.model.ClientCertificateChoice
+import io.shellify.app.domain.model.EngineType
 import io.shellify.app.presentation.settings.AppSettingsScreen
 import io.shellify.app.presentation.settings.AppSettingsUiState
 import io.shellify.app.presentation.settings.AppSettingsViewModel
@@ -72,6 +74,38 @@ class AppSettingsScreenTest {
         setAppSettingsScreen(AppSettingsUiState(app = null, isLoading = true))
         composeTestRule
             .onNodeWithText(context.getString(CoreUiR.string.settings_title))
+            .assertIsDisplayed()
+    }
+
+    // ─── Client certificates ──────────────────────────────────────────────────
+
+    @Test
+    fun rememberedClientCertificate_isShown_andCanBeReset() {
+        val choice = ClientCertificateChoice(appId = 1L, host = "cloud.home", port = 443, alias = "my phone")
+        val viewModel = buildViewModel(
+            AppSettingsUiState(app = FakeData.webApp(id = 1L), isLoading = false, clientCertificates = listOf(choice)),
+        )
+        composeTestRule.setContent {
+            ShellifyTheme { AppSettingsScreen(viewModel = viewModel, onBack = {}, onDeleted = {}) }
+        }
+
+        composeTestRule.onNodeWithText(choice.alias).performScrollTo().assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(CoreUiR.string.settings_client_certificate_reset_for, "cloud.home:443"))
+            .performScrollTo()
+            .performClick()
+
+        verify(exactly = 1) { viewModel.resetClientCertificate(choice) }
+    }
+
+    @Test
+    fun geckoApp_tellsWhichSitesCannotAskForAClientCertificate() {
+        val app = FakeData.webApp(id = 1L).copy(engineType = EngineType.GECKOVIEW)
+        setAppSettingsScreen(AppSettingsUiState(app = app, isLoading = false))
+
+        composeTestRule
+            .onNodeWithText(context.getString(CoreUiR.string.settings_client_certificates_gecko))
+            .performScrollTo()
             .assertIsDisplayed()
     }
 

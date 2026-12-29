@@ -62,6 +62,7 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
 
 - **App lock**: password, fingerprint or face, chosen per app
 - **Passkeys** with [a password manager that accepts Shellify](#passkeys)
+- **Client certificates (mTLS)**: choose one that is installed in Android when a site asks for it. With GeckoView, a site that names the certificate authorities it accepts cannot ask; use System WebView for such a site
 - **HTTPS only**: plain HTTP is refused, except on localhost and `.onion` sites
 - **Screenshot protection**: optional, also hides Shellify in the recent apps screen
 - **Emergency wipe**: delete all web apps and their data at once
