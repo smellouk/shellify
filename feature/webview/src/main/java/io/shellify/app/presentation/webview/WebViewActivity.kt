@@ -714,7 +714,6 @@ class WebViewActivity : FragmentActivity() {
                             }
                         }
                         WebViewCommand.Finish -> finish()
-                        WebViewCommand.PageFinished -> pageFinishedCallback?.invoke()
                         // Panic wipe complete: finish this Activity and return to HomeScreen.
                         // The back stack already has HomeScreen; finishing here surfaces it
                         // with an empty app list (per D-02 wipe sequence).
@@ -980,6 +979,7 @@ class WebViewActivity : FragmentActivity() {
 
             override fun onPageFinished(url: String?) {
                 viewModel.onPageFinished(url)
+                pageFinishedCallback?.invoke()
                 engine.getView()?.visibility = if (viewModel.uiState.value.error == null) View.VISIBLE else View.INVISIBLE
                 hideSplash()
                 val app = viewModel.uiState.value.app ?: return

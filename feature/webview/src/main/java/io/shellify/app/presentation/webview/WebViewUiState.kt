@@ -36,11 +36,14 @@ sealed interface WebViewLinkEvent {
     data object NothingToShare : WebViewLinkEvent
 }
 
+/**
+ * The last command is kept for an Activity that is in the background. Emit nothing here that only
+ * reports an event: it would replace a load that is still waiting.
+ */
 sealed interface WebViewCommand {
     data class LoadUrl(val url: String) : WebViewCommand
     data object Reload : WebViewCommand
     data object Finish : WebViewCommand
-    data object PageFinished : WebViewCommand
     data object NavigateHome : WebViewCommand
     data object NewTorIdentityRequested : WebViewCommand
     data object LoadReadingMode : WebViewCommand

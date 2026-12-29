@@ -248,6 +248,30 @@ class WebViewViewModelTest {
         assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
     }
 
+    @Test
+    fun `a link that waits in the background survives the end of the old page's load`() = runTest(dispatcher) {
+        val vm = newVm()
+        val firstVisit = visit(vm)
+        vm.onAppReady(app)
+        assertEquals(listOf(WebViewCommand.LoadUrl(app.url)), firstVisit.leave())
+
+        vm.onLinkReceived("https://test.com/linked")
+        vm.onPageFinished(app.url)
+
+        assertEquals(listOf(WebViewCommand.LoadUrl("https://test.com/linked")), visit(vm).leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+    }
+
+    @Test
+    fun `a reload that waits in the background survives the end of the old page's load`() = runTest(dispatcher) {
+        val vm = newVm()
+        vm.onRetry()
+        vm.onPageFinished(app.url)
+
+        assertEquals(listOf(WebViewCommand.Reload), visit(vm).leave())
+        assertEquals(emptyList<WebViewCommand>(), visit(vm).leave())
+    }
+
     /** Collects the commands as the Activity does while it is visible. No page load ever finishes here. */
     private fun TestScope.visit(vm: WebViewViewModel): Visit {
         val handled = mutableListOf<WebViewCommand>()
@@ -255,7 +279,7 @@ class WebViewViewModelTest {
             vm.commands.collect { command ->
                 if (vm.isPartitionLeft) return@collect
                 handled += command
-                vm.onPageCommandHandled(command)
+                if (command is WebViewCommand.LoadUrl) vm.onLoadHandled(command) else vm.onPageCommandHandled(command)
             }
         }
         return Visit(job, handled)

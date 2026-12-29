@@ -165,7 +165,6 @@ class WebViewViewModel(
             _uiState.update { it.copy(error = null) }
         }
         url?.let { visitedUrls += it }
-        viewModelScope.launch { _commands.emit(WebViewCommand.PageFinished) }
     }
 
     fun onError(code: Int, desc: String) {
@@ -346,8 +345,8 @@ class WebViewViewModel(
     }
 
     /**
-     * The same for [WebViewCommand.Reload] and [WebViewCommand.LoadReadingMode]. A finished page load
-     * replaces them as the last value, but the user can leave and come back before that.
+     * The same for [WebViewCommand.Reload] and [WebViewCommand.LoadReadingMode]. The other commands need
+     * no such call: they close the Activity or do nothing.
      */
     fun onPageCommandHandled(command: WebViewCommand) = dropReplayed { it == command }
 
