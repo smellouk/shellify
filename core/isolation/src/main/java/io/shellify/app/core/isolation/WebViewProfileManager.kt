@@ -35,6 +35,14 @@ object WebViewProfileManager {
         // we silently fall back — CookieJarManager handles the API < 33 path.
     }
 
+    /** Persists the cookies of every profile, private and shared. Must be called on the main thread. */
+    fun flushCookies() {
+        runCatching {
+            val store = ProfileStore.getInstance()
+            store.allProfileNames.forEach { store.getProfile(it)?.cookieManager?.flush() }
+        }.onFailure { Log.w(TAG, "Could not flush all profile cookies", it) }
+    }
+
     /**
      * Persists the profile's cookies to disk so a session survives the WebView/Activity being
      * torn down. Without this a login made in one app may not be visible to another app sharing

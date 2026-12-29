@@ -20,7 +20,7 @@
 
 | Class | Description |
 |---|---|
-| `BackupManager` | Orchestrates backup creation and restoration. Accepts a user-supplied password; derives a 256-bit key via Argon2id; encrypts the payload with AES-256-GCM; writes the result to a `.pwab` file via Android SAF. Restore reverses the process, and first clears every local shared space so that a restored category reusing a local id does not inherit its logins. Both operations are `suspend` functions. |
+| `BackupManager` | Orchestrates backup creation and restoration. Accepts a user-supplied password; derives a 256-bit key via Argon2id; encrypts the payload with AES-256-GCM; writes the result to a `.pwab` file via Android SAF. Restore reverses the process, and first clears every local shared space so that a restored category reusing a local id does not inherit its logins. Both operations are `suspend` functions that run to the end once started, even if the caller is cancelled; `awaitIdle()` waits for them. |
 | `BackupCrypto` | Argon2id key derivation + AES-256-GCM encrypt/decrypt. Intentionally separate from `core:crypto` (which is Keystore-bound and non-exportable). Salt is randomly generated per backup and stored unencrypted in the archive header. |
 | `BackupSettings` | DataStore-backed preferences for backup schedule: `MANUAL`, `WEEKLY`, or `MONTHLY`. |
 | `BackupScheduler` | WorkManager `CoroutineWorker` that triggers `BackupManager.createBackup()` on the configured cadence. |

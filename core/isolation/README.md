@@ -42,6 +42,9 @@ suspend fun onSessionEnd(isolationId: String, visitedUrls: List<String>)
 // Ends an alwaysIncognito session: clears its ephemeral partition instead of saving it
 fun discardSession(isolationId: String)
 
+// Returns once the cookies of closed sessions are on disk; call before ending the process
+suspend fun awaitSaved()
+
 // Wipes the entire profile/cookie jar for this app
 suspend fun clearData(isolationId: String)
 ```

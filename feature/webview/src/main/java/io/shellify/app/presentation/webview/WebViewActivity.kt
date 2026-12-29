@@ -163,12 +163,6 @@ class WebViewActivity : FragmentActivity() {
     private lateinit var viewModel: WebViewViewModel
     private var statusBarScrim: View? = null
 
-    // Tor release metadata stored at activity level so onStop can call torManager.releaseApp even
-    // when the ViewModel has not finished async initialization (WR-06). Set in initWithApp.
-    private var torAppId: Long = -1L
-    private var torEnabled: Boolean = false
-    private var torPreserveIdentity: Boolean = false
-
     // Link from the intent, held here until the ViewModel exists (the app is read from the DB first).
     private var launchLink: String? = null
 
@@ -321,13 +315,6 @@ class WebViewActivity : FragmentActivity() {
         viewModel.onEngineCreated(launchLink)
         // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
         val sessionIsolationId = viewModel.sessionIsolationId
-        // Store Tor release metadata at activity scope so onStop can call torManager.releaseApp
-        // even if the ViewModel finishes initialization after onStop fires (WR-06).
-        if (pwaApp.useTor && appId != -1L) {
-            torAppId = appId
-            torEnabled = true
-            torPreserveIdentity = pwaApp.preserveTorIdentity
-        }
         // Logger is only created for real app sessions (appId != -1L).
         // Preview sessions have no app identity, so network logging is skipped entirely — the null
         // check in the engine callback is the guard. Incognito and Tor apps log in memory only.
@@ -343,9 +330,10 @@ class WebViewActivity : FragmentActivity() {
         engine = engineFactory?.invoke() ?: when {
             pwaApp.useTor -> {
                 // Tor requires GeckoView proxy routing. If GeckoView is not installed,
-                // refuse to open and surface an error instead of silently leaking traffic.
+                // refuse to open and say why instead of silently leaking traffic.
                 if (!app.geckoEngineManager.isInstalled()) {
-                    viewModel.onError(-1, getString(R.string.webview_tor_requires_geckoview))
+                    Toast.makeText(this, R.string.webview_tor_requires_geckoview, Toast.LENGTH_LONG).show()
+                    finish()
                     return
                 }
                 GeckoViewEngine(this, app.geckoEngineManager)
@@ -590,7 +578,7 @@ class WebViewActivity : FragmentActivity() {
      *    "Connecting to Tor network…" text, and a [CircularProgressIndicator].
      *    The overlay fades away automatically once Tor reaches [TorState.Ready].
      *  • [TorState.Error]: replaces the spinner with a [Warning] icon, error message,
-     *    and a Retry button that requests a new Tor circuit via [WebViewViewModel.onNewTorIdentity].
+     *    and a Retry button that starts Tor again via [WebViewViewModel.onTorRetry].
      *
      * Skipped entirely for non-Tor apps.
      */
@@ -656,7 +644,7 @@ class WebViewActivity : FragmentActivity() {
                                         modifier = Modifier.padding(horizontal = Dimens.spaceXxl),
                                     )
                                     androidx.compose.material3.Button(
-                                        onClick = { viewModel.onNewTorIdentity() },
+                                        onClick = { viewModel.onTorRetry() },
                                     ) {
                                         Text(stringResource(R.string.webview_tor_retry))
                                     }
@@ -1245,6 +1233,7 @@ class WebViewActivity : FragmentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (::viewModel.isInitialized) viewModel.onSessionStart()
         val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
         if (::engine.isInitialized && engine is GeckoViewEngine) {
@@ -1276,22 +1265,12 @@ class WebViewActivity : FragmentActivity() {
             viewModel.uiState.value.app?.let {
                 // Never for incognito: the service would reopen the site in the app's persistent partition.
                 it.notificationPermission == NotificationPermission.GRANTED && !it.alwaysIncognito
-            } == true
+            } == true &&
+            (application as? WebViewServiceProvider)?.torExit?.isExiting != true
         ) {
             val svcIntent = android.content.Intent(this, BackgroundNotificationService::class.java)
                 .apply { putExtra(BackgroundNotificationService.EXTRA_APP_ID, appId) }
             startForegroundService(svcIntent)
-        }
-        // Cookie auto-wipe: when enabled, clear the isolation profile on stop so the next
-        // session starts with a clean cookie jar. This is distinct from incognito onDestroy
-        // wipe — it preserves the persistent isolationId (per D-05 / T-02-06).
-        if (::viewModel.isInitialized) {
-            viewModel.onSessionStop()
-        } else if (torEnabled && torAppId != -1L) {
-            // ViewModel not yet initialized (fast onStop before async DB lookup completes).
-            // Release the Tor app registration directly so the grace-period shutdown can proceed
-            // and stale app IDs do not block daemon shutdown forever (WR-06).
-            (application as? WebViewServiceProvider)?.torManager?.releaseApp(torAppId, torPreserveIdentity)
         }
     }
 

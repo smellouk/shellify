@@ -183,15 +183,13 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 
 ### ProxyConfig
 
-`sealed class ProxyConfig` — proxy configuration type used as the cache key in `GeckoEngineManager`.
+`sealed class ProxyConfig` — the route Gecko traffic takes.
 
 | Subtype | Description |
 |---------|-------------|
 | `ProxyConfig.None` | No proxy (default; data object singleton) |
 | `ProxyConfig.Socks5(host, port)` | SOCKS5 proxy — used for Tor (`host=127.0.0.1, port=9050`) |
 | `ProxyConfig.Http(host, port)` | HTTP/HTTPS proxy (future use) |
-
-Data-class equality is used as the cache key: identical `ProxyConfig` values always return the same `GeckoRuntime` instance.
 
 ### TorState
 
@@ -206,41 +204,39 @@ Data-class equality is used as the cache key: identical `ProxyConfig` values alw
 
 ### TorManager
 
-`TorManager` manages the Tor daemon lifecycle and exposes `StateFlow<TorState>` for UI observation.
+`TorManager` runs the Tor daemon and exposes `StateFlow<TorState>` for UI observation.
+
+A *session* is any object that stands for something using Tor: the ViewModel of an open Tor app, a `GeckoViewEngine`, or one attempt of the background notification service. Sessions are tracked by identity, so releasing twice, or closing one of two sessions of the same app, never stops Tor too early.
 
 **Public API:**
 
 | Method | Description |
 |--------|-------------|
-| `ensureStarted(appId, preserveIdentity)` | Starts TorService (as foreground service) when the first Tor-enabled app opens |
-| `releaseApp(appId, preserveIdentity)` | Schedules daemon shutdown after `GRACE_PERIOD_MS` (30s) when last non-preserve app closes |
-| `registerPreserveIdentityApp(appId)` | Registers an app that keeps the daemon alive indefinitely |
-| `unregisterPreserveIdentityApp(appId)` | Removes a preserve-identity registration |
+| `ensureStarted(session)` | Registers the session and starts TorService if it is not running |
+| `awaitReady(session, timeoutMs)` | Same, but suspends until the first circuit; returns false on failure or timeout |
+| `release(session)` | Ends the session. The daemon stops with the last one only if no Tor app was let in (`GeckoTorRouting.isTor`); otherwise it runs until the process ends |
+| `retry()` | Replaces a daemon that failed or hangs |
+| `isSharedByAllApps: StateFlow<Boolean>` | Whether plain Gecko apps depend on Tor too, because a Tor app was used in this process |
 | `newIdentity()` | Sends `NEWNYM` signal via `TorControlConnection` to rotate the Tor circuit |
+| `forceStop()` | Stops the daemon at once (panic wipe) |
 | `torState: StateFlow<TorState>` | Observable daemon state; consumers gate `loadUrl()` until `TorState.Ready` |
 
 **Key design decisions:**
+- A daemon that dies is restarted, at most `MAX_RESTARTS` times in a row. Until it is back, or if it gives up, Gecko requests fail; they never go out directly.
+- "Preserve Tor identity" (`WebApp.preserveTorIdentity`) has no effect of its own: the daemon, and with it the circuits, now always outlive the session.
 - `TorManager` does NOT create its own `OkHttpClient` (per CONCERNS.md — there are already 4 independent instances; this would be a 5th).
-- All blocking work runs on `Dispatchers.IO`.
-- TorService is always promoted to foreground via `startForegroundService()` — redundant if TorService self-promotes, harmless as a no-op (T-02-21).
-- `releaseApp(preserveIdentity=true)` never schedules shutdown regardless of active app count.
+- TorService is only bound, never started, and has no notification of its own. A started service is sticky: Android would bring the daemon back after the process has ended.
 
-### GeckoEngineManager — Multi-Runtime Cache (Refactor)
+### GeckoTorRouting — one route for all Gecko apps
 
-`GeckoEngineManager` was refactored from a single `@Volatile sharedRuntime: GeckoRuntime?` to a `ConcurrentHashMap<ProxyConfig, GeckoRuntime>`.
+GeckoView allows one `GeckoRuntime` per process and has no proxy setting per session, so all GeckoView apps share one route. The rule is fail closed: **once a Tor app was let in, every GeckoView app goes through Tor until the process ends**, plain apps included. A plain app may be slower, sites may block it, and it has no connection when Tor is down, but a Tor app never goes out directly.
 
-**Before:** Single runtime shared by all apps — cannot support per-app proxy configuration.
+- `enter()` applies the proxy as Gecko preferences (`GeckoPreferenceController`), reads every value back, and only then returns true. Until then a Tor session is neither opened nor loaded; on false, the direct route is restored and `GeckoViewEngine` reports `ERROR_TOR_ROUTING`.
+- There is no way back after that: not when the last Tor app closes, not when Tor is switched off for it, not when the daemon fails. A closed app leaves service workers and unfinished requests behind (measured: up to a minute after closing), and Gecko sends those by whatever route is set at that moment.
+- The preferences go to Gecko's default branch, which is not saved in the profile: a process killed in Tor mode starts again with a direct route.
+- In Tor mode WebRTC, WebTransport and HTTP/3 are off, because they use UDP, which Tor cannot carry. This also applies to plain apps.
+- Do not go back to the JVM properties `socksProxyHost`/`socksProxyPort`: Gecko reads them again for each connection, so clearing them for a plain app sent the traffic of open Tor apps out directly.
+- Loopback addresses are never proxied, which is Gecko's default.
 
-**After:** `getRuntime(proxyConfig: ProxyConfig = ProxyConfig.None): GeckoRuntime` returns a cached runtime keyed by `ProxyConfig`. Identical configs return the same instance; different configs produce independent runtimes (Tor traffic never shares a runtime with non-Tor traffic — T-02-20).
-
-**SOCKS5 proxy strategy:** Per Plan 04 Task 0 (blocking-human checkpoint — GeckoView 140 Javadoc verified), `GeckoRuntimeSettings.Builder` in GeckoView 140 has no `.proxyHost()`/`.proxyPort()` methods. The verified approach sets JVM system properties **before** `GeckoRuntime.create()`:
-
-```kotlin
-System.setProperty("socksProxyHost", "127.0.0.1")
-System.setProperty("socksProxyPort", "9050")
-```
-
-This is process-scoped but acceptable since only one Tor runtime exists per process.
-
-**Back-compat:** All existing callers of `getRuntime()` continue to work via the `ProxyConfig.None` default argument.
+The regression test is `app/src/androidTest/java/io/shellify/app/e2e/TorRoutingE2ETest.kt`.
 

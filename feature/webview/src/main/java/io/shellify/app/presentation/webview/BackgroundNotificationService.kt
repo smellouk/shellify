@@ -3,6 +3,7 @@ package io.shellify.app.presentation.webview
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.graphics.Bitmap
@@ -12,9 +13,9 @@ import android.view.View
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.engine.BrowserEngineCallback
-import io.shellify.app.core.engine.ProxyConfig
 import io.shellify.app.core.engine.NotificationDelegateFactory
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +23,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.GeckoSession
@@ -34,10 +37,15 @@ class BackgroundNotificationService : Service() {
     companion object {
         const val EXTRA_APP_ID = "extra_app_id"
         const val ACTION_STOP = "io.shellify.app.action.STOP_BG_NOTIFICATIONS"
+
+        /** Stops Tor and ends Shellify, see [TorExit]. */
+        const val ACTION_EXIT = "io.shellify.app.action.STOP_TOR_AND_EXIT"
+
         @Suppress("MagicNumber")
         private const val SERVICE_NOTIFICATION_ID = 0x06_5E_57_1C
         const val SERVICE_CHANNEL_ID = "shellify_bg_service"
         private const val TAG = "BgNotificationService"
+        private const val TOR_STARTUP_TIMEOUT_MS = 90_000L
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -48,18 +56,47 @@ class BackgroundNotificationService : Service() {
     private var backgroundAppId: Long = -1L
     private var backgroundIsolationId: String? = null
 
+    // Stands for the background session in the list of open Tor sessions. One object per attempt, so
+    // that an abandoned attempt cannot release Tor for the one that replaced it.
+    private var backgroundTorToken: Any? = null
+
     // Follows the partition of the app the service was last started for.
     private var sessionJob: Job? = null
+
+    // True until it is settled whether the app gets a background session. Main thread only.
+    private var isStarting = false
+
+    // The app named in the notification. Main thread only.
+    private var shownAppName: String? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val torManager = (application as? WebViewServiceProvider)?.torManager ?: return
+        // The way out of Tor is offered from the moment the process is on it.
+        scope.launch(Dispatchers.Main) { torManager.isSharedByAllApps.drop(1).collect { updateNotification() } }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // MUST be the very first statement: Android will ANR if startForeground is not
         // called promptly when the service is started via startForegroundService.
-        startForeground(SERVICE_NOTIFICATION_ID, buildServiceNotification(null))
+        if (!enterForeground()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        // Whatever is still waiting for Tor was meant for the previous command.
+        sessionJob?.cancel()
+        isStarting = false
 
         if (intent?.action == ACTION_STOP) {
-            sessionJob?.cancel()
             closeBackgroundSession()
             stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (intent?.action == ACTION_EXIT) {
+            closeBackgroundSession()
+            (application as WebViewServiceProvider).torExit.exitNow(onStopping = ::stopSelf)
             return START_NOT_STICKY
         }
 
@@ -69,9 +106,34 @@ class BackgroundNotificationService : Service() {
             return START_NOT_STICKY
         }
 
-        sessionJob?.cancel()
+        isStarting = true
         sessionJob = scope.launch { manageSession(appId) }
-        return START_STICKY
+        // Only the latest app is to come back.
+        stopSelf(startId - 1)
+        // If the process ends, Android starts the service again for the same app, and not without one.
+        return START_REDELIVER_INTENT
+    }
+
+    // Android 12 and later may refuse this to a service that was started again in the background.
+    private fun enterForeground(): Boolean = try {
+        startForeground(SERVICE_NOTIFICATION_ID, buildServiceNotification())
+        true
+    } catch (e: IllegalStateException) {
+        Log.w(TAG, "Not allowed to run in the foreground; stopping service", e)
+        false
+    }
+
+    /** Closing the last Tor app takes the process off Tor, which would otherwise outlive it because of this service. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // The background session of the app that was just closed may still be starting. onSettled() follows then.
+        if (!isStarting) (application as? WebViewServiceProvider)?.torExit?.exitIfUnused()
+    }
+
+    // Must be called on the main thread, where a cancelled attempt can no longer get here.
+    private fun onSettled(provider: WebViewServiceProvider) {
+        isStarting = false
+        // Shellify may have been closed while the session was starting.
+        provider.torExit.exitIfUnused()
     }
 
     private suspend fun manageSession(appId: Long) {
@@ -80,58 +142,98 @@ class BackgroundNotificationService : Service() {
         // GeckoView native libs must be loaded before anything touches the runtime.
         provider.injectAndLoadGeckoView()
 
-        val webApp: WebApp = provider.getWebAppById(appId) ?: run {
-            Log.w(TAG, "WebApp $appId not found; stopping service")
-            stopSelf()
-            return
+        val webApp = provider.getWebAppById(appId)
+        withContext(Dispatchers.Main) {
+            if (webApp == null) Log.w(TAG, "WebApp $appId not found; stopping service")
+            shownAppName = webApp?.name
+            updateNotification()
         }
-
-        @Suppress("MissingPermission") // Foreground service notification; POST_NOTIFICATIONS declared in manifest
-        NotificationManagerCompat.from(this@BackgroundNotificationService)
-            .notify(SERVICE_NOTIFICATION_ID, buildServiceNotification(webApp.name))
 
         // If the Activity is still showing this app, its GeckoSession and WebNotificationDelegate
         // are already handling notifications — just keep the process alive and do nothing else.
-        if (provider.activeWebViewApps.value.contains(appId)) {
+        if (webApp != null && provider.activeWebViewApps.value.contains(appId)) {
             Log.d(TAG, "Activity active for $appId, process keepalive only")
+            withContext(Dispatchers.Main) { onSettled(provider) }
             return
         }
 
-        // Activity is gone — open a background session to keep receiving notifications. It runs in the
+        // Activity is gone — keep a background session to go on receiving notifications. It runs in the
         // same partition as the Activity, or a shared-space app would be logged out here, and moves
-        // when the partition changes. The app itself keeps its private id, which also names its
-        // notification channel.
-        provider.observeSessionPartition(appId).collect { partition ->
+        // when the partition changes, even while the previous attempt is still waiting for Tor.
+        provider.observeSessionPartition(appId).collectLatest { partition ->
             withContext(Dispatchers.Main) {
-                if (partition == null || partition.isIncognito) {
-                    closeBackgroundSession()
-                    stopSelf()
-                } else {
-                    openBackgroundSession(provider, webApp, partition.isolationId)
-                }
+                isStarting = true
+                moveBackgroundSession(provider, appId, partition)
+                onSettled(provider)
             }
         }
     }
 
-    // Must be called on the main thread.
-    private fun openBackgroundSession(provider: WebViewServiceProvider, webApp: WebApp, isolationId: String) {
-        if (backgroundSession != null && backgroundAppId == webApp.id && backgroundIsolationId == isolationId) {
-            Log.d(TAG, "Background session already running for ${webApp.id}")
+    // Must be called on the main thread. The only place that opens a background session.
+    private suspend fun moveBackgroundSession(provider: WebViewServiceProvider, appId: Long, partition: SessionPartition?) {
+        // Never for incognito: this would reopen the site in the app's persistent partition.
+        if (partition == null || partition.isIncognito) {
+            closeBackgroundSession()
+            stopSelf()
             return
         }
-        // Close any session left over from a different app or partition.
+        if (backgroundSession != null && backgroundAppId == appId && backgroundIsolationId == partition.isolationId) {
+            Log.d(TAG, "Background session already running for $appId")
+            return
+        }
+        // Close any session left over from a different app or partition before anything else happens.
         closeBackgroundSession()
 
         val dispatcher = provider.notificationDispatcher ?: run {
             Log.w(TAG, "No dispatcher available; skipping background session")
             return
         }
+        // Read again for every partition: the app may have been switched to Tor since the last one.
+        val webApp = provider.getWebAppById(appId) ?: return stopSelf()
+        if (webApp.useTor) {
+            openTorSession(provider, webApp, dispatcher, partition.isolationId)
+        } else {
+            openSession(provider, webApp, dispatcher, partition.isolationId)
+        }
+    }
 
+    // Must be called on the main thread. Without a confirmed Tor route the app gets no background session.
+    private suspend fun openTorSession(
+        provider: WebViewServiceProvider,
+        webApp: WebApp,
+        dispatcher: PwaNotificationDispatcher,
+        isolationId: String,
+    ) {
+        val token = Any()
+        try {
+            val isRouted = provider.torManager.awaitReady(token, TOR_STARTUP_TIMEOUT_MS) &&
+                provider.geckoEngineManager.torRouting.enter()
+            when {
+                !isRouted -> {
+                    Log.w(TAG, "No Tor route for app ${webApp.id}; stopping service")
+                    stopSelf()
+                }
+                provider.activeWebViewApps.value.contains(webApp.id) -> Log.d(TAG, "Activity came back for ${webApp.id}")
+                else -> {
+                    backgroundTorToken = token
+                    openSession(provider, webApp, dispatcher, isolationId)
+                }
+            }
+        } finally {
+            if (backgroundTorToken !== token) provider.torManager.release(token)
+        }
+    }
+
+    // Must be called on the main thread. The app itself keeps its private id, which also names its
+    // notification channel; only the session uses [isolationId].
+    private fun openSession(
+        provider: WebViewServiceProvider,
+        webApp: WebApp,
+        dispatcher: PwaNotificationDispatcher,
+        isolationId: String,
+    ) {
         val cb = buildCallback(webApp, dispatcher)
-        // Apply the correct proxy config so system properties are set before session.open().
-        val proxyConfig = if (webApp.useTor) ProxyConfig.Socks5("127.0.0.1", 9050) else ProxyConfig.None
-        val runtime = provider.geckoEngineManager.getRuntime(proxyConfig)
-
+        val runtime = provider.geckoEngineManager.getRuntime()
         runtime.setWebNotificationDelegate(object : WebNotificationDelegate {
             override fun onShowNotification(notification: WebNotification) {
                 val title = notification.title ?: return
@@ -189,6 +291,8 @@ class BackgroundNotificationService : Service() {
         backgroundSession = null
         backgroundAppId = -1L
         backgroundIsolationId = null
+        backgroundTorToken?.let { (application as WebViewServiceProvider).torManager.release(it) }
+        backgroundTorToken = null
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -200,7 +304,13 @@ class BackgroundNotificationService : Service() {
         super.onDestroy()
     }
 
-    private fun buildServiceNotification(appName: String?): Notification {
+    // On the main thread only, so that it cannot bring the notification back after onDestroy().
+    @Suppress("MissingPermission") // Foreground service notification; POST_NOTIFICATIONS declared in manifest
+    private fun updateNotification() =
+        NotificationManagerCompat.from(this).notify(SERVICE_NOTIFICATION_ID, buildServiceNotification())
+
+    private fun buildServiceNotification(): Notification {
+        val appName = shownAppName
         val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         if (manager.getNotificationChannel(SERVICE_CHANNEL_ID) == null) {
             val channel = NotificationChannel(
@@ -222,6 +332,14 @@ class BackgroundNotificationService : Service() {
             .setContentTitle(getString(R.string.bg_notification_service_title))
             .setContentText(contentText)
             .setOngoing(true)
+            .apply { if ((application as? WebViewServiceProvider)?.torManager?.isSharedByAllApps?.value == true) addTorExit(contentText) }
             .build()
+    }
+
+    private fun NotificationCompat.Builder.addTorExit(contentText: String) {
+        val intent = Intent(this@BackgroundNotificationService, BackgroundNotificationService::class.java).setAction(ACTION_EXIT)
+        val exit = PendingIntent.getService(this@BackgroundNotificationService, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        setStyle(NotificationCompat.BigTextStyle().bigText(contentText + "\n" + getString(R.string.bg_notification_tor_exit_text)))
+        addAction(0, getString(R.string.bg_notification_tor_exit), exit)
     }
 }

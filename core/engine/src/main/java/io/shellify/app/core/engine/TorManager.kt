@@ -11,215 +11,130 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import net.freehaven.tor.control.TorControlConnection
 import org.torproject.jni.TorService
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Manages the Tor daemon lifecycle and exposes [torState] for UI observation.
+ * Runs the Tor daemon and exposes [torState] to the UI.
  *
- * On-demand daemon: [ensureStarted] starts the Tor daemon when the first Tor-enabled app opens.
- * [releaseApp] schedules a shutdown after [GRACE_PERIOD_MS] when the last app without
- * preserveIdentity closes. Apps with preserveIdentity = true keep the daemon alive indefinitely.
+ * The daemon starts with the first Tor session. Once a Tor app was let in, all Gecko apps depend on
+ * it until the process ends (see [GeckoTorRouting]), so it then keeps running after the last session
+ * has closed, and is restarted when it dies. If it gives up, everything stays without a connection
+ * until [retry].
  *
- * TorService is started with [startService] rather than [startForegroundService] so Android
- * does not enforce the 5-second [Service.startForeground] deadline — TorService promotes itself
- * to foreground once its native library finishes loading. Doze safety is preserved because
- * TorService holds a foreground notification for its entire lifetime (T-02-21).
+ * TorService is only bound, never started. A started service is sticky, so Android would bring the
+ * daemon back after Shellify's process has ended, and refuses to start one from the background.
  *
- * @param controlConnection injected for testability; defaults to null (production wires via
- *   TorService.getTorControlConnection() after STATUS_ON is received).
- * @param testScope optional coroutine scope for unit tests; production code uses an internal
- *   IO-dispatched scope.
+ * @param controlConnection injected for testability; defaults to null.
+ * @param testScope optional coroutine scope for unit tests; production uses an IO-dispatched scope.
+ * @param routing decides whether plain apps depend on the daemon as well.
  */
 class TorManager(
     private val context: Context,
     private val controlConnection: TorControlConnection? = null,
     testScope: CoroutineScope? = null,
+    private val routing: GeckoTorRouting = GeckoTorRouting(),
 ) {
 
     companion object {
         private const val TAG = "TorManager"
-        const val GRACE_PERIOD_MS = 30_000L
         internal const val CONTROL_PORT = 9051
+        internal const val MAX_RESTARTS = 3
+        internal const val RESTART_DELAY_MS = 1_000L
+
+        /** A daemon that ran this long was healthy, so its next death starts the count again. */
+        internal const val STABLE_AFTER_MS = 60_000L
     }
 
-    // Use the injected test scope if provided, otherwise create a production IO scope.
     private val managerScope: CoroutineScope = testScope
         ?: CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val _torState = MutableStateFlow<TorState>(TorState.Stopped)
     val torState: StateFlow<TorState> = _torState.asStateFlow()
 
-    // Guards all reads and writes to preserveIdentityApps and activeApps.
-    // Both sets are mutated from multiple coroutine contexts (CR-05).
-    private val setLock = Mutex()
+    /** Whether plain Gecko apps go through Tor too, because a Tor app was used in this process. */
+    val isSharedByAllApps: StateFlow<Boolean> get() = routing.isTor
 
-    // Apps with preserveTorIdentity = true — daemon is never stopped while this set is non-empty.
-    private val preserveIdentityApps = mutableSetOf<Long>()
+    /** Whether a Tor app is open, or is being kept open in the background for its notifications. */
+    val hasOpenSessions: Boolean get() = sessions.isNotEmpty()
 
-    // All active (non-incognito, non-preserve) app session IDs.
-    private val activeApps = mutableSetOf<Long>()
+    // Tracked by identity, so one that reports its end twice, or two sessions of the same app, can
+    // never release Tor while something still needs it.
+    private val sessions: MutableSet<Any> = ConcurrentHashMap.newKeySet()
 
+    // The fields below are guarded by this object's monitor: the system reports deaths on the main
+    // thread while sessions start and stop the daemon from IO.
     private var torReceiver: BroadcastReceiver? = null
+    private var isBound = false
+    private var restarts = 0
+    private var restartJob: Job? = null
+    private var stableJob: Job? = null
 
-    // Tracks whether TorService was actually started so stop() only calls stopService() when needed.
-    // Volatile because onServiceDisconnected (main thread) may write concurrently with stop() (IO).
-    @Volatile private var serviceStarted = false
-
-    // Tracks whether we have an active bindService() so unbindService() is only called once.
-    @Volatile private var isBound = false
+    // The previous daemon may still announce its end after a new one was requested.
+    private var hasDaemonReported = false
 
     /**
-     * Monitors the :tor process for unexpected death.
-     *
-     * [onServiceDisconnected] fires when the remote :tor process crashes (not when we call
-     * [unbindService] deliberately). On crash: cancels Android's automatic service restart,
-     * so the crashing native binary doesn't loop; then emits [TorState.Error] so the UI
-     * can surface a retry option.
-     *
-     * [onServiceConnected] is a no-op — state updates come via [BroadcastReceiver].
-     *
-     * Internal visibility to allow direct invocation in unit tests without reflection.
+     * Reports the death of the :tor process, which is not announced by a broadcast.
+     * Internal so unit tests can call it directly.
      */
     internal val torServiceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, service: IBinder) {
-            isBound = true
-        }
+        override fun onServiceConnected(name: ComponentName, service: IBinder) = Unit
 
-        override fun onServiceDisconnected(name: ComponentName) {
-            // :tor process died unexpectedly. Prevent Android from restarting TorService
-            // automatically — the native crash (e.g. SELinux ioctl denial) would repeat.
-            isBound = false
-            runCatching {
-                context.stopService(Intent(context, TorService::class.java))
-            }.onFailure { Log.w(TAG, "Failed to cancel TorService restart after crash", it) }
-            serviceStarted = false
-            _torState.value = TorState.Error("Tor process terminated unexpectedly")
-        }
+        override fun onServiceDisconnected(name: ComponentName) = onDaemonLost()
     }
 
     /**
-     * Called when a Tor-enabled PWA session opens.
-     *
-     * If [preserveIdentity] is true, the app is added to [preserveIdentityApps] so that
-     * [releaseApp] can never schedule a shutdown while it remains registered.
-     *
-     * TorService is started via [startService] so Android does not enforce the 5-second
-     * [Service.startForeground] deadline. TorService promotes itself to foreground once its
-     * native library finishes loading. Notification copy belongs to Plan 05.
+     * Keeps Tor running until [release] is called with the same [session], starting it if necessary.
+     * [session] counts as open as soon as this returns; the daemon follows asynchronously.
      */
-    fun ensureStarted(appId: Long, preserveIdentity: Boolean) {
-        managerScope.launch {
-            setLock.withLock {
-                if (preserveIdentity) preserveIdentityApps += appId
-                activeApps += appId
-            }
-
-            val alreadyRunning = _torState.value == TorState.Ready || _torState.value == TorState.Connecting
-            if (alreadyRunning) return@launch
-
-            _torState.value = TorState.Connecting
-            registerStatusReceiver()
-
-            // Use startService() so Android does not enforce the 5-second startForeground()
-            // deadline. TorService promotes itself to foreground internally once its native
-            // library finishes loading, which can take longer than 5 seconds on first launch.
-            // ensureStarted() is always called while the app is in the foreground (from
-            // WebViewActivity), so startService() is permitted without the strict deadline (T-02-21).
-            runCatching {
-                val intent = Intent(context, TorService::class.java)
-                context.startService(intent)
-                serviceStarted = true
-                // Bind to TorService so onServiceDisconnected fires if the :tor process dies
-                // unexpectedly (e.g. SELinux ioctl denial causing a native abort). BIND_AUTO_CREATE
-                // is required even though the service was already started — without it, bindService
-                // returns false on some API levels when called on Application context.
-                if (!isBound) {
-                    val bound = context.bindService(intent, torServiceConnection, Context.BIND_AUTO_CREATE)
-                    if (!bound) Log.w(TAG, "bindService returned false — process-death detection unavailable")
-                }
-            }.onFailure {
-                // Surface the failure so the UI can offer a retry instead of freezing on Connecting.
-                Log.e(TAG, "Failed to start TorService", it)
-                _torState.value = TorState.Error("Failed to start Tor: ${it.message}")
-            }
-        }
+    fun ensureStarted(session: Any) {
+        sessions.add(session)
+        managerScope.launch { startIfNeeded() }
     }
 
     /**
-     * Called when a Tor-enabled PWA session closes.
-     *
-     * If [preserveIdentity] is true, the daemon must NEVER be shut down — the preserve-identity
-     * flag means the user wants a persistent Tor circuit across sessions. The app is removed from
-     * [activeApps] but NOT from [preserveIdentityApps] (D-07).
-     *
-     * Daemon shutdown is scheduled only when:
-     *   1. [preserveIdentity] is false, AND
-     *   2. [preserveIdentityApps] is empty, AND
-     *   3. [activeApps] is empty.
-     *
-     * The [GRACE_PERIOD_MS] delay allows re-used sessions to cancel the pending shutdown
-     * by calling [ensureStarted] again, re-populating [activeApps] (T-02-19).
+     * Like [ensureStarted], but waits for the first circuit. Returns false if Tor failed or needed longer
+     * than [timeoutMs]; [session] stays open either way until it is released.
      */
-    fun releaseApp(appId: Long, preserveIdentity: Boolean) {
-        managerScope.launch {
-            val shouldScheduleShutdown = setLock.withLock {
-                activeApps -= appId
-                // When preserveIdentity = true, the app keeps its slot in preserveIdentityApps so the
-                // daemon lives as long as the app is installed. Never schedule shutdown.
-                if (preserveIdentity) return@withLock false
-                // If any preserve-identity app is still registered, never schedule shutdown.
-                if (preserveIdentityApps.isNotEmpty()) return@withLock false
-                activeApps.isEmpty()
-            }
-
-            if (!shouldScheduleShutdown) return@launch
-
-            delay(GRACE_PERIOD_MS)
-            // Re-check after grace period — a new ensureStarted() may have arrived.
-            val canStop = setLock.withLock { preserveIdentityApps.isEmpty() && activeApps.isEmpty() }
-            if (canStop) stop()
-        }
+    suspend fun awaitReady(session: Any, timeoutMs: Long): Boolean {
+        sessions.add(session)
+        startIfNeeded()
+        return withTimeoutOrNull(timeoutMs) { torState.first { it is TorState.Ready || it is TorState.Error } } is TorState.Ready
     }
 
-    fun registerPreserveIdentityApp(appId: Long) {
-        managerScope.launch { setLock.withLock { preserveIdentityApps += appId } }
-    }
-
-    fun unregisterPreserveIdentityApp(appId: Long) {
-        managerScope.launch { setLock.withLock { preserveIdentityApps -= appId } }
+    /** Replaces a daemon that failed or hangs. A daemon that is connected is left alone. */
+    fun retry() {
+        managerScope.launch { restartUnlessReady() }
     }
 
     /**
-     * Forces an immediate Tor daemon stop, bypassing the grace period and all tracking state.
-     *
-     * Called from panic wipe so the Tor foreground service notification disappears along with all
-     * other app data. Clears [preserveIdentityApps] and [activeApps] so stale entries for deleted
-     * apps do not survive the wipe (WR-01).
+     * Ends [session]. Safe to call more than once. The daemon stops with the last one only if no Tor app
+     * was let in, for example because it was closed while still connecting.
      */
-    fun forceStop() {
-        managerScope.launch {
-            setLock.withLock {
-                preserveIdentityApps.clear()
-                activeApps.clear()
-            }
-            stop()
-        }
+    fun release(session: Any) {
+        sessions.remove(session)
+        managerScope.launch { if (!routing.settledIsTor()) stopIfUnused() }
     }
 
     /**
-     * Sends a NEWNYM signal to rotate the Tor circuit.
-     *
-     * Dispatched on [managerScope] (IO). Failure sets [torState] to [TorState.Error].
+     * Stops the daemon at once, for the panic wipe and before the process is ended. The route stays
+     * on Tor, so everything loses its connection rather than going out directly.
      */
+    @Synchronized
+    fun forceStop() = stop()
+
+    /** Sends NEWNYM to rotate the Tor circuit. Failure sets [torState] to [TorState.Error]. */
     fun newIdentity() {
         val conn = controlConnection ?: return
         managerScope.launch {
@@ -228,26 +143,99 @@ class TorManager(
         }
     }
 
+    @Synchronized
+    private fun stopIfUnused() {
+        if (sessions.isEmpty()) stop()
+    }
+
+    @Synchronized
+    private fun startIfNeeded() {
+        if (_torState.value == TorState.Ready || _torState.value == TorState.Connecting) return
+        restarts = 0
+        startDaemon()
+    }
+
+    @Synchronized
+    private fun restartUnlessReady() {
+        if (_torState.value == TorState.Ready) return
+        stopDaemon()
+        restarts = 0
+        startDaemon()
+    }
+
+    @Synchronized
+    private fun onDaemonLost() {
+        // A daemon that nobody needs any more was stopped, and reports nothing.
+        val canRestart = isBound && restarts < MAX_RESTARTS
+        stopDaemon()
+        if (!canRestart) {
+            _torState.value = TorState.Error("Tor process terminated unexpectedly")
+            return
+        }
+        val delayMs = RESTART_DELAY_MS shl restarts++
+        Log.w(TAG, "Tor stopped unexpectedly, restart $restarts of $MAX_RESTARTS in $delayMs ms")
+        _torState.value = TorState.Connecting
+        restartJob = managerScope.launch {
+            delay(delayMs)
+            restartIfWanted(coroutineContext.job)
+        }
+    }
+
+    // The restart may have waited for the monitor while stopDaemon() ran, too late to be interrupted by its cancellation.
+    @Synchronized
+    private fun restartIfWanted(restart: Job) {
+        if (restart.isActive) startDaemon()
+    }
+
+    @Synchronized
+    private fun startDaemon() {
+        _torState.value = TorState.Connecting
+        hasDaemonReported = false
+        registerStatusReceiver()
+        runCatching {
+            isBound = context.bindService(Intent(context, TorService::class.java), torServiceConnection, Context.BIND_AUTO_CREATE)
+            check(isBound) { "TorService is not available" }
+        }.onFailure {
+            Log.e(TAG, "Failed to start TorService", it)
+            _torState.value = TorState.Error("Failed to start Tor: ${it.message}")
+        }
+    }
+
+    /** Internal so unit tests can play the daemon. */
+    @Synchronized
+    internal fun onStatus(status: String) {
+        when (status) {
+            TorService.STATUS_STARTING -> {
+                hasDaemonReported = true
+                _torState.value = TorState.Connecting
+            }
+            TorService.STATUS_ON -> {
+                hasDaemonReported = true
+                _torState.value = TorState.Ready
+                stableJob?.cancel()
+                stableJob = managerScope.launch {
+                    delay(STABLE_AFTER_MS)
+                    resetRestarts()
+                }
+            }
+            // STOPPING is the last word of a daemon that ended by itself: being bound, it is never destroyed.
+            TorService.STATUS_STOPPING, TorService.STATUS_OFF -> if (hasDaemonReported) onDaemonLost()
+        }
+    }
+
+    @Synchronized
+    private fun resetRestarts() {
+        restarts = 0
+    }
+
     private fun registerStatusReceiver() {
         if (torReceiver != null) return
 
-        // Build the receiver locally so it is only assigned to torReceiver after successful
-        // registration. If registerReceiver() throws and we assigned torReceiver first, the
-        // null-guard at the top of this function would skip all future registration attempts,
-        // leaving _torState stuck at Connecting forever (no broadcasts would ever arrive).
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
-                val status = intent.getStringExtra(TorService.EXTRA_STATUS) ?: return
-                when (status) {
-                    TorService.STATUS_ON -> _torState.value = TorState.Ready
-                    TorService.STATUS_STARTING -> _torState.value = TorState.Connecting
-                    TorService.STATUS_OFF -> _torState.value = TorState.Stopped
-                }
+                onStatus(intent.getStringExtra(TorService.EXTRA_STATUS) ?: return)
             }
         }
-
-        // TorService.ACTION_STATUS is an internal broadcast — RECEIVER_NOT_EXPORTED is correct.
-        // ContextCompat.registerReceiver() handles the API-level flag requirement automatically.
         runCatching {
             ContextCompat.registerReceiver(
                 context,
@@ -255,8 +243,8 @@ class TorManager(
                 IntentFilter(TorService.ACTION_STATUS),
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
-            // Assign only on success so a failed registration leaves torReceiver null
-            // and the next ensureStarted() call can attempt registration again.
+            // Assigned only on success, so the next start tries again instead of waiting for
+            // broadcasts that never come.
             torReceiver = receiver
         }.onFailure {
             Log.e(TAG, "Failed to register TorService receiver", it)
@@ -265,25 +253,20 @@ class TorManager(
     }
 
     private fun stop() {
-        runCatching {
-            // Unbind before unregistering the receiver and stopping the service so that
-            // onServiceDisconnected is not triggered by our own deliberate stop.
-            if (isBound) {
-                context.unbindService(torServiceConnection)
-                isBound = false
-            }
-            torReceiver?.let {
-                context.unregisterReceiver(it)
-                torReceiver = null
-            }
-            // Only call stopService() when TorService was actually started, avoiding unnecessary
-            // Android Intent construction in environments where the service was never launched.
-            if (serviceStarted) {
-                val intent = Intent(context, TorService::class.java)
-                context.stopService(intent)
-                serviceStarted = false
-            }
-        }.onFailure { Log.w(TAG, "Failed to stop TorService", it) }
+        stopDaemon()
         _torState.value = TorState.Stopped
+    }
+
+    private fun stopDaemon() {
+        restartJob?.cancel()
+        stableJob?.cancel()
+        hasDaemonReported = false
+        // The receiver goes first so that our own stop is not mistaken for a death.
+        torReceiver?.let { receiver ->
+            runCatching { context.unregisterReceiver(receiver) }.onFailure { Log.w(TAG, "Failed to unregister receiver", it) }
+        }
+        torReceiver = null
+        if (isBound) runCatching { context.unbindService(torServiceConnection) }.onFailure { Log.w(TAG, "Failed to unbind TorService", it) }
+        isBound = false
     }
 }

@@ -450,6 +450,10 @@
     <string name="webview_error_ssl_body">تحتوي هذه الصفحة على مشكلة أمنية وقد حظرها Shellify لحمايتك.</string>
     <string name="webview_error_timeout_title">انتهت مهلة الطلب</string>
     <string name="webview_error_timeout_body">استغرق الخادم وقتاً طويلاً للاستجابة. أعد المحاولة لاحقاً.</string>
+    <string name="webview_error_tor_title">Tor لا يحمي هذه الصفحة</string>
+    <string name="webview_error_tor_body">تعذَّر توجيه الاتصال عبر Tor، لذلك لم يُحمَّل أي شيء. أعد المحاولة.</string>
+    <string name="webview_error_shared_tor_title">Tor غير متصل</string>
+    <string name="webview_error_shared_tor_body">استُخدم تطبيق عبر Tor سابقًا، لذا تشارك تطبيقات GeckoView الأخرى اتصاله. أعد المحاولة، أو عُد إلى الاتصال المباشر: أغلق جميع نوافذ Shellify من التطبيقات الأخيرة، أو انقر على «إيقاف Tor وإغلاق Shellify» في إشعار Shellify إن كان ظاهرًا.</string>
     <string name="webview_error_generic_title">فشل تحميل الصفحة</string>
     <string name="webview_error_generic_body">حدث خطأ ما. أعد المحاولة.</string>
     <!-- What's New screen -->
@@ -511,6 +515,8 @@
     <string name="bg_notification_service_title">إشعارات Shellify</string>
     <string name="bg_notification_service_text" formatted="true">إبقاء الإشعارات نشطة لـ %s</string>
     <string name="bg_notification_service_text_generic">إبقاء إشعارات PWA نشطة</string>
+    <string name="bg_notification_tor_exit">إيقاف Tor وإغلاق Shellify</string>
+    <string name="bg_notification_tor_exit_text">تستخدم جميع تطبيقات GeckoView شبكة Tor. يؤدي إغلاق Shellify أيضًا إلى إيقاف هذه الإشعارات حتى تفتح التطبيق مرة أخرى.</string>
     <string name="test_app_name">Test App</string>
     <string name="test_url_example">https://example.com</string>
     <string name="webview_file_chooser_unavailable">لا يوجد تطبيق على هذا الجهاز يمكنه اختيار الملفات.</string>
@@ -553,7 +559,7 @@
     <string name="settings_network_tor">الشبكة و Tor</string>
     <string name="settings_browser_network">المتصفح والشبكة</string>
     <string name="settings_tor_enable">التوجيه عبر Tor</string>
-    <string name="settings_tor_enable_desc">يتم توجيه كل حركة مرور هذا التطبيق عبر شبكة Tor</string>
+    <string name="settings_tor_enable_desc">بمجرد فتح هذا التطبيق، تستخدم كل تطبيقات GeckoView شبكة Tor إلى أن يُغلق Shellify تمامًا</string>
     <string name="settings_tor_requires_gecko">يتطلب محرك GeckoView</string>
     <string name="settings_tor_preserve_identity">الحفاظ على هوية Tor</string>
     <string name="settings_tor_preserve_identity_desc">يحافظ على نفس دائرة Tor بين الجلسات</string>

@@ -56,11 +56,11 @@ class WebViewActivityPrivacyTest {
         )
     }
 
-    // onSessionStop must not clear isolation data — cookie auto-wipe was removed.
+    // Leaving and coming back must not clear isolation data — cookie auto-wipe was removed.
     @Test
-    fun `onSessionStop does not clear isolation data`() = runTest {
+    fun `returning to the app does not clear isolation data`() = runTest {
         val vm = buildVm()
-        vm.onSessionStop()
+        vm.onSessionStart()
         advanceUntilIdle()
         coVerify(exactly = 0) { isolationManager.clearData(any()) }
     }

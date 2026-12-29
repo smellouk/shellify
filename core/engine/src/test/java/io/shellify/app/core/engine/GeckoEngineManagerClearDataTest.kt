@@ -4,7 +4,12 @@ import android.content.Context
 import android.os.Build
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,18 +19,21 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class GeckoEngineManagerClearDataTest {
 
     private val runtime = mockk<GeckoRuntime>(relaxed = true)
     private val context: Context = RuntimeEnvironment.getApplication()
+    private val prefs = FakeGeckoPrefStore()
     private var createdRuntimes = 0
     private lateinit var manager: GeckoEngineManager
 
     @Before
     fun setUp() {
         manager = GeckoEngineManager(context)
+        manager.torRouting = GeckoTorRouting(prefs, CoroutineScope(UnconfinedTestDispatcher()))
         manager.runtimeFactory = { createdRuntimes++; runtime }
     }
 
@@ -61,15 +69,16 @@ class GeckoEngineManagerClearDataTest {
     }
 
     @Test
-    fun `keeps the Tor proxy of a running session`() {
-        manager.getRuntime(ProxyConfig.Socks5("127.0.0.1", 9050))
-        try {
-            manager.clearDataForContext("cat_1")
+    fun `keeps the Tor route of a running session`() = runTest {
+        manager.getRuntime()
+        assertTrue(manager.torRouting.enter())
+        val writes = prefs.writes.size
 
-            assertEquals("127.0.0.1", System.getProperty("socksProxyHost"))
-        } finally {
-            manager.getRuntime(ProxyConfig.None)
-        }
+        manager.clearDataForContext("cat_1")
+
+        verify { runtime.storageController.clearDataForSessionContext("cat_1") }
+        assertEquals(writes, prefs.writes.size)
+        assertEquals(1, prefs.values["network.proxy.type"])
     }
 
     private fun install() {

@@ -7,6 +7,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
@@ -120,6 +121,17 @@ class AppSettingsViewModelTorTest {
 
         assertTrue(viewModel.uiState.value.app?.useTor ?: false)
         coVerify(exactly = 1) { saveWebApp(match { it.useTor }) }
+    }
+
+    /** Requests of the app may still be under way, so only the end of the process leads back to a direct route. */
+    @Test
+    fun `turning Tor off leaves the route of the process alone`() = runTest {
+        viewModel.toggleUseTor()
+        viewModel.toggleUseTor()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.app?.useTor ?: true)
+        verify(exactly = 0) { geckoEngineManager.torRouting }
     }
 
     /** S2: togglePreserveTorIdentity flips preserveTorIdentity and saves the updated app. */

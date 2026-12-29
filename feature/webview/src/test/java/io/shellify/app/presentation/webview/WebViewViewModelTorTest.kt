@@ -5,10 +5,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.shellify.app.core.isolation.IsolatedDataCleaner
+import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
+import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
@@ -36,11 +38,11 @@ import org.junit.Test
 /**
  * Verifies Tor integration in WebViewViewModel per Plan 02-05 Task 1.
  *
- * Six behaviours:
+ * Behaviours:
  *  1. When useTor == false, onAppReady emits LoadUrl immediately (no torState observation)
  *  2. When useTor == true, onAppReady does NOT emit LoadUrl until torState reaches TorState.Ready
- *  3. When useTor == true and preserveTorIdentity == true, registerPreserveIdentityApp is called
- *  4. onSessionStop calls torManager.releaseApp exactly once
+ *  3. A plain GeckoView app that shares the Tor route says so when Tor is down, and recovers with it
+ *  4. onSessionEnd releases the Tor session
  *  5. onNewTorIdentity invokes torManager.newIdentity once and emits NewTorIdentityRequested
  *  6. uiState.torState forwards the latest TorState from torManager.torState
  */
@@ -81,15 +83,6 @@ class WebViewViewModelTorTest {
         preserveTorIdentity = false,
     )
 
-    private val torPreserveApp = WebApp(
-        id = 3L,
-        name = "Tor Preserve App",
-        url = "https://example2.onion",
-        lockType = LockType.NONE,
-        useTor = true,
-        preserveTorIdentity = true,
-    )
-
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
@@ -100,7 +93,7 @@ class WebViewViewModelTorTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(app: WebApp): WebViewViewModel =
+    private fun createViewModel(app: WebApp, torManager: TorManager? = this.torManager): WebViewViewModel =
         WebViewViewModel(
             initialApp = app,
             isolationManager = isolationManager,
@@ -164,32 +157,18 @@ class WebViewViewModelTorTest {
     }
 
     /**
-     * Test 3: When useTor == true and preserveTorIdentity == true, registerPreserveIdentityApp is called.
+     * Test 4: onSessionEnd releases exactly the session that onAppReady opened.
      */
     @Test
-    fun `when useTor and preserveTorIdentity true, registerPreserveIdentityApp is called once`() = testScope.runTest {
-        torStateFlow.value = TorState.Ready
-        val vm = createViewModel(torPreserveApp)
-        advanceUntilIdle()
-
-        vm.onAppReady(torPreserveApp)
-        advanceUntilIdle()
-
-        verify(exactly = 1) { torManager.registerPreserveIdentityApp(torPreserveApp.id) }
-    }
-
-    /**
-     * Test 4: onSessionStop calls torManager.releaseApp exactly once.
-     */
-    @Test
-    fun `onSessionStop calls torManager releaseApp exactly once`() = testScope.runTest {
+    fun `onSessionEnd releases the Tor session opened by onAppReady`() = testScope.runTest {
         val vm = createViewModel(torApp)
-        advanceUntilIdle()
+        vm.onAppReady(torApp)
+        runCurrent()
 
-        vm.onSessionStop(torApp)
-        advanceUntilIdle()
+        vm.onSessionEnd()
 
-        verify(exactly = 1) { torManager.releaseApp(torApp.id, torApp.preserveTorIdentity) }
+        verify(exactly = 1) { torManager.ensureStarted(vm) }
+        verify(exactly = 1) { torManager.release(vm) }
     }
 
     /**
@@ -254,4 +233,188 @@ class WebViewViewModelTorTest {
             val error = vm.uiState.value.error
             assertTrue("Expected a WebLoadError after timeout but got $error", error != null)
         }
+
+    private fun TestScope.loadedViewModel(commands: MutableList<WebViewCommand>): WebViewViewModel {
+        torStateFlow.value = TorState.Ready
+        val vm = createViewModel(torApp)
+        backgroundScope.launch { vm.commands.collect { commands += it } }
+        vm.onAppReady(torApp)
+        runCurrent()
+        assertEquals(listOf(WebViewCommand.LoadUrl(torApp.url)), commands)
+        return vm
+    }
+
+    @Test
+    fun `without a TorManager a Tor app shows an error and loads nothing`() = testScope.runTest {
+        val vm = createViewModel(torApp, torManager = null)
+        val commands = mutableListOf<WebViewCommand>()
+        backgroundScope.launch { vm.commands.collect { commands += it } }
+
+        vm.onAppReady(torApp)
+        advanceUntilIdle()
+
+        assertTrue(commands.isEmpty())
+        assertEquals(WebLoadError.TorUnavailable, vm.uiState.value.error)
+    }
+
+    @Test
+    fun `returning to the app keeps Tor running without loading the page again`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        val vm = loadedViewModel(commands)
+
+        vm.onSessionStart()
+        runCurrent()
+
+        verify(exactly = 2) { torManager.ensureStarted(vm) }
+        verify(exactly = 0) { torManager.release(any()) }
+        assertEquals(1, commands.size)
+    }
+
+    @Test
+    fun `returning before the app was unlocked does not start Tor`() = testScope.runTest {
+        val vm = createViewModel(torApp)
+
+        vm.onSessionStart()
+        runCurrent()
+
+        verify(exactly = 0) { torManager.ensureStarted(any()) }
+    }
+
+    @Test
+    fun `a Tor restart does not load a healthy page again`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        loadedViewModel(commands)
+
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+
+        assertEquals(1, commands.size)
+    }
+
+    @Test
+    fun `a page that failed while Tor was down is loaded again once Tor is back`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        val vm = loadedViewModel(commands)
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+
+        vm.onError(-1, "proxy refused")
+        assertEquals(null, vm.uiState.value.error)
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+
+        assertEquals(WebViewCommand.Reload, commands.last())
+        assertEquals(2, commands.size)
+    }
+
+    @Test
+    fun `a refused route is shown even while Tor is not connected`() = testScope.runTest {
+        val vm = createViewModel(torApp)
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+
+        vm.onError(GeckoViewEngine.ERROR_TOR_ROUTING, "")
+
+        assertEquals(WebLoadError.TorUnavailable, vm.uiState.value.error)
+    }
+
+    @Test
+    fun `retry after a failed start loads the page once Tor is connected`() = testScope.runTest {
+        val vm = createViewModel(torApp)
+        val commands = mutableListOf<WebViewCommand>()
+        backgroundScope.launch { vm.commands.collect { commands += it } }
+        vm.onAppReady(torApp)
+        torStateFlow.value = TorState.Error("failed")
+        runCurrent()
+        assertTrue(vm.uiState.value.error != null)
+
+        vm.onTorRetry()
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+
+        verify(exactly = 1) { torManager.retry() }
+        assertEquals(null, vm.uiState.value.error)
+        assertEquals(listOf(WebViewCommand.LoadUrl(torApp.url)), commands)
+    }
+
+    private fun TestScope.cutOffPlainApp(state: TorState, commands: MutableList<WebViewCommand>): WebViewViewModel {
+        every { torManager.isSharedByAllApps } returns MutableStateFlow(true)
+        torStateFlow.value = state
+        val vm = createViewModel(nonTorApp.copy(engineType = EngineType.GECKOVIEW))
+        backgroundScope.launch { vm.commands.collect { commands += it } }
+        runCurrent()
+        vm.onError(-1, "proxy refused")
+        vm.onPageFinished(nonTorApp.url)
+        runCurrent()
+        assertEquals(WebLoadError.SharedTorDown, vm.uiState.value.error)
+        commands.clear()
+        return vm
+    }
+
+    @Test
+    fun `a plain app cut off by a Tor failure retries Tor first and then its page`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        val vm = cutOffPlainApp(TorState.Error("gave up"), commands)
+
+        vm.onRetry()
+        runCurrent()
+        verify(exactly = 1) { torManager.retry() }
+        assertTrue(vm.uiState.value.isRetrying)
+        assertEquals("the reason stays visible", WebLoadError.SharedTorDown, vm.uiState.value.error)
+        assertTrue(commands.isEmpty())
+
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf<WebViewCommand>(WebViewCommand.Reload), commands)
+    }
+
+    @Test
+    fun `retry of a plain app gives a connecting Tor its time, and replaces it when it hangs`() = testScope.runTest {
+        val vm = cutOffPlainApp(TorState.Connecting, mutableListOf())
+
+        repeat(2) { vm.onRetry() }
+        runCurrent()
+        verify(exactly = 0) { torManager.retry() }
+
+        advanceTimeBy(WebViewViewModel.TOR_STARTUP_TIMEOUT_MS + 1)
+        assertFalse(vm.uiState.value.isRetrying)
+        assertEquals(WebLoadError.SharedTorDown, vm.uiState.value.error)
+
+        vm.onRetry()
+        verify(exactly = 1) { torManager.retry() }
+    }
+
+    @Test
+    fun `a retry that fails again stops the spinner and keeps the reason`() = testScope.runTest {
+        val vm = cutOffPlainApp(TorState.Error("gave up"), mutableListOf())
+        vm.onRetry()
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+
+        torStateFlow.value = TorState.Error("gave up again")
+        runCurrent()
+
+        assertFalse(vm.uiState.value.isRetrying)
+        assertEquals(WebLoadError.SharedTorDown, vm.uiState.value.error)
+    }
+
+    @Test
+    fun `an ordinary failure of a plain app does not blame Tor`() = testScope.runTest {
+        torStateFlow.value = TorState.Error("gave up")
+        val direct = createViewModel(nonTorApp.copy(engineType = EngineType.GECKOVIEW))
+        every { torManager.isSharedByAllApps } returns MutableStateFlow(false)
+        runCurrent()
+        direct.onError(-1, "net::ERR_CONNECTION_REFUSED")
+        assertEquals(WebLoadError.CannotReach, direct.uiState.value.error)
+
+        every { torManager.isSharedByAllApps } returns MutableStateFlow(true)
+        val system = createViewModel(nonTorApp.copy(engineType = EngineType.SYSTEM_WEBVIEW))
+        runCurrent()
+        system.onError(-1, "net::ERR_CONNECTION_REFUSED")
+        assertEquals(WebLoadError.CannotReach, system.uiState.value.error)
+    }
 }

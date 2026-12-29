@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.util.Log
+import androidx.annotation.MainThread
 import androidx.annotation.UiThread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,6 +26,7 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
+import kotlin.coroutines.resume
 
 sealed class GeckoInstallState {
     data object NotInstalled : GeckoInstallState()
@@ -71,13 +74,15 @@ class GeckoEngineManager(private val context: Context) {
 
     // GeckoView enforces exactly ONE GeckoRuntime per process — a second GeckoRuntime.create()
     // throws IllegalStateException. A single runtime is created lazily on first use and reused for
-    // every subsequent call. Proxy routing (SOCKS5 / direct) is controlled via JVM system properties
-    // which are checked per-connection, so applying them before each session.open() is sufficient
-    // without needing a separate runtime per ProxyConfig (T-02-20, WR-02-fix).
+    // every subsequent call.
     @Volatile private var runtime: GeckoRuntime? = null
 
     // Override in tests to supply mock GeckoRuntime instances without calling GeckoRuntime.create().
-    internal var runtimeFactory: (ProxyConfig) -> GeckoRuntime = ::buildRuntime
+    internal var runtimeFactory: () -> GeckoRuntime = ::buildRuntime
+
+    /** Whether the runtime's traffic goes through Tor. Tor sessions must enter it before they open. */
+    var torRouting = GeckoTorRouting()
+        internal set
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -158,43 +163,24 @@ class GeckoEngineManager(private val context: Context) {
      *
      * GeckoView allows exactly ONE [GeckoRuntime] per process; calling [GeckoRuntime.create] a
      * second time throws [IllegalStateException]. The runtime is created lazily on first call and
-     * reused thereafter regardless of [proxyConfig].
+     * reused thereafter.
      *
-     * Proxy routing is managed via JVM system properties ([socksProxyHost] / [socksProxyPort])
-     * which the JVM socket layer checks per-connection. They are applied on every [getRuntime]
-     * call so the proxy is always correct for new connections opened immediately after.
-     *
-     * Callers that do not pass a [proxyConfig] get [ProxyConfig.None] (back-compat default).
+     * This never changes how traffic is routed: that is up to [torRouting], because the route is
+     * shared by all sessions and must not depend on which app happened to ask for the runtime last.
      */
-    fun getRuntime(proxyConfig: ProxyConfig = ProxyConfig.None): GeckoRuntime {
-        // Apply proxy system properties on EVERY call — not just at creation — so the active
-        // SOCKS5 / direct routing reflects the caller's intent for new socket connections.
-        applyProxySystemProperties(proxyConfig)
+    fun getRuntime(): GeckoRuntime {
         // Fast path: return the existing runtime without taking the lock.
         runtime?.let { return it }
         // Slow path: serialize creation so GeckoRuntime.create() is called at most once.
         return synchronized(this) {
-            runtime ?: runtimeFactory(proxyConfig).also { runtime = it }
-        }
-    }
-
-    private fun applyProxySystemProperties(proxyConfig: ProxyConfig) {
-        when (proxyConfig) {
-            is ProxyConfig.Socks5 -> {
-                System.setProperty("socksProxyHost", proxyConfig.host)
-                System.setProperty("socksProxyPort", proxyConfig.port.toString())
-            }
-            else -> {
-                System.clearProperty("socksProxyHost")
-                System.clearProperty("socksProxyPort")
+            runtime ?: runtimeFactory().also {
+                runtime = it
+                torRouting.onRuntimeCreated()
             }
         }
     }
 
-    // Proxy system properties are applied by applyProxySystemProperties() before this factory
-    // is invoked, so the runtime inherits the correct SOCKS5 / direct config at creation time.
-    @Suppress("UnusedParameter")
-    private fun buildRuntime(proxyConfig: ProxyConfig): GeckoRuntime {
+    private fun buildRuntime(): GeckoRuntime {
         val safeBrowsingLevel = if (_safeBrowsingEnabled) ContentBlocking.SafeBrowsing.DEFAULT else ContentBlocking.SafeBrowsing.NONE
         val settings = GeckoRuntimeSettings.Builder()
             .javaScriptEnabled(true)
@@ -209,6 +195,19 @@ class GeckoEngineManager(private val context: Context) {
         return GeckoRuntime.create(context.applicationContext, settings)
     }
 
+
+    /**
+     * Lets Gecko write everything to disk and quit. It cannot be started again, so the process must end
+     * right afterwards, if Gecko does not end it by itself.
+     */
+    @MainThread
+    suspend fun shutdown() {
+        val current = runtime ?: return
+        suspendCancellableCoroutine { done ->
+            current.delegate = GeckoRuntime.Delegate { if (done.isActive) done.resume(Unit) }
+            current.shutdown()
+        }
+    }
 
     // ── Download & install ────────────────────────────────────────────────────
 
@@ -359,13 +358,10 @@ class GeckoEngineManager(private val context: Context) {
         }
     }
 
-    // Null when no page was ever opened in Gecko: there is nothing to clear. Leaves the proxy
-    // properties alone, because no session is being opened here.
+    // Null when no page was ever opened in Gecko: there is nothing to clear.
     private fun startRuntimeForStoredData(): GeckoRuntime? {
         if (!isInstalled() || !File(context.filesDir, GECKO_PROFILE_DIR).exists()) return null
-        return synchronized(this) {
-            runtime ?: runtimeFactory(ProxyConfig.None).also { runtime = it }
-        }
+        return getRuntime()
     }
 
     fun cancelDownload() {

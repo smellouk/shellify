@@ -48,7 +48,7 @@ SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
 - **PWA launcher** — Add any HTTPS website as a standalone home-screen app with its own icon, name, and theme color
 - **Per-app isolation** — Each app gets its own cookie jar, local storage, and (Android 13+) dedicated WebView profile
 - **Ad blocking** — Built-in content blocker with per-app custom rules and tracker blocking
-- **Tor routing** — Route individual apps through Tor for anonymous browsing; requires GeckoView
+- **Tor routing** — Route individual apps through Tor for anonymous browsing; requires GeckoView. Once a Tor app was opened, all GeckoView apps use Tor until Shellify is closed completely
 - **Reading mode** — Strip any page down to article text via the control center; powered by Mozilla Readability.js
 - **Translation** — In-page translation via Google Translate; configurable per app
 - **App lock** — Optional password or biometric lock per app or globally

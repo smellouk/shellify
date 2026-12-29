@@ -2,18 +2,30 @@ package io.shellify.app.core.engine
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.ServiceConnection
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import net.freehaven.tor.control.TorControlConnection
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.torproject.jni.TorService
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TorManagerTest {
@@ -21,14 +33,41 @@ class TorManagerTest {
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
-    private fun buildManager(controlConnection: TorControlConnection? = null): TorManager {
-        val context = mockk<android.content.Context>(relaxed = true)
-        return TorManager(
-            context = context,
-            controlConnection = controlConnection,
-            testScope = testScope,
-        )
+    private val context = mockk<Context>(relaxed = true) { every { bindService(any(), any<ServiceConnection>(), any<Int>()) } returns true }
+    private val session = "session"
+    private val torProcess = ComponentName("io.shellify.app", "org.torproject.jni.TorService")
+    private val prefs = FakeGeckoPrefStore()
+    private val routing = GeckoTorRouting(prefs, testScope)
+
+    private fun buildManager(controlConnection: TorControlConnection? = null) = TorManager(
+        context = context,
+        controlConnection = controlConnection,
+        testScope = testScope,
+        routing = routing,
+    )
+
+    private fun TestScope.startedManager(): TorManager = buildManager().also {
+        it.ensureStarted(session)
+        runCurrent()
+        it.connect()
     }
+
+    /** A Tor app that was let in and has been closed again. */
+    private suspend fun TestScope.managerAfterLastSession(): TorManager = startedManager().also {
+        assertTrue(routing.enter())
+        it.release(session)
+        runCurrent()
+    }
+
+    private fun assertRouteIsTor() = assertEquals(1, prefs.values["network.proxy.type"])
+
+    private fun TorManager.connect() {
+        onStatus(TorService.STATUS_STARTING)
+        onStatus(TorService.STATUS_ON)
+        assertEquals(TorState.Ready, torState.value)
+    }
+
+    private fun verifyStarts(count: Int) = verify(exactly = count) { context.bindService(any(), any<ServiceConnection>(), any<Int>()) }
 
     @Test
     fun `T1 - torState is initially Stopped`() {
@@ -38,36 +77,27 @@ class TorManagerTest {
     }
 
     @Test
-    fun `T2 - releaseApp with preserveIdentity=true does NOT schedule daemon shutdown`() = testScope.runTest {
-        val manager = buildManager()
-        manager.registerPreserveIdentityApp(1L)
+    fun `T2 - closing the last session keeps daemon and route, however long ago it was`() = testScope.runTest {
+        val manager = managerAfterLastSession()
 
-        // Release with preserveIdentity = true — shutdown must NOT be scheduled.
-        manager.releaseApp(1L, preserveIdentity = true)
+        advanceTimeBy(ONE_DAY_MS)
 
-        // Advance past the grace period — state must remain Stopped (not transition because of us).
-        advanceTimeBy(TorManager.GRACE_PERIOD_MS + 1_000L)
-
-        // State should still be Stopped since we never started Tor in this test —
-        // the important assertion is that no rogue shutdown was triggered.
-        assertEquals(TorState.Stopped, manager.torState.value)
+        assertEquals(TorState.Ready, manager.torState.value)
+        assertTrue(manager.isSharedByAllApps.value)
+        assertRouteIsTor()
+        verify(exactly = 0) { context.unbindService(any()) }
     }
 
     @Test
-    fun `T3 - releaseApp with preserveIdentity=false and empty preserveIdentityApps schedules stop after grace period`() =
-        testScope.runTest {
-            val manager = buildManager()
-            // Add and release an active (non-preserve) app.
-            manager.releaseApp(2L, preserveIdentity = false)
+    fun `T3 - a session that closes before Gecko was put on Tor takes the daemon with it`() = testScope.runTest {
+        val manager = startedManager()
 
-            // Before grace period expires: state has not changed yet.
-            advanceTimeBy(TorManager.GRACE_PERIOD_MS - 1_000L)
-            // State is still Stopped because we never started (or it may be in whatever state it was).
+        manager.release(session)
+        runCurrent()
 
-            // After grace period: stop() has been called, transitioning to Stopped.
-            advanceTimeBy(2_000L)
-            assertEquals(TorState.Stopped, manager.torState.value)
-        }
+        assertEquals(TorState.Stopped, manager.torState.value)
+        assertFalse(manager.isSharedByAllApps.value)
+    }
 
     @Test
     fun `T4 - newIdentity invokes signal NEWNYM on the injected TorControlConnection exactly once`() =
@@ -96,19 +126,193 @@ class TorManagerTest {
     }
 
     @Test
-    fun `T6 - ensureStarted emits TorState Error when startService throws`() = testScope.runTest {
-        // Arrange: context.startService throws (e.g. IllegalStateException from background start).
+    fun `T6 - ensureStarted emits TorState Error when TorService cannot be bound`() = testScope.runTest {
         val context = mockk<Context>(relaxed = true) {
-            every { startService(any()) } throws IllegalStateException("Not allowed in background")
+            every { bindService(any(), any<ServiceConnection>(), any<Int>()) } returns false
         }
         val manager = TorManager(context = context, testScope = testScope)
 
         // Act
-        manager.ensureStarted(appId = 1L, preserveIdentity = false)
+        manager.ensureStarted("session")
         testDispatcher.scheduler.advanceUntilIdle()
 
         // Assert: error is surfaced so the UI can show Retry instead of freezing on Connecting.
         val state = manager.torState.value
-        assertTrue("Expected TorState.Error after startService failure but got $state", state is TorState.Error)
+        assertTrue("Expected TorState.Error after a refused binding but got $state", state is TorState.Error)
+    }
+
+    @Test
+    fun `T7 - a session that closes while Gecko is still being put on Tor leaves the daemon running`() = testScope.runTest {
+        val gate = CompletableDeferred<Unit>()
+        prefs.beforeSet = { gate.await() }
+        val manager = startedManager()
+
+        routing.enter(ProxyConfig.Socks5("127.0.0.1", 9050)) {}
+        manager.release(session)
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        assertTrue(manager.isSharedByAllApps.value)
+        assertEquals(TorState.Ready, manager.torState.value)
+    }
+
+    @Test
+    fun `T8 - a session that returns later uses the daemon that is still running`() = testScope.runTest {
+        val manager = managerAfterLastSession()
+
+        manager.ensureStarted("next")
+        runCurrent()
+
+        assertEquals(TorState.Ready, manager.torState.value)
+        verifyStarts(1)
+    }
+
+    @Test
+    fun `T9 - releasing one session twice does not release another one`() = testScope.runTest {
+        val manager = startedManager()
+        manager.ensureStarted("other")
+
+        repeat(2) { manager.release(session) }
+        runCurrent()
+
+        assertEquals(TorState.Ready, manager.torState.value)
+    }
+
+    @Test
+    fun `T10 - a daemon that dies while a session is open is started again`() = testScope.runTest {
+        val manager = startedManager()
+
+        manager.torServiceConnection.onServiceDisconnected(torProcess)
+        assertEquals(TorState.Connecting, manager.torState.value)
+        advanceTimeBy(TorManager.RESTART_DELAY_MS + 1)
+
+        verifyStarts(2)
+        manager.connect()
+    }
+
+    @Test
+    fun `T11 - a daemon that ends by itself is started again, once per death`() = testScope.runTest {
+        val manager = startedManager()
+
+        manager.onStatus(TorService.STATUS_STOPPING)
+        manager.onStatus(TorService.STATUS_OFF)
+        advanceTimeBy(TorManager.RESTART_DELAY_MS + 1)
+
+        verifyStarts(2)
+    }
+
+    @Test
+    fun `T12 - the farewell of the previous daemon is not taken for the death of the new one`() = testScope.runTest {
+        val manager = buildManager()
+        manager.ensureStarted(session)
+        runCurrent()
+
+        manager.onStatus(TorService.STATUS_OFF)
+        advanceTimeBy(TorManager.RESTART_DELAY_MS * 10)
+
+        verifyStarts(1)
+    }
+
+    @Test
+    fun `T13 - restarts are limited, and retry starts over`() = testScope.runTest {
+        val manager = startedManager()
+
+        repeat(TorManager.MAX_RESTARTS + 1) {
+            manager.torServiceConnection.onServiceDisconnected(torProcess)
+            advanceTimeBy(TorManager.RESTART_DELAY_MS * 10)
+        }
+        assertTrue(manager.torState.value is TorState.Error)
+        verifyStarts(1 + TorManager.MAX_RESTARTS)
+
+        manager.retry()
+        runCurrent()
+        assertEquals(TorState.Connecting, manager.torState.value)
+    }
+
+    @Test
+    fun `T14 - a daemon that ran for a while gets its restarts back`() = testScope.runTest {
+        val manager = startedManager()
+
+        repeat(TorManager.MAX_RESTARTS + 2) {
+            manager.torServiceConnection.onServiceDisconnected(torProcess)
+            advanceTimeBy(TorManager.RESTART_DELAY_MS * 10)
+            manager.connect()
+            advanceTimeBy(TorManager.STABLE_AFTER_MS + 1)
+        }
+
+        assertEquals(TorState.Ready, manager.torState.value)
+    }
+
+    @Test
+    fun `T15 - without any session left a daemon that dies is still started again, and giving up keeps the route`() = testScope.runTest {
+        val manager = managerAfterLastSession()
+
+        repeat(TorManager.MAX_RESTARTS + 1) {
+            manager.torServiceConnection.onServiceDisconnected(torProcess)
+            advanceTimeBy(TorManager.RESTART_DELAY_MS * 10)
+        }
+        assertTrue(manager.torState.value is TorState.Error)
+        verifyStarts(1 + TorManager.MAX_RESTARTS)
+        assertRouteIsTor()
+
+        manager.retry()
+        runCurrent()
+        manager.connect()
+    }
+
+    @Test
+    fun `T16 - awaitReady waits for the circuit and gives up on failure or timeout`() = testScope.runTest {
+        val manager = buildManager()
+        val first = async { manager.awaitReady(session, timeoutMs = 5_000L) }
+        runCurrent()
+        assertFalse(first.isCompleted)
+        manager.connect()
+        assertTrue(first.await())
+
+        manager.forceStop()
+        assertFalse(manager.awaitReady(session, timeoutMs = 5_000L))
+    }
+
+    @Test
+    fun `T17 - forceStop does not give up the route`() = testScope.runTest {
+        val manager = managerAfterLastSession()
+
+        manager.forceStop()
+        advanceTimeBy(ONE_DAY_MS)
+
+        assertEquals(TorState.Stopped, manager.torState.value)
+        assertRouteIsTor()
+        verifyStarts(1)
+    }
+
+    @Test
+    fun `T18 - a restart that is already waiting for the lock does not undo a stop`() {
+        val scope = CoroutineScope(Dispatchers.IO)
+        val manager = TorManager(context = context, testScope = scope)
+        runBlocking { withTimeoutOrNull(REAL_TIMEOUT_MS) { manager.awaitReadyAfterStart() } }
+        manager.torServiceConnection.onServiceDisconnected(torProcess)
+
+        // Held past the delay, so the restart has woken up and stands in line behind the stop.
+        synchronized(manager) {
+            Thread.sleep(TorManager.RESTART_DELAY_MS + 500L)
+            manager.forceStop()
+        }
+        Thread.sleep(500L)
+        scope.cancel()
+
+        assertEquals(TorState.Stopped, manager.torState.value)
+        verifyStarts(1)
+    }
+
+    private suspend fun TorManager.awaitReadyAfterStart() {
+        ensureStarted(session)
+        torState.first { it == TorState.Connecting }
+        connect()
+    }
+
+    private companion object {
+        const val REAL_TIMEOUT_MS = 5_000L
+        const val ONE_DAY_MS = 86_400_000L
     }
 }

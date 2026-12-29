@@ -51,6 +51,7 @@ import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher
+import io.shellify.app.presentation.webview.TorExit
 import io.shellify.app.presentation.webview.WebViewIntentFactoryImpl
 import io.shellify.app.presentation.webview.WebViewServiceProvider
 import kotlinx.coroutines.CoroutineScope
@@ -137,7 +138,12 @@ class ShellifyApplication :
     }
 
     // Tor daemon manager — on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.
-    override val torManager by lazy { TorManager(this) }
+    override val torManager by lazy { TorManager(this, routing = geckoEngineManager.torRouting) }
+
+    private lateinit var torExitHost: TorExitHost
+    override val torExit by lazy { TorExit(torManager, torExitHost, applicationScope) }
+
+    internal suspend fun awaitDatabaseWrites() = database.awaitWrites()
 
     val notificationRepository by lazy { NotificationRepositoryImpl(database.notificationDao()) }
     override val saveNotification by lazy { SaveNotificationUseCase(notificationRepository) }
@@ -176,6 +182,7 @@ class ShellifyApplication :
 
     override fun onCreate() {
         super.onCreate()
+        torExitHost = TorExitHost(this)
         PwaShortcutManager.init(ShortcutActivity::class.java)
         // Preload all GeckoView .so files for every process (main + tab/gpu children).
         // Classloader injection alone is insufficient: libxul.so's transitive dep on

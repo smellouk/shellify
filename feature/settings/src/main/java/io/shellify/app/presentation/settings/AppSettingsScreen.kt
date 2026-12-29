@@ -698,16 +698,12 @@ fun AppSettingsScreen(
                     onToggle = viewModel::toggleUseTor,
                     icon = { Icon(Icons.Default.VpnLock, null) },
                     enabled = torEnabled,
-                    supportingContent = if (!torEnabled) {
-                        {
-                            Text(
-                                stringResource(R.string.settings_tor_requires_gecko),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    } else {
-                        null
+                    supportingContent = {
+                        Text(
+                            stringResource(if (torEnabled) R.string.settings_tor_enable_desc else R.string.settings_tor_requires_gecko),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     },
                 )
                 if (app.useTor && torEnabled) {

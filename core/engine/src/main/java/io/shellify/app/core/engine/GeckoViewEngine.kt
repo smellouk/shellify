@@ -71,9 +71,12 @@ class GeckoViewEngine(
         internal const val TOR_PROXY_HOST = "127.0.0.1"
         @Suppress("MagicNumber")
         internal const val TOR_PROXY_PORT = 9050
+
+        /** Reported when a page of a Tor app was not loaded because its traffic could not be sent through Tor. */
+        const val ERROR_TOR_ROUTING = -10_001
     }
 
-    /** Returns the ProxyConfig to use when opening a GeckoRuntime for [app]. */
+    /** Returns the route [app] requires before any of its sessions may open. */
     internal fun proxyConfigFor(app: WebApp): ProxyConfig =
         if (app.useTor) ProxyConfig.Socks5(TOR_PROXY_HOST, TOR_PROXY_PORT) else ProxyConfig.None
 
@@ -83,6 +86,7 @@ class GeckoViewEngine(
     private var session: GeckoSession? = null
     private var callback: BrowserEngineCallback? = null
     private var currentUrl: String? = null
+    private var lastRequestedUrl: String? = null
     private var currentTitle: String? = null
     private var canGoBackFlag = false
     private var geckoScrollY: Int = 0
@@ -105,8 +109,7 @@ class GeckoViewEngine(
     @androidx.annotation.MainThread
     fun reattachNotificationDelegate() {
         val cb = callback ?: return
-        val proxyConfig = lastApp?.let { proxyConfigFor(it) } ?: ProxyConfig.None
-        engineManager.getRuntime(proxyConfig).setWebNotificationDelegate(object : WebNotificationDelegate {
+        engineManager.getRuntime().setWebNotificationDelegate(object : WebNotificationDelegate {
             override fun onShowNotification(notification: WebNotification) {
                 dispatchNotification(notification, cb)
             }
@@ -137,8 +140,7 @@ class GeckoViewEngine(
 
         // WebNotificationDelegate is runtime-scoped (GeckoView 140 API) — one delegate for all sessions.
         // Overwrite on each createView so the active callback is always current.
-        // Request a proxy-aware runtime: Tor apps get Socks5("127.0.0.1", 9050); others use ProxyConfig.None.
-        engineManager.getRuntime(proxyConfigFor(app)).setWebNotificationDelegate(object : WebNotificationDelegate {
+        engineManager.getRuntime().setWebNotificationDelegate(object : WebNotificationDelegate {
             override fun onShowNotification(notification: WebNotification) {
                 dispatchNotification(notification, callback)
             }
@@ -173,8 +175,9 @@ class GeckoViewEngine(
         val s = GeckoSession(settings)
         uaOverride?.let { s.settings.userAgentOverride = it }
 
-        // Use the proxy-aware runtime so sessions for Tor apps route through SOCKS5.
-        s.open(engineManager.getRuntime(lastApp?.let { proxyConfigFor(it) } ?: ProxyConfig.None))
+        // A Tor session stays closed until loadUrl() has the proxy confirmed: opening one is enough
+        // for Gecko to start making connections.
+        if (torProxy() == null) s.open(engineManager.getRuntime())
 
         s.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
@@ -290,13 +293,8 @@ class GeckoViewEngine(
         // and BackgroundNotificationService (background) share the same delegate logic.
         // Persist the grant via StorageController so Notification.permission === 'granted'
         // survives page reloads — GeckoView's VALUE_ALLOW is per-request only without this.
-        // Use the same proxy-aware runtime that this session is opened on so that the
-        // StorageController.setPermission call targets the correct runtime instance.
-        // Calling getRuntime() without args defaults to ProxyConfig.None and would store the
-        // permission in the wrong runtime for Tor sessions, reverting to "default" on reload (CR-06).
         NotificationDelegateFactory.attach(s, cb) { perm ->
-            val proxyConfig = lastApp?.let { proxyConfigFor(it) } ?: ProxyConfig.None
-            engineManager.getRuntime(proxyConfig).storageController.setPermission(
+            engineManager.getRuntime().storageController.setPermission(
                 perm,
                 GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW,
             )
@@ -392,7 +390,7 @@ class GeckoViewEngine(
             session = newSession
 
             if (!urlToRestore.isNullOrBlank() && urlToRestore != "about:blank") {
-                newSession.loadUri(urlToRestore)
+                loadUrl(urlToRestore)
                 // No address in the log: it may belong to an incognito or Tor app.
                 Log.i(TAG, "Crash recovery: restoring the last page")
             }
@@ -403,8 +401,25 @@ class GeckoViewEngine(
     }
 
     override fun loadUrl(url: String) {
-        session?.loadUri(url)
+        lastRequestedUrl = url
+        val proxy = torProxy()
+        if (proxy == null) {
+            session?.loadUri(url)
+            return
+        }
+        engineManager.torRouting.enter(proxy) { isRouted ->
+            // The current session, not the one from the call: a crash may have replaced it.
+            val target = session ?: return@enter
+            if (isRouted) {
+                if (!target.isOpen) target.open(engineManager.getRuntime())
+                target.loadUri(url)
+            } else {
+                callback?.onError(ERROR_TOR_ROUTING, "Gecko did not accept the Tor proxy settings")
+            }
+        }
     }
+
+    private fun torProxy(): ProxyConfig.Socks5? = lastApp?.let { proxyConfigFor(it) } as? ProxyConfig.Socks5
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {
         val s = session ?: run { resultCallback?.invoke(null); return }
@@ -429,7 +444,9 @@ class GeckoViewEngine(
     }
 
     override fun reload() {
-        session?.reload()
+        val target = session ?: return
+        // A Tor session that was refused never opened, so there is no page to reload yet.
+        if (target.isOpen) target.reload() else lastRequestedUrl?.let { loadUrl(it) }
     }
 
     override fun stopLoading() {
@@ -457,11 +474,10 @@ class GeckoViewEngine(
     override fun clearCache(includeDiskFiles: Boolean) {
         try {
             val ctx = contextId
-            val proxyConfig = lastApp?.let { proxyConfigFor(it) } ?: ProxyConfig.None
             if (ctx != null) {
-                engineManager.getRuntime(proxyConfig).storageController.clearDataForSessionContext(ctx)
+                engineManager.getRuntime().storageController.clearDataForSessionContext(ctx)
             } else {
-                engineManager.getRuntime(proxyConfig).storageController.clearData(StorageController.ClearFlags.ALL)
+                engineManager.getRuntime().storageController.clearData(StorageController.ClearFlags.ALL)
             }
         } catch (e: Exception) {
             Log.e(TAG, "clearCache failed", e)

@@ -52,6 +52,18 @@ class WebViewErrorScreenScreenshotTest {
     }
 
     @Test
+    fun torUnavailable() {
+        render(WebLoadError.TorUnavailable)
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun sharedTorDown() {
+        render(WebLoadError.SharedTorDown)
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
     fun generic() {
         render(WebLoadError.Generic("net::ERR_FAILED"))
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)

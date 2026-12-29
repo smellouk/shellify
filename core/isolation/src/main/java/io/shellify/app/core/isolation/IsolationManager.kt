@@ -9,6 +9,7 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -91,6 +92,15 @@ class IsolationManager(
     /** Ends an ephemeral session: its partition is cleared instead of saved. */
     fun discardSession(isolationId: String) {
         scope.launch(start = CoroutineStart.UNDISPATCHED) { clearData(isolationId) }
+    }
+
+    /** Returns once the cookies of all closed sessions are on disk. */
+    suspend fun awaitSaved() {
+        scope.coroutineContext.job.children.forEach { it.join() }
+        withContext(Dispatchers.Main) {
+            CookieManager.getInstance().flush()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) WebViewProfileManager.flushCookies()
+        }
     }
 
     suspend fun clearData(isolationId: String) {

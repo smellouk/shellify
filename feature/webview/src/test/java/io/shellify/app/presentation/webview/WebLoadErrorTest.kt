@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.webview
 
+import io.shellify.app.core.engine.GeckoViewEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,5 +67,10 @@ class WebLoadErrorTest {
     @Test
     fun `from matching is case-insensitive`() {
         assertEquals(WebLoadError.NoInternet, WebLoadError.from(-2, "Net::ERR_INTERNET_DISCONNECTED"))
+    }
+
+    @Test
+    fun `a refused Tor route is recognised by its code`() {
+        assertEquals(WebLoadError.TorUnavailable, WebLoadError.from(GeckoViewEngine.ERROR_TOR_ROUTING, "any"))
     }
 }

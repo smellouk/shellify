@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.withTransaction
 import androidx.room.TypeConverters
 import io.shellify.app.core.crypto.CryptoManager
 import io.shellify.app.data.local.converter.IconSourceConverter
@@ -34,6 +35,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun notificationDao(): NotificationDao
     abstract fun networkRequestLogDao(): NetworkRequestLogDao
+
+    /** Returns once every write that was requested before is on disk: Room carries transactions out one by one. */
+    suspend fun awaitWrites() = withTransaction { }
 
     companion object {
         @Volatile

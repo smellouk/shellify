@@ -15,7 +15,10 @@ import io.shellify.app.data.local.AppDatabase
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -38,11 +41,13 @@ class BackupManager(
     private val simpleIconsManager: SimpleIconsManager,
 ) {
 
+    private val running = MutableStateFlow(0)
+
     // ── Public API ────────────────────────────────────────────────────────────
 
     /** Creates an encrypted .pwab file inside [directoryUri] (SAF tree URI). Returns the filename. */
     suspend fun backup(password: String, directoryUri: Uri): Result<String> =
-        withContext(Dispatchers.IO) {
+        uninterrupted {
             runCatching {
                 val zipBytes = buildZipArchive()
                 val encrypted = BackupCrypto.encrypt(zipBytes, password)
@@ -59,7 +64,7 @@ class BackupManager(
 
     /** Decrypts and restores a .pwab file from [sourceUri]. */
     suspend fun restore(password: String, sourceUri: Uri): Result<Unit> =
-        withContext(Dispatchers.IO) {
+        uninterrupted {
             runCatching {
                 val encrypted = context.contentResolver.openInputStream(sourceUri)!!.readBytes()
                 val zipBytes = try {
@@ -70,6 +75,21 @@ class BackupManager(
                 applyZipArchive(zipBytes)
             }
         }
+
+    /** Returns once no backup or restore is running. */
+    suspend fun awaitIdle() {
+        running.first { it == 0 }
+    }
+
+    // Leaving the settings screen must not leave half a file or half-restored data behind.
+    private suspend fun <T> uninterrupted(block: suspend () -> T): T {
+        running.update { it + 1 }
+        return try {
+            withContext(Dispatchers.IO + NonCancellable) { block() }
+        } finally {
+            running.update { it - 1 }
+        }
+    }
 
     // ── Build archive ─────────────────────────────────────────────────────────
 

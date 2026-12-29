@@ -450,6 +450,10 @@
     <string name="webview_error_ssl_body">Cette page présente un problème de sécurité et Shellify l\'a bloquée pour vous protéger.</string>
     <string name="webview_error_timeout_title">Délai d\'attente dépassé</string>
     <string name="webview_error_timeout_body">Le serveur a mis trop de temps à répondre. Réessayez plus tard.</string>
+    <string name="webview_error_tor_title">Tor ne protège pas cette page</string>
+    <string name="webview_error_tor_body">La connexion n\'a pas pu passer par Tor, rien n\'a donc été chargé. Réessayez.</string>
+    <string name="webview_error_shared_tor_title">Tor n\'est pas connecté</string>
+    <string name="webview_error_shared_tor_body">Une application Tor a été utilisée auparavant : vos autres applications GeckoView partagent sa connexion Tor. Réessayez, ou revenez à une connexion directe : fermez toutes les fenêtres de Shellify dans les applications récentes, ou touchez « Arrêter Tor et fermer Shellify » dans la notification de Shellify si elle est affichée.</string>
     <string name="webview_error_generic_title">Échec du chargement</string>
     <string name="webview_error_generic_body">Une erreur s\'est produite. Réessayez.</string>
     <!-- What's New screen -->
@@ -511,6 +515,8 @@
     <string name="bg_notification_service_title">Notifications Shellify</string>
     <string name="bg_notification_service_text" formatted="true">Maintien des notifications pour %s</string>
     <string name="bg_notification_service_text_generic">Maintien des notifications PWA</string>
+    <string name="bg_notification_tor_exit">Arrêter Tor et fermer Shellify</string>
+    <string name="bg_notification_tor_exit_text">Toutes les applications GeckoView utilisent Tor. Fermer Shellify arrête aussi ces notifications jusqu\'à la prochaine ouverture de l\'application.</string>
     <string name="test_app_name">Test App</string>
     <string name="test_url_example">https://example.com</string>
     <string name="webview_file_chooser_unavailable">Aucune application de cet appareil ne permet de choisir des fichiers.</string>
@@ -553,7 +559,7 @@
     <string name="settings_network_tor">Réseau &amp; Tor</string>
     <string name="settings_browser_network">Navigateur &amp; Réseau</string>
     <string name="settings_tor_enable">Router via Tor</string>
-    <string name="settings_tor_enable_desc">Tout le trafic de cette application est acheminé via le réseau Tor</string>
+    <string name="settings_tor_enable_desc">Dès que cette application est ouverte, toutes les applications GeckoView passent par Tor jusqu\'à la fermeture complète de Shellify</string>
     <string name="settings_tor_requires_gecko">Nécessite le moteur GeckoView</string>
     <string name="settings_tor_preserve_identity">Conserver l\'identité Tor</string>
     <string name="settings_tor_preserve_identity_desc">Conserve le même circuit Tor entre les sessions</string>

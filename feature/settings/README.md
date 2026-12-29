@@ -61,9 +61,10 @@ A new **Privacy** section was inserted between the **Control center** section an
 A **Tor** section was inserted after the **Browser Engine** section. It contains:
 
 1. **Route through Tor** toggle (`settings_tor_enable`) — enabled only when `engineType == GECKOVIEW`.
-   When `SystemWebView` is selected, an info banner (`settings_tor_requires_gecko`) is shown instead.
+   Its description says that the other GeckoView apps then use Tor too until Shellify is closed
+   (`settings_tor_enable_desc`), or, with `SystemWebView`, that Tor needs GeckoView (`settings_tor_requires_gecko`).
 2. **Preserve Tor identity** toggle (`settings_tor_preserve_identity`) — visible only when `useTor == true`.
-   When enabled, a stable circuit is reused across sessions for the same app.
+   Has no effect of its own: circuits now always survive the end of a session (see `core/engine/README.md`).
 3. **New Tor identity** clickable row (`settings_tor_new_identity`) — visible only when `useTor == true`.
    Clicking emits `AppSettingsCommand.NewTorIdentity`, which is forwarded by the NavHost caller to
    `ShellifyApplication.torManager.newIdentity()`. Activities and NavHost may access `core:*`

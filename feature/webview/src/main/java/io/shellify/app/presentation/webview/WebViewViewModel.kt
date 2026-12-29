@@ -3,12 +3,14 @@ package io.shellify.app.presentation.webview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
+import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
@@ -20,17 +22,16 @@ import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 class WebViewViewModel(
     private val initialApp: WebApp,
@@ -98,6 +99,12 @@ class WebViewViewModel(
     private var readyApp: WebApp? = null
     private var firstLoadJob: Job? = null
 
+    // A Tor app whose page is held back until Tor is connected.
+    private var appAwaitingTor: WebApp? = null
+    private var torTimeout: Job? = null
+    private var isTorSessionOpen = false
+    private var hasLoadFailedWithoutTor = false
+
     init {
         viewModelScope.launch {
             val authState = resolveAuthState()
@@ -116,6 +123,7 @@ class WebViewViewModel(
             viewModelScope.launch {
                 tm.torState.collect { newState ->
                     _uiState.update { it.copy(torState = newState) }
+                    onTorStateChanged(newState)
                 }
             }
         }
@@ -162,10 +170,17 @@ class WebViewViewModel(
         // Suppress errors that arrive while the Tor circuit is not yet ready. They indicate
         // SOCKS-proxy unavailability (expected during bootstrapping), not real page failures.
         // The Tor connecting overlay covers the screen during this phase, so surfacing an
-        // error screen here would be confusing and is immediately overwritten anyway.
-        if (initialApp.useTor && _uiState.value.torState !is TorState.Ready) return
+        // error screen here would be confusing; the page is loaded again once Tor is back.
+        val isTorDown = initialApp.useTor && _uiState.value.torState !is TorState.Ready
+        if (isTorDown && code != GeckoViewEngine.ERROR_TOR_ROUTING) {
+            hasLoadFailedWithoutTor = true
+            return
+        }
         loadFailed = true
-        _uiState.update { it.copy(error = WebLoadError.from(code, desc), isPageLoaded = true) }
+        val isCutOff = isCutOffWithTor()
+        if (isCutOff) hasLoadFailedWithoutTor = true
+        val error = if (isCutOff) WebLoadError.SharedTorDown else WebLoadError.from(code, desc)
+        _uiState.update { it.copy(error = error, isPageLoaded = true) }
     }
 
     fun onSslError(error: String) {
@@ -173,8 +188,20 @@ class WebViewViewModel(
         _uiState.update { it.copy(error = WebLoadError.SslError, isPageLoaded = true) }
     }
 
+    /** Whether a plain app has no connection because an earlier Tor app put the whole process on Tor. */
+    private fun isCutOffWithTor(): Boolean = !initialApp.useTor && initialApp.engineType == EngineType.GECKOVIEW &&
+        torManager?.isSharedByAllApps?.value == true && _uiState.value.torState !is TorState.Ready
+
     fun onRetry() {
+        if (appAwaitingTor != null) {
+            onTorRetry()
+            return
+        }
         _uiState.update { it.copy(isRetrying = true) }
+        if (isCutOffWithTor()) {
+            reconnectSharedTor()
+            return
+        }
         viewModelScope.launch { _commands.emit(WebViewCommand.Reload) }
     }
 
@@ -194,8 +221,7 @@ class WebViewViewModel(
         val updated = currentApp().copy(adBlockEnabled = on)
         _uiState.update { it.copy(app = updated) }
         viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
-        val currentUrl = updated.url
-        viewModelScope.launch { _commands.emit(WebViewCommand.LoadUrl(currentUrl)) }
+        openAgain(updated)
     }
 
     fun onTranslateChanged(on: Boolean) {
@@ -217,11 +243,16 @@ class WebViewViewModel(
     }
 
     fun onClearData() {
-        val app = currentApp()
         viewModelScope.launch {
             clearSessionData()
-            _commands.emit(WebViewCommand.LoadUrl(app.url))
+            openAgain(currentApp())
         }
+    }
+
+    // Takes the full path, so that a Tor app waits for Tor and a link that is still waiting is not lost.
+    // An Activity that was recreated meanwhile and is still locked opens the page itself once unlocked.
+    private fun openAgain(app: WebApp) {
+        if (readyApp != null) onAppReady(app)
     }
 
     /** True when the app must now run elsewhere than in the partition this session was opened with. */
@@ -243,6 +274,7 @@ class WebViewViewModel(
     }
 
     fun onSessionEnd() {
+        releaseTor()
         if (initialApp.alwaysIncognito) {
             isolationManager.discardSession(sessionIsolationId)
         } else {
@@ -250,25 +282,14 @@ class WebViewViewModel(
         }
     }
 
-    /**
-     * Called from Activity.onStop(). Notifies TorManager that this app's session has ended
-     * so it can schedule daemon shutdown if no other Tor apps remain.
-     */
-    fun onSessionStop() {
-        val app = _uiState.value.app ?: return
-        if (app.useTor) {
-            torManager?.releaseApp(app.id, app.preserveTorIdentity)
-        }
-    }
+    override fun onCleared() = releaseTor()
 
     /**
-     * Overload that accepts an explicit [app] — used by tests to verify releaseApp is called
-     * with the correct app identity without depending on the ViewModel's internal state.
+     * Called whenever the Activity becomes visible. Android may refuse to restart Tor while the app is in
+     * the background, so a daemon that died there is started again here. The page itself is left as it is.
      */
-    fun onSessionStop(app: WebApp) {
-        if (app.useTor) {
-            torManager?.releaseApp(app.id, app.preserveTorIdentity)
-        }
+    fun onSessionStart() {
+        if (isTorSessionOpen) openTorSession()
     }
 
     /**
@@ -279,9 +300,7 @@ class WebViewViewModel(
         // Left the partition and came back to it before the restart: the page was closed all the same.
         val linkToOpen = link ?: linkForNextSession.takeIf { isPartitionLeft }
         isPartitionLeft = false
-        readyApp = null
-        firstLoadJob?.cancel()
-        dropReplayed { it is WebViewCommand.LoadUrl }
+        dropWaitingLoad()
         storeLink(linkToOpen)
     }
 
@@ -292,8 +311,12 @@ class WebViewViewModel(
     fun onLinkReceived(link: String?) {
         if (!storeLink(link)) return
         val app = readyApp ?: return // Also after [onPartitionLeft]: the next session opens it.
-        // Tor may have stopped while the app was in the background, so take the full path again.
-        if (firstLoadJob?.isActive != true) onAppReady(app)
+        when {
+            firstLoadJob?.isActive == true -> Unit
+            // Tor may have stopped while the app was in the background, so take the full path again.
+            appAwaitingTor == null -> onAppReady(app)
+            _uiState.value.error != null -> onTorRetry()
+        }
     }
 
     /**
@@ -313,8 +336,15 @@ class WebViewViewModel(
      */
     fun onPartitionLeft() {
         isPartitionLeft = true
+        dropWaitingLoad()
+    }
+
+    private fun dropWaitingLoad() {
         readyApp = null
         firstLoadJob?.cancel()
+        if (appAwaitingTor != null) torTimeout?.cancel()
+        appAwaitingTor = null
+        hasLoadFailedWithoutTor = false
         dropReplayed { it is WebViewCommand.LoadUrl }
         onOpenLinkDismissed()
     }
@@ -336,10 +366,7 @@ class WebViewViewModel(
      * Called when authentication is resolved and the app is ready to load. Loads [pendingLink] if
      * there is one, otherwise the app's own address.
      *
-     * For non-Tor apps, emits LoadUrl immediately.
-     * For Tor apps (per T-02-23), gates the LoadUrl on TorState.Ready to prevent
-     * pre-circuit traffic leaks. Also starts TorManager and registers preserve-identity
-     * tracking when applicable (per D-07).
+     * Tor apps load nothing before Tor is connected (T-02-23).
      */
     fun onAppReady(app: WebApp) {
         if (isPartitionLeft) return
@@ -349,32 +376,82 @@ class WebViewViewModel(
             firstLoadJob = viewModelScope.launch { emitFirstLoad(app) }
             return
         }
-        // Tor path: start the daemon and gate page load on TorState.Ready.
-        torManager?.let { tm ->
-            tm.ensureStarted(app.id, preserveIdentity = app.preserveTorIdentity)
-            if (app.preserveTorIdentity) {
-                tm.registerPreserveIdentityApp(app.id)
-            }
-            firstLoadJob = viewModelScope.launch {
-                // Wait for the Tor circuit to be established before loading any URL.
-                // This is the critical gate that prevents DNS and traffic leaks (T-02-23).
-                // Also handles TorState.Error so the coroutine is not suspended indefinitely
-                // when TorService fails to start (CR-02).
-                // withTimeoutOrNull guards against TorService hanging silently (e.g. native
-                // binary crash with no onServiceDisconnected, or registerReceiver failure) —
-                // without it the overlay freezes the UI forever (CR-07).
-                val state = withTimeoutOrNull(TOR_STARTUP_TIMEOUT_MS) {
-                    tm.torState.filter { it is TorState.Ready || it is TorState.Error }.first()
-                } ?: TorState.Error("Tor startup timed out after ${TOR_STARTUP_TIMEOUT_MS / 1_000}s")
-                if (state is TorState.Error) {
-                    _uiState.update { it.copy(error = WebLoadError.from(-1, state.message)) }
-                    return@launch
-                }
-                emitFirstLoad(app)
-            }
-        } ?: run {
-            // Fallback if TorManager not wired (should not happen in production)
+        if (torManager == null) {
+            _uiState.update { it.copy(error = WebLoadError.TorUnavailable, isPageLoaded = true) }
+            return
+        }
+        appAwaitingTor = app
+        openTorSession()
+        showTorConnecting(torManager)
+        startTorTimeout()
+        // Tor may have been connected all along, in which case no change will be reported.
+        if (torManager.torState.value is TorState.Ready) onTorStateChanged(TorState.Ready)
+    }
+
+    /** Starts Tor again after it failed or timed out. */
+    fun onTorRetry() {
+        val tm = torManager ?: return
+        if (tm.torState.value is TorState.Ready) return
+        showTorConnecting(tm)
+        tm.retry()
+        if (appAwaitingTor != null) startTorTimeout()
+    }
+
+    // After a timeout the manager is still connecting, so it has no change to report.
+    private fun showTorConnecting(tm: TorManager) {
+        val state = tm.torState.value
+        val error = if (initialApp.useTor) null else _uiState.value.error
+        _uiState.update { it.copy(error = error, torState = if (state is TorState.Connecting) state else it.torState) }
+    }
+
+    // The page is loaded again by onTorStateChanged(). A daemon that is still connecting is given its time first.
+    private fun reconnectSharedTor() {
+        hasLoadFailedWithoutTor = true
+        if (_uiState.value.torState !is TorState.Connecting) onTorRetry()
+        if (torTimeout?.isActive != true) startTorTimeout()
+    }
+
+    private fun openTorSession() {
+        isTorSessionOpen = true
+        torManager?.ensureStarted(this)
+    }
+
+    private fun releaseTor() {
+        isTorSessionOpen = false
+        appAwaitingTor = null
+        torTimeout?.cancel()
+        torManager?.release(this)
+    }
+
+    private fun onTorStateChanged(state: TorState) {
+        val app = appAwaitingTor
+        if (state is TorState.Error) {
+            torTimeout?.cancel()
+            _uiState.update { it.copy(isRetrying = false) }
+        }
+        if (state is TorState.Error && app != null) {
+            _uiState.update { it.copy(error = WebLoadError.from(-1, state.message)) }
+        }
+        if (state !is TorState.Ready) return
+        torTimeout?.cancel()
+        appAwaitingTor = null
+        if (app != null) {
+            _uiState.update { it.copy(error = null) }
             firstLoadJob = viewModelScope.launch { emitFirstLoad(app) }
+        } else if (hasLoadFailedWithoutTor && !isPartitionLeft) {
+            viewModelScope.launch { _commands.emit(WebViewCommand.Reload) }
+        }
+        hasLoadFailedWithoutTor = false
+    }
+
+    // TorService can hang without ever reporting an error, which would leave the overlay up forever (CR-07).
+    private fun startTorTimeout() {
+        torTimeout?.cancel()
+        torTimeout = viewModelScope.launch {
+            delay(TOR_STARTUP_TIMEOUT_MS)
+            val message = "Tor startup timed out after ${TOR_STARTUP_TIMEOUT_MS / 1_000}s"
+            val error = if (initialApp.useTor) WebLoadError.from(-1, message) else WebLoadError.SharedTorDown
+            _uiState.update { it.copy(error = error, isRetrying = false, torState = TorState.Error(message)) }
         }
     }
 
@@ -421,7 +498,7 @@ class WebViewViewModel(
         deleteAllAppsUseCase.invoke()
         themeManager?.clearAll()
         passwordManager.clearAll()
-        // Stop the Tor daemon so its foreground service notification disappears with the data (WR-01).
+        // Tor must not keep running once the data is gone (WR-01).
         torManager?.forceStop()
         _uiState.update { it.copy(showPanicConfirm = false) }
         _commands.emit(WebViewCommand.NavigateHome)

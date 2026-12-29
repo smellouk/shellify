@@ -194,9 +194,9 @@ sequenceDiagram
 
 `WebViewActivity.applyTaskDescription(app)` is called from `onResume()`. When `app.stealthMode = true`, the Activity shows generic Shellify branding (`R.string.app_name`, null icon, white background) instead of the PWA's name and icon in Android recents. Per D-01: stealth mode prevents observers from identifying which PWA the user is browsing.
 
-### Cookie auto-wipe — `onStop`
+### Cookie auto-wipe
 
-`WebViewActivity.onStop()` calls `viewModel.onSessionStop()`. When `app.cookieAutoWipe = true`, the ViewModel launches `isolationManager.clearData(isolationId)` in `viewModelScope`. Per D-05: auto-wipe is a separate concern from incognito — it keeps cookies during the session but clears on close.
+`WebApp.cookieAutoWipe` is stored but not acted on yet: nothing in this module clears the profile when the app is closed.
 
 ### alwaysIncognito — `initWithApp`
 
@@ -242,9 +242,11 @@ An engine keeps the partition it was created with, and reopening an app only bri
 
 **TorManager wiring:** `ShellifyApplication` exposes `override val torManager by lazy { TorManager(this) }` and `WebViewServiceProvider` declares `val torManager: TorManager`. `WebViewViewModel.Factory` passes it through.
 
-**Traffic-leak prevention gate (T-02-23):** `WebViewViewModel.onAppReady(app)` routes initial page loads. For Tor apps (`app.useTor == true`), it calls `torManager.ensureStarted(...)` and suspends until `torManager.torState.filter { it is TorState.Ready }.first()` before emitting `WebViewCommand.LoadUrl`. Non-Tor apps receive `LoadUrl` immediately. `WebViewActivity.startLoading()` calls `viewModel.onAppReady(pwaApp)` instead of `engine.loadUrl()` directly.
+**Traffic-leak prevention gate (T-02-23):** `WebViewViewModel.onAppReady(app)` routes initial page loads. For Tor apps (`app.useTor == true`), it calls `torManager.ensureStarted(...)` and emits `WebViewCommand.LoadUrl` only once `torState` is `Ready`. Without a `TorManager` it shows an error instead of loading. Non-Tor apps receive `LoadUrl` immediately. `WebViewActivity.startLoading()` calls `viewModel.onAppReady(pwaApp)` instead of `engine.loadUrl()` directly.
 
-**ProxyConfig threading (GeckoViewEngine):** `GeckoViewEngine.proxyConfigFor(app)` returns `ProxyConfig.Socks5("127.0.0.1", 9050)` when `app.useTor == true`, else `ProxyConfig.None`. `createView()` and `buildSession()` pass this to `engineManager.getRuntime(proxyConfig)`, routing all GeckoView network traffic through the Tor SOCKS5 proxy.
+**Second gate (GeckoViewEngine):** `loadUrl()` of a Tor app opens its Gecko session only after `GeckoTorRouting.enter()` has confirmed the proxy. If Gecko refuses it, the error screen shows `WebLoadError.TorUnavailable` and nothing is loaded.
+
+**Plain apps on Tor:** Once a Tor app was used, all GeckoView apps use Tor until the process ends; see `core/engine/README.md`. If a plain one fails while Tor is down, it shows `WebLoadError.SharedTorDown`. Its Retry waits for a daemon that is connecting, or replaces one that failed, and the page is loaded again when Tor is back.
 
 **Bootstrap chip:** `addTorBootstrapChipOverlay()` adds a composable overlay in the top-left toolbar area. When `uiState.torState is TorState.Connecting`, an `AnimatedVisibility` block renders a pulsing `VpnLock` icon + `R.string.webview_tor_connecting` label (0.5→1.0 alpha, 1200ms repeat). The chip fades out (`tween(300)`) when the state transitions to `TorState.Ready`.
 
@@ -252,4 +254,13 @@ An engine keeps the partition it was created with, and reopening an app only bri
 
 **Identity rotation:** `WebViewControlCenterSheet` shows a "New Tor identity" row (`Icons.Default.Refresh`, `R.string.webview_control_new_tor_identity`) only when `pwaApp.useTor == true`. Tap calls `viewModel.onNewTorIdentity()` → `torManager.newIdentity()` → emits `WebViewCommand.NewTorIdentityRequested`. The `torState` flow automatically cycles `Ready → Connecting → Ready` as the daemon establishes a new circuit.
 
-**Session lifecycle:** `WebViewActivity.onStop()` calls `viewModel.onSessionStop()` which calls `torManager.releaseApp(app.id, app.preserveTorIdentity)` for Tor apps. The daemon shuts down after `TorManager.GRACE_PERIOD_MS` (30s) when all non-identity-preserving apps have released.
+**Session lifecycle:** A Tor session lasts from `onAppReady()` to `onSessionEnd()`/`onCleared()`, so Tor keeps running while the app is in the background and the page is not reloaded on return. `WebViewActivity.onStart()` calls `viewModel.onSessionStart()`, which starts a daemon again that died in the background, where Android may refuse a restart. If a page failed while Tor was down, it is reloaded once when Tor is back.
+
+**Background notifications:** `BackgroundNotificationService` holds its own Tor session. It opens the page of a Tor app only once Tor is ready and the route is confirmed, and stops itself otherwise. When the partition changes, it closes the running session or abandons the pending attempt first, releases that Tor session and goes through the same gate again with a new one.
+
+**Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup and pending database and cookie writes are done, in two cases:
+
+- Shellify was closed in the recent apps and no Tor app is left, but `BackgroundNotificationService` still serves a plain app. Android then starts the service again for that app (`START_REDELIVER_INTENT`), in a new process with a direct route. Without the service, Android ends the process itself.
+- The user taps "Stop Tor and close Shellify" in the service notification, which is offered while the process is on Tor. This also ends the background notifications, of Tor apps too, until an app is opened again.
+
+**Retry:** The connecting overlay's Retry button calls `viewModel.onTorRetry()`, which replaces the daemon.

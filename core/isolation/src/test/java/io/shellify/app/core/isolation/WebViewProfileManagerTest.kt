@@ -2,6 +2,7 @@ package io.shellify.app.core.isolation
 
 import android.net.Uri
 import android.webkit.WebView
+import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import io.mockk.every
@@ -57,5 +58,15 @@ class WebViewProfileManagerTest {
         WebViewProfileManager.applyProfile(webView, "iso-1")
 
         verify(exactly = 0) { store.deleteProfile("pwa_incognito_running") }
+    }
+
+    @Test
+    fun `before the process ends the cookies of shared and private profiles are saved`() {
+        val profiles = listOf("pwa_cat_1", "pwa_iso-1").associateWith { mockk<Profile>(relaxed = true) }
+        profiles.forEach { (name, profile) -> every { store.getProfile(name) } returns profile }
+
+        WebViewProfileManager.flushCookies()
+
+        profiles.values.forEach { verify(exactly = 1) { it.cookieManager.flush() } }
     }
 }

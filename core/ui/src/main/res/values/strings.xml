@@ -168,6 +168,10 @@
     <string name="webview_error_ssl_body">This page has a security issue and Shellify blocked it to keep you safe.</string>
     <string name="webview_error_timeout_title">Request timed out</string>
     <string name="webview_error_timeout_body">The server took too long to respond. Try again later.</string>
+    <string name="webview_error_tor_title">Tor is not protecting this page</string>
+    <string name="webview_error_tor_body">The connection couldn\'t be routed through Tor, so nothing was loaded. Try again.</string>
+    <string name="webview_error_shared_tor_title">Tor is not connected</string>
+    <string name="webview_error_shared_tor_body">A Tor app was used earlier, so your other GeckoView apps share its Tor connection. Try again, or go back to a direct connection: close all Shellify windows in the recent apps, or tap \"Stop Tor and close Shellify\" in Shellify\'s notification if it is shown.</string>
     <string name="webview_error_generic_title">Page failed to load</string>
     <string name="webview_error_generic_body">Something went wrong. Try again.</string>
 
@@ -564,6 +568,8 @@
     <string name="bg_notification_service_title">Shellify notifications</string>
     <string name="bg_notification_service_text" formatted="true">Keeping notifications alive for %s</string>
     <string name="bg_notification_service_text_generic">Keeping PWA notifications alive</string>
+    <string name="bg_notification_tor_exit">Stop Tor and close Shellify</string>
+    <string name="bg_notification_tor_exit_text">All GeckoView apps are using Tor. Closing Shellify also stops these notifications until you open the app again.</string>
     <string name="test_app_name">Test App</string>
     <string name="test_url_example">https://example.com</string>
 
@@ -610,7 +616,7 @@
     <string name="settings_network_tor">Network &amp; Tor</string>
     <string name="settings_browser_network">Browser &amp; Network</string>
     <string name="settings_tor_enable">Route through Tor</string>
-    <string name="settings_tor_enable_desc">All traffic from this app is routed through the Tor network</string>
+    <string name="settings_tor_enable_desc">Once this app is opened, all GeckoView apps use Tor until Shellify is closed completely</string>
     <string name="settings_tor_requires_gecko">Requires GeckoView engine</string>
     <string name="settings_tor_preserve_identity">Preserve Tor identity</string>
     <string name="settings_tor_preserve_identity_desc">Keeps the same Tor circuit between sessions</string>

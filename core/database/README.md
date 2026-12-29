@@ -18,7 +18,7 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 
 | Class | Role |
 |---|---|
-| `AppDatabase` | `@Database` root — opens the SQLCipher-encrypted file; receives passphrase from `CryptoManager.databasePassphrase()` |
+| `AppDatabase` | `@Database` root — opens the SQLCipher-encrypted file; receives passphrase from `CryptoManager.databasePassphrase()`; `awaitWrites()` waits for earlier writes |
 | `WebAppEntity` | `@Entity(tableName = "web_apps")` with `@PrimaryKey` |
 | `CategoryEntity` | `@Entity(tableName = "categories")` with `@PrimaryKey`; `WebAppEntity` holds a `@ForeignKey` reference |
 | `WebAppDao` | `@Dao` — `getAll()`, `getAllAsFlow()`, `getById(id)`, `upsert(entity)`, `deleteById(id)` |
