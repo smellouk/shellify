@@ -226,7 +226,7 @@ fun WebViewControlCenterSheet(
                             modifier = Modifier
                                 .size(Dimens.sizeSm)
                                 .clickable {
-                                    Toast.makeText(context, newIdentityLabel, Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, R.string.webview_tor_connecting, Toast.LENGTH_SHORT).show()
                                     onNewTorIdentity()
                                 },
                         )

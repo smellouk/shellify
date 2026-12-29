@@ -20,7 +20,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
-import net.freehaven.tor.control.TorControlConnection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,21 +38,20 @@ class TorManagerTest {
     private val prefs = FakeGeckoPrefStore()
     private val routing = GeckoTorRouting(prefs, testScope)
 
-    private fun buildManager(controlConnection: TorControlConnection? = null) = TorManager(
+    private fun buildManager() = TorManager(
         context = context,
-        controlConnection = controlConnection,
         testScope = testScope,
         routing = routing,
     )
 
-    private fun TestScope.startedManager(): TorManager = buildManager().also {
-        it.ensureStarted(session)
+    private fun TestScope.startedManager(keepIdentity: Boolean = true): TorManager = buildManager().also {
+        it.ensureStarted(session, keepIdentity)
         runCurrent()
         it.connect()
     }
 
     /** A Tor app that was let in and has been closed again. */
-    private suspend fun TestScope.managerAfterLastSession(): TorManager = startedManager().also {
+    private suspend fun TestScope.managerAfterLastSession(keepIdentity: Boolean = true): TorManager = startedManager(keepIdentity).also {
         assertTrue(routing.enter())
         it.release(session)
         runCurrent()
@@ -100,17 +98,82 @@ class TorManagerTest {
     }
 
     @Test
-    fun `T4 - newIdentity invokes signal NEWNYM on the injected TorControlConnection exactly once`() =
-        testScope.runTest {
-            val mockConnection = mockk<TorControlConnection>(relaxed = true)
-            val manager = buildManager(controlConnection = mockConnection)
+    fun `T4 - a new identity replaces the daemon and stays on Tor meanwhile`() = testScope.runTest {
+        val manager = startedManager()
+        assertTrue(routing.enter())
 
-            manager.newIdentity()
-            // Allow the coroutine to run.
-            testDispatcher.scheduler.advanceUntilIdle()
+        manager.newIdentity()
 
-            verify(exactly = 1) { mockConnection.signal("NEWNYM") }
-        }
+        assertEquals(TorState.Connecting, manager.torState.value)
+        assertRouteIsTor()
+        verify(exactly = 1) { context.unbindService(any()) }
+        verifyStarts(2)
+        manager.connect()
+    }
+
+    @Test
+    fun `T4b - without a connected daemon there is no identity to replace`() = testScope.runTest {
+        val manager = buildManager()
+
+        manager.newIdentity()
+        assertEquals(TorState.Stopped, manager.torState.value)
+
+        manager.ensureStarted(session)
+        runCurrent()
+        manager.newIdentity()
+        verifyStarts(1)
+    }
+
+    @Test
+    fun `T4c - an app that does not keep its identity waits for a new one`() = testScope.runTest {
+        val manager = managerAfterLastSession()
+
+        manager.ensureStarted("next", keepIdentity = false)
+
+        // At once, so that the caller cannot mistake the old circuits for its own.
+        assertEquals(TorState.Connecting, manager.torState.value)
+        runCurrent()
+        verifyStarts(2)
+    }
+
+    @Test
+    fun `T4d - the identity of an app that does not keep it is not passed on to the next one`() = testScope.runTest {
+        val manager = managerAfterLastSession(keepIdentity = false)
+        verifyStarts(1)
+
+        manager.ensureStarted("next", keepIdentity = true)
+        runCurrent()
+        verifyStarts(2)
+
+        manager.connect()
+        manager.release("next")
+        manager.ensureStarted("third", keepIdentity = true)
+        runCurrent()
+        verifyStarts(2)
+    }
+
+    @Test
+    fun `T4e - apps that are open are not cut off by another one, nor by coming back themselves`() = testScope.runTest {
+        val manager = startedManager()
+
+        manager.ensureStarted("beside", keepIdentity = false)
+        manager.ensureStarted("beside", keepIdentity = false)
+        runCurrent()
+
+        assertEquals(TorState.Ready, manager.torState.value)
+        verifyStarts(1)
+    }
+
+    @Test
+    fun `T4f - without a new identity nothing is reported as connected`() = testScope.runTest {
+        val manager = managerAfterLastSession(keepIdentity = false)
+        every { context.bindService(any(), any<ServiceConnection>(), any<Int>()) } returns false
+
+        assertFalse(manager.awaitReady("next", timeoutMs = 5_000L))
+
+        assertTrue(manager.torState.value is TorState.Error)
+        assertRouteIsTor()
+    }
 
     @Test
     fun `T5 - torState transitions to Error when TorService process dies unexpectedly`() {

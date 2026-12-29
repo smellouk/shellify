@@ -619,9 +619,9 @@
     <string name="settings_tor_enable_desc">Once this app is opened, all GeckoView apps use Tor until Shellify is closed completely</string>
     <string name="settings_tor_requires_gecko">Requires GeckoView engine</string>
     <string name="settings_tor_preserve_identity">Preserve Tor identity</string>
-    <string name="settings_tor_preserve_identity_desc">Keeps the same Tor circuit between sessions</string>
+    <string name="settings_tor_preserve_identity_desc">When off, Tor reconnects with new circuits when you open this app after all Tor apps were closed. When on, the connection is kept, but Tor may still change circuits by itself.</string>
     <string name="settings_tor_new_identity">New Tor identity</string>
-    <string name="settings_tor_new_identity_desc">Rotate to a new Tor circuit</string>
+    <string name="settings_tor_new_identity_desc">Reconnects Tor with new circuits for all GeckoView apps. Cookies and sign-ins are kept.</string>
 
     <!-- Tor connecting overlay and control center (TOR-01, TOR-05) -->
     <string name="webview_tor_connecting">Connecting to Tor network…</string>

@@ -562,9 +562,9 @@
     <string name="settings_tor_enable_desc">بمجرد فتح هذا التطبيق، تستخدم كل تطبيقات GeckoView شبكة Tor إلى أن يُغلق Shellify تمامًا</string>
     <string name="settings_tor_requires_gecko">يتطلب محرك GeckoView</string>
     <string name="settings_tor_preserve_identity">الحفاظ على هوية Tor</string>
-    <string name="settings_tor_preserve_identity_desc">يحافظ على نفس دائرة Tor بين الجلسات</string>
+    <string name="settings_tor_preserve_identity_desc">عند الإيقاف، يعيد Tor الاتصال بدوائر جديدة عند فتح هذا التطبيق بعد إغلاق جميع تطبيقات Tor. عند التشغيل، يُحتفظ بالاتصال، لكن قد يغيّر Tor الدوائر من تلقاء نفسه.</string>
     <string name="settings_tor_new_identity">هوية Tor جديدة</string>
-    <string name="settings_tor_new_identity_desc">التحويل إلى دائرة Tor جديدة</string>
+    <string name="settings_tor_new_identity_desc">يعيد اتصال Tor بدوائر جديدة لجميع تطبيقات GeckoView. تبقى ملفات تعريف الارتباط وعمليات تسجيل الدخول محفوظة.</string>
     <string name="webview_tor_connecting">جارٍ الاتصال بشبكة Tor…</string>
     <string name="webview_tor_loading">جارٍ التحميل عبر Tor…</string>
     <string name="webview_tor_requires_geckoview">GeckoView مطلوب لتوجيه Tor. يرجى تثبيت GeckoView من الإعدادات.</string>

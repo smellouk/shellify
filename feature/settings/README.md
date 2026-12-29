@@ -64,7 +64,7 @@ A **Tor** section was inserted after the **Browser Engine** section. It contains
    Its description says that the other GeckoView apps then use Tor too until Shellify is closed
    (`settings_tor_enable_desc`), or, with `SystemWebView`, that Tor needs GeckoView (`settings_tor_requires_gecko`).
 2. **Preserve Tor identity** toggle (`settings_tor_preserve_identity`) — visible only when `useTor == true`.
-   Has no effect of its own: circuits now always survive the end of a session (see `core/engine/README.md`).
+   When off, the app gets new circuits when it is opened after all Tor apps were closed (see `core/engine/README.md`).
 3. **New Tor identity** clickable row (`settings_tor_new_identity`) — visible only when `useTor == true`.
    Clicking emits `AppSettingsCommand.NewTorIdentity`, which is forwarded by the NavHost caller to
    `ShellifyApplication.torManager.newIdentity()`. Activities and NavHost may access `core:*`

@@ -562,9 +562,9 @@
     <string name="settings_tor_enable_desc">Dès que cette application est ouverte, toutes les applications GeckoView passent par Tor jusqu\'à la fermeture complète de Shellify</string>
     <string name="settings_tor_requires_gecko">Nécessite le moteur GeckoView</string>
     <string name="settings_tor_preserve_identity">Conserver l\'identité Tor</string>
-    <string name="settings_tor_preserve_identity_desc">Conserve le même circuit Tor entre les sessions</string>
+    <string name="settings_tor_preserve_identity_desc">Désactivé : Tor se reconnecte avec de nouveaux circuits quand vous ouvrez cette application après la fermeture de toutes les applications Tor. Activé : la connexion est conservée, mais Tor peut changer de circuit de lui-même.</string>
     <string name="settings_tor_new_identity">Nouvelle identité Tor</string>
-    <string name="settings_tor_new_identity_desc">Basculer vers un nouveau circuit Tor</string>
+    <string name="settings_tor_new_identity_desc">Reconnecte Tor avec de nouveaux circuits pour toutes les applications GeckoView. Les cookies et les connexions aux sites sont conservés.</string>
     <string name="webview_tor_connecting">Connexion au réseau Tor…</string>
     <string name="webview_tor_loading">Chargement via Tor…</string>
     <string name="webview_tor_requires_geckoview">GeckoView est requis pour le routage Tor. Veuillez installer GeckoView dans les paramètres.</string>

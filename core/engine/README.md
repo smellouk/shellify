@@ -200,7 +200,7 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 | `TorState.Stopped` | Daemon not running (initial state) |
 | `TorState.Connecting` | Daemon starting, circuit not yet established |
 | `TorState.Ready` | Circuit established; `loadUrl()` is unblocked |
-| `TorState.Error(message)` | Error (e.g. NEWNYM failed) |
+| `TorState.Error(message)` | Tor could not be started, or died too often |
 
 ### TorManager
 
@@ -212,18 +212,19 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 
 | Method | Description |
 |--------|-------------|
-| `ensureStarted(session)` | Registers the session and starts TorService if it is not running |
-| `awaitReady(session, timeoutMs)` | Same, but suspends until the first circuit; returns false on failure or timeout |
+| `ensureStarted(session, keepIdentity)` | Registers the session and starts TorService if it is not running |
+| `awaitReady(session, timeoutMs, keepIdentity)` | Same, but suspends until the first circuit; returns false on failure or timeout |
 | `release(session)` | Ends the session. The daemon stops with the last one only if no Tor app was let in (`GeckoTorRouting.isTor`); otherwise it runs until the process ends |
 | `retry()` | Replaces a daemon that failed or hangs |
 | `isSharedByAllApps: StateFlow<Boolean>` | Whether plain Gecko apps depend on Tor too, because a Tor app was used in this process |
-| `newIdentity()` | Sends `NEWNYM` signal via `TorControlConnection` to rotate the Tor circuit |
+| `newIdentity()` | Restarts the daemon, so that all apps get new circuits |
 | `forceStop()` | Stops the daemon at once (panic wipe) |
 | `torState: StateFlow<TorState>` | Observable daemon state; consumers gate `loadUrl()` until `TorState.Ready` |
 
 **Key design decisions:**
 - A daemon that dies is restarted, at most `MAX_RESTARTS` times in a row. Until it is back, or if it gives up, Gecko requests fail; they never go out directly.
-- "Preserve Tor identity" (`WebApp.preserveTorIdentity`) has no effect of its own: the daemon, and with it the circuits, now always outlive the session.
+- A new identity is a new daemon rather than a `NEWNYM` signal: Tor may delay the signal, and connections that Gecko still has open would keep their old circuit. The entry relay stays the same, as Tor intends.
+- Unless `WebApp.preserveTorIdentity` is set, a Tor session shares no circuit with sessions that were closed before it or are opened after it. The daemon is replaced when the next session opens, not when the last one closes, so that plain apps keep their connection. Tor apps that are open at the same time share the daemon, and a service worker that a closed app left behind may still use the new one.
 - `TorManager` does NOT create its own `OkHttpClient` (per CONCERNS.md — there are already 4 independent instances; this would be a 5th).
 - TorService is only bound, never started, and has no notification of its own. A started service is sticky: Android would bring the daemon back after the process has ended.
 

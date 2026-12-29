@@ -713,6 +713,13 @@ fun AppSettingsScreen(
                         checked = app.preserveTorIdentity,
                         onToggle = viewModel::togglePreserveTorIdentity,
                         icon = { Icon(Icons.Default.Security, null) },
+                        supportingContent = {
+                            Text(
+                                stringResource(R.string.settings_tor_preserve_identity_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
                     )
                     CardDivider()
                     ListItem(
@@ -724,7 +731,11 @@ fun AppSettingsScreen(
                             )
                         },
                         supportingContent = {
-                            Text(stringResource(R.string.settings_tor_new_identity_desc))
+                            Text(
+                                stringResource(R.string.settings_tor_new_identity_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         },
                         modifier = Modifier.clickable { viewModel.onNewTorIdentity() },
                     )

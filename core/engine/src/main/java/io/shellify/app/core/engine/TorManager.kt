@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import net.freehaven.tor.control.TorControlConnection
 import org.torproject.jni.TorService
 import java.util.concurrent.ConcurrentHashMap
 
@@ -33,16 +32,17 @@ import java.util.concurrent.ConcurrentHashMap
  * has closed, and is restarted when it dies. If it gives up, everything stays without a connection
  * until [retry].
  *
+ * A new identity is a new daemon: that ends every circuit and connection of the old one for certain,
+ * while Tor's NEWNYM signal may be delayed and leaves open connections alone.
+ *
  * TorService is only bound, never started. A started service is sticky, so Android would bring the
  * daemon back after Shellify's process has ended, and refuses to start one from the background.
  *
- * @param controlConnection injected for testability; defaults to null.
  * @param testScope optional coroutine scope for unit tests; production uses an IO-dispatched scope.
  * @param routing decides whether plain apps depend on the daemon as well.
  */
 class TorManager(
     private val context: Context,
-    private val controlConnection: TorControlConnection? = null,
     testScope: CoroutineScope? = null,
     private val routing: GeckoTorRouting = GeckoTorRouting(),
 ) {
@@ -77,6 +77,7 @@ class TorManager(
     // thread while sessions start and stop the daemon from IO.
     private var torReceiver: BroadcastReceiver? = null
     private var isBound = false
+    private var isIdentitySpent = false
     private var restarts = 0
     private var restartJob: Job? = null
     private var stableJob: Job? = null
@@ -97,9 +98,12 @@ class TorManager(
     /**
      * Keeps Tor running until [release] is called with the same [session], starting it if necessary.
      * [session] counts as open as soon as this returns; the daemon follows asynchronously.
+     *
+     * Unless [keepIdentity] is set, the session shares no circuit with Tor sessions that were closed before
+     * it or are opened after it. The state is then no longer [TorState.Ready] when this returns.
      */
-    fun ensureStarted(session: Any) {
-        sessions.add(session)
+    fun ensureStarted(session: Any, keepIdentity: Boolean = true) {
+        open(session, keepIdentity)
         managerScope.launch { startIfNeeded() }
     }
 
@@ -107,8 +111,8 @@ class TorManager(
      * Like [ensureStarted], but waits for the first circuit. Returns false if Tor failed or needed longer
      * than [timeoutMs]; [session] stays open either way until it is released.
      */
-    suspend fun awaitReady(session: Any, timeoutMs: Long): Boolean {
-        sessions.add(session)
+    suspend fun awaitReady(session: Any, timeoutMs: Long, keepIdentity: Boolean = true): Boolean {
+        open(session, keepIdentity)
         startIfNeeded()
         return withTimeoutOrNull(timeoutMs) { torState.first { it is TorState.Ready || it is TorState.Error } } is TorState.Ready
     }
@@ -134,13 +138,26 @@ class TorManager(
     @Synchronized
     fun forceStop() = stop()
 
-    /** Sends NEWNYM to rotate the Tor circuit. Failure sets [torState] to [TorState.Error]. */
+    /**
+     * Replaces the circuits of all apps. Everything is without a connection until [torState] is
+     * [TorState.Ready] again. A daemon that is not connected has no identity to replace.
+     */
+    @Synchronized
     fun newIdentity() {
-        val conn = controlConnection ?: return
-        managerScope.launch {
-            runCatching { conn.signal("NEWNYM") }
-                .onFailure { _torState.value = TorState.Error("NEWNYM failed: ${it.message}") }
+        if (_torState.value != TorState.Ready) return
+        stopDaemon()
+        restarts = 0
+        startDaemon()
+    }
+
+    @Synchronized
+    private fun open(session: Any, keepIdentity: Boolean) {
+        if (sessions.isEmpty()) {
+            if (isIdentitySpent || !keepIdentity) newIdentity()
+            isIdentitySpent = false
         }
+        if (!keepIdentity) isIdentitySpent = true
+        sessions.add(session)
     }
 
     @Synchronized

@@ -167,7 +167,7 @@ class WebViewViewModelTorTest {
 
         vm.onSessionEnd()
 
-        verify(exactly = 1) { torManager.ensureStarted(vm) }
+        verify(exactly = 1) { torManager.ensureStarted(vm, keepIdentity = false) }
         verify(exactly = 1) { torManager.release(vm) }
     }
 
@@ -265,7 +265,7 @@ class WebViewViewModelTorTest {
         vm.onSessionStart()
         runCurrent()
 
-        verify(exactly = 2) { torManager.ensureStarted(vm) }
+        verify(exactly = 2) { torManager.ensureStarted(vm, keepIdentity = false) }
         verify(exactly = 0) { torManager.release(any()) }
         assertEquals(1, commands.size)
     }
@@ -277,7 +277,7 @@ class WebViewViewModelTorTest {
         vm.onSessionStart()
         runCurrent()
 
-        verify(exactly = 0) { torManager.ensureStarted(any()) }
+        verify(exactly = 0) { torManager.ensureStarted(any(), any()) }
     }
 
     @Test

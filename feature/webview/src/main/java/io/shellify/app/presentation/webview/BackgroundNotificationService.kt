@@ -206,7 +206,7 @@ class BackgroundNotificationService : Service() {
     ) {
         val token = Any()
         try {
-            val isRouted = provider.torManager.awaitReady(token, TOR_STARTUP_TIMEOUT_MS) &&
+            val isRouted = provider.torManager.awaitReady(token, TOR_STARTUP_TIMEOUT_MS, webApp.preserveTorIdentity) &&
                 provider.geckoEngineManager.torRouting.enter()
             when {
                 !isRouted -> {

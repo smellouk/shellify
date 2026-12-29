@@ -413,7 +413,7 @@ class WebViewViewModel(
 
     private fun openTorSession() {
         isTorSessionOpen = true
-        torManager?.ensureStarted(this)
+        torManager?.ensureStarted(this, keepIdentity = initialApp.preserveTorIdentity)
     }
 
     private fun releaseTor() {
@@ -456,8 +456,8 @@ class WebViewViewModel(
     }
 
     /**
-     * Rotates the Tor circuit by sending a NEWNYM signal through TorManager.
-     * The bootstrap chip will briefly reappear as the new circuit establishes.
+     * Gives all apps new Tor circuits. The page stays, and whatever it requests before Tor is connected
+     * again fails. If that was the page itself, it is loaded again.
      */
     fun onNewTorIdentity() {
         torManager?.newIdentity()

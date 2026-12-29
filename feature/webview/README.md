@@ -252,7 +252,7 @@ An engine keeps the partition it was created with, and reopening an app only bri
 
 **Incognito badge:** The same overlay renders an `Icons.Default.VisibilityOff` badge (18dp, 72% alpha) when `uiState.isIncognitoSession == true`. The Activity calls `viewModel.onIncognitoSession()` after ViewModel creation when the incognito flag is set.
 
-**Identity rotation:** `WebViewControlCenterSheet` shows a "New Tor identity" row (`Icons.Default.Refresh`, `R.string.webview_control_new_tor_identity`) only when `pwaApp.useTor == true`. Tap calls `viewModel.onNewTorIdentity()` → `torManager.newIdentity()` → emits `WebViewCommand.NewTorIdentityRequested`. The `torState` flow automatically cycles `Ready → Connecting → Ready` as the daemon establishes a new circuit.
+**Identity rotation:** `WebViewControlCenterSheet` shows a "New Tor identity" row (`Icons.Default.Refresh`, `R.string.webview_control_new_tor_identity`) only when `pwaApp.useTor == true`. Tap calls `viewModel.onNewTorIdentity()` → `torManager.newIdentity()` → emits `WebViewCommand.NewTorIdentityRequested`. The `torState` flow cycles `Ready → Connecting → Ready` while the daemon is replaced. A session opened by `onAppReady()` waits for a new identity in the same way unless `WebApp.preserveTorIdentity` is set.
 
 **Session lifecycle:** A Tor session lasts from `onAppReady()` to `onSessionEnd()`/`onCleared()`, so Tor keeps running while the app is in the background and the page is not reloaded on return. `WebViewActivity.onStart()` calls `viewModel.onSessionStart()`, which starts a daemon again that died in the background, where Android may refuse a restart. If a page failed while Tor was down, it is reloaded once when Tor is back.
 
