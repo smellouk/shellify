@@ -16,6 +16,7 @@ import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.TranslateLanguage
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
 import io.shellify.app.domain.usecase.ExportNetworkLogsUseCase
@@ -88,6 +89,7 @@ class AppSettingsViewModelTest {
             exportNetworkLog = exportNetworkLog,
             getNetworkLog = getNetworkLog,
             getCategories = getCategories,
+            defaultUaMode = MutableStateFlow(UserAgentMode.SAFARI_MOBILE),
         )
     }
 
@@ -100,6 +102,17 @@ class AppSettingsViewModelTest {
     fun `initial state loads app and sets isLoading false`() {
         assertFalse(viewModel.uiState.value.isLoading)
         assertEquals(testApp, viewModel.uiState.value.app)
+    }
+
+    @Test
+    fun `setUaMode saves an override and null returns to the global default`() = runTest {
+        assertEquals(UserAgentMode.SAFARI_MOBILE, viewModel.uiState.value.defaultUaMode)
+        viewModel.setUaMode(UserAgentMode.CHROME_DESKTOP)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { saveWebApp(match { it.uaMode == UserAgentMode.CHROME_DESKTOP }) }
+        viewModel.setUaMode(null)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { saveWebApp(match { it.uaMode == null }) }
     }
 
     @Test

@@ -3,11 +3,19 @@ package io.shellify.app.core.engine
 import android.content.Context
 import android.view.View
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 
 interface BrowserEngine {
     val engineType: EngineType
     fun createView(context: Context, app: WebApp, callback: BrowserEngineCallback): View
+
+    /**
+     * Sets the user agent for this app's page and popups, from the next load on.
+     * Returns true if it differs from the current one, so a page already open needs a reload.
+     */
+    fun setUserAgent(mode: UserAgentMode): Boolean = false
+
     fun loadUrl(url: String)
     fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)? = null)
     fun canGoBack(): Boolean

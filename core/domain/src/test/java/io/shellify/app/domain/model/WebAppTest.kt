@@ -48,8 +48,13 @@ class WebAppTest {
     }
 
     @Test
-    fun `default uaMode is CHROME_MOBILE`() {
-        assertEquals(UserAgentMode.CHROME_MOBILE, app().uaMode)
+    fun `uaMode follows the global default unless set`() {
+        assertNull(app().uaMode)
+        assertEquals(UserAgentMode.SAFARI_MOBILE, app().effectiveUaMode(UserAgentMode.SAFARI_MOBILE))
+        assertEquals(
+            UserAgentMode.CHROME_DESKTOP,
+            app().copy(uaMode = UserAgentMode.CHROME_DESKTOP).effectiveUaMode(UserAgentMode.SAFARI_MOBILE),
+        )
     }
 
     @Test

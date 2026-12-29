@@ -19,6 +19,7 @@ import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.download.SystemWebViewDownloads
 import io.shellify.app.core.webview.WebViewManager
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 
 // Extracted so unit tests can verify the main-frame guard and blocked flag without
@@ -59,6 +60,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
 
     override val engineType = EngineType.SYSTEM_WEBVIEW
     private var webView: WebView? = null
+    private var userAgent = UserAgentMode.CHROME_MOBILE
     private var storedCallback: BrowserEngineCallback? = null
     private var pullGate: PullToRefreshGate? = null
 
@@ -74,7 +76,8 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate
         val wv = PullAwareWebView(context, gate)
-        WebViewManager.configure(wv, app)
+        userAgent = app.uaMode ?: userAgent
+        WebViewManager.configure(wv, userAgent)
 
         wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -182,7 +185,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
 
     private fun createPopupWebView(context: Context, app: WebApp, callback: BrowserEngineCallback): WebView {
         val popup = FontScaledWebView(context)
-        WebViewManager.configure(popup, app)
+        WebViewManager.configure(popup, userAgent)
         popup.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 if (app.adBlockEnabled) adBlocker.shouldBlock(request, app.trackerBlockingEnabled) else null
@@ -236,6 +239,14 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     }
 
     fun getWebView(): WebView? = webView
+
+    override fun setUserAgent(mode: UserAgentMode): Boolean {
+        val view = webView ?: return false
+        if (mode == userAgent) return false
+        userAgent = mode
+        view.settings.userAgentString = mode.uaString
+        return true
+    }
 
     override fun loadUrl(url: String) {
         val view = webView ?: return

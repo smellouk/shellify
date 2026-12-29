@@ -369,6 +369,12 @@
       </span>
       Downloads
     </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-useragent" data-tab="useragent" onclick="switchTab('useragent')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+      </span>
+      User Agent
+    </button>
   </div>
 
   <!-- ── Notifications panel ──────────────────────────── -->
@@ -696,6 +702,23 @@
 
   </div><!-- /#panel-downloads -->
 
+  <!-- ── User agent panel ─────────────────────────────── -->
+  <div class="tab-panel" id="panel-useragent" role="tabpanel">
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          </span>
+          <h3>User agent</h3>
+        </div>
+        <p>Must match Settings &gt; Browser &gt; Default user agent, or the web app's own choice if it has one. Compare with the User-Agent header in your local server's log.</p>
+        <button class="btn-tool primary" onclick="openUserAgentPopup()">Show in a popup</button>
+        <div style="white-space:pre-line;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:0.8rem;padding-top:8px" id="ua-readout"></div>
+      </div>
+    </div>
+  </div><!-- /#panel-useragent -->
+
 </div><!-- /.wrap -->
 </main>
 
@@ -780,6 +803,25 @@ let stateTaps = 0;
   dark.addEventListener('change', render);
   render();
 })();
+
+// ── User agent ─────────────────────────────────────────
+(function () {
+  const frame = document.createElement('iframe');
+  frame.hidden = true;
+  document.body.appendChild(frame);
+  const hints = navigator.userAgentData;
+  document.getElementById('ua-readout').textContent =
+    'page: ' + navigator.userAgent + '\n\n' +
+    'iframe: ' + (frame.contentWindow.navigator.userAgent === navigator.userAgent ? 'same' : frame.contentWindow.navigator.userAgent) + '\n' +
+    'platform: ' + navigator.platform + '\n' +
+    'client hints: ' + (hints ? JSON.stringify(hints) : 'not available') + '\n' +
+    'viewport: ' + innerWidth + ' x ' + innerHeight;
+  frame.remove();
+})();
+function openUserAgentPopup() {
+  const popup = window.open('', 'useragent');
+  if (popup) popup.document.body.textContent = popup.navigator.userAgent;
+}
 
 // Restore the last-selected tab on load: URL hash wins, then the saved preference.
 (function restoreTab() {

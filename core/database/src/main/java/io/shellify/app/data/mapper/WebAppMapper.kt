@@ -30,7 +30,7 @@ fun WebAppEntity.toDomain(): WebApp = WebApp(
     translateTarget = TranslateLanguage.entries.find { it.code == translateTarget }
         ?: TranslateLanguage.ENGLISH,
     autoTranslateOnLoad = autoTranslateOnLoad,
-    uaMode = runCatching { UserAgentMode.valueOf(uaMode) }.getOrDefault(UserAgentMode.CHROME_MOBILE),
+    uaMode = uaModeFromColumn(uaMode),
     engineType = runCatching { EngineType.valueOf(engineType) }.getOrDefault(EngineType.SYSTEM_WEBVIEW),
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -74,7 +74,7 @@ fun WebApp.toEntity(): WebAppEntity = WebAppEntity(
     translateEnabled = translateEnabled,
     translateTarget = translateTarget.code,
     autoTranslateOnLoad = autoTranslateOnLoad,
-    uaMode = uaMode.name,
+    uaMode = uaModeToColumn(uaMode),
     engineType = engineType.name,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -94,3 +94,21 @@ fun WebApp.toEntity(): WebAppEntity = WebAppEntity(
     useTor = useTor,
     preserveTorIdentity = preserveTorIdentity,
 )
+
+// Before the per-app selector existed every row was saved as CHROME_MOBILE without the user ever
+// choosing it, so that value means "follow the global default". An explicit choice of Chrome mobile
+// gets its own name; this keeps the schema, and older backups, unchanged.
+private const val UA_FOLLOW_GLOBAL = "CHROME_MOBILE"
+private const val UA_CHROME_MOBILE_CHOSEN = "CHROME_MOBILE_CHOSEN"
+
+private fun uaModeFromColumn(value: String): UserAgentMode? = when (value) {
+    UA_FOLLOW_GLOBAL -> null
+    UA_CHROME_MOBILE_CHOSEN -> UserAgentMode.CHROME_MOBILE
+    else -> UserAgentMode.entries.find { it.name == value }
+}
+
+private fun uaModeToColumn(mode: UserAgentMode?): String = when (mode) {
+    null -> UA_FOLLOW_GLOBAL
+    UserAgentMode.CHROME_MOBILE -> UA_CHROME_MOBILE_CHOSEN
+    else -> mode.name
+}

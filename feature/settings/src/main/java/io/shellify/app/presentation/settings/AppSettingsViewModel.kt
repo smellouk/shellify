@@ -24,6 +24,7 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationChannelId
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.TranslateLanguage
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
@@ -33,12 +34,14 @@ import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -71,6 +74,7 @@ data class AppSettingsUiState(
     val hasPassword: Boolean = false,
     val globalNotificationsEnabled: Boolean = false,
     val hasNetworkLogs: Boolean = false,
+    val defaultUaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
 )
 
 class AppSettingsViewModel(
@@ -88,6 +92,7 @@ class AppSettingsViewModel(
     private val exportNetworkLog: ExportNetworkLogsUseCase,
     private val getNetworkLog: GetNetworkLogUseCase,
     getCategories: GetCategoriesUseCase,
+    private val defaultUaMode: Flow<UserAgentMode> = emptyFlow(),
     private val isGlobalNotificationsEnabled: () -> Boolean = {
         androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
     },
@@ -124,6 +129,9 @@ class AppSettingsViewModel(
                     )
                 }
             }
+        }
+        viewModelScope.launch {
+            defaultUaMode.collect { mode -> _state.update { it.copy(defaultUaMode = mode) } }
         }
         _state.update {
             it.copy(globalNotificationsEnabled = isGlobalNotificationsEnabled())
@@ -245,6 +253,9 @@ class AppSettingsViewModel(
     }
 
     fun setEngineType(engine: EngineType) = update { it.copy(engineType = engine) }
+
+    /** null follows the global default. */
+    fun setUaMode(mode: UserAgentMode?) = update { it.copy(uaMode = mode) }
 
     fun setWipeOnFailedAttempts(v: Boolean) = update { it.copy(wipeOnFailedAttempts = v) }
     fun markShortcutCreated(app: WebApp) = update { it.copy(hasLauncherShortcut = true) }

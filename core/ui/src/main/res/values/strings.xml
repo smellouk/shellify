@@ -620,6 +620,8 @@
     <string name="settings_tor">Tor</string>
     <string name="settings_network_tor">Network &amp; Tor</string>
     <string name="settings_browser_network">Browser &amp; Network</string>
+    <string name="settings_user_agent">User agent</string>
+    <string name="settings_user_agent_follow_global">Follow global default: %1$s</string>
     <string name="settings_tor_enable">Route through Tor</string>
     <string name="settings_tor_enable_desc">Once this app is opened, all GeckoView apps use Tor until Shellify is closed completely</string>
     <string name="settings_tor_requires_gecko">Requires GeckoView engine</string>

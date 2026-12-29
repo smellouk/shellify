@@ -126,7 +126,6 @@ import io.shellify.app.domain.model.EngineType
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.theme.ThemeMode
-import io.shellify.app.domain.model.UserAgentMode
 import android.app.Activity
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.geometry.Offset
@@ -1421,38 +1420,12 @@ fun GlobalSettingsScreen(
     // ── Dialogs ───────────────────────────────────────────────────────────────
 
     if (showUaDialog) {
-        ModalBottomSheet(onDismissRequest = { showUaDialog = false }) {
-            Text(
-                stringResource(R.string.global_settings_ua_dialog_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(
-                    start = Dimens.spaceLg,
-                    end = Dimens.spaceLg,
-                    bottom = Dimens.spaceSm
-                ),
-            )
-            Column(modifier = Modifier.padding(horizontal = Dimens.spaceMd)) {
-                @Suppress("DEPRECATION")
-                UserAgentMode.values().forEach { mode ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(Dimens.cornerLg))
-                            .clickable { viewModel.setDefaultUaMode(mode); showUaDialog = false }
-                            .padding(horizontal = Dimens.spaceMd, vertical = Dimens.spaceXxs),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(
-                            selected = state.defaultUaMode == mode,
-                            onClick = { viewModel.setDefaultUaMode(mode); showUaDialog = false })
-                        Spacer(Modifier.width(Dimens.spaceSm))
-                        Text(mode.label, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-            Spacer(Modifier.height(Dimens.spaceXl))
-        }
+        UserAgentSheet(
+            title = stringResource(R.string.global_settings_ua_dialog_title),
+            selected = state.defaultUaMode,
+            onSelect = { mode -> mode?.let(viewModel::setDefaultUaMode) },
+            onDismiss = { showUaDialog = false },
+        )
     }
 
     if (showScheduleDialog) {

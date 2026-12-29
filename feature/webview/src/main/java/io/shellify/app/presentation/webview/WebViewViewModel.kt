@@ -93,7 +93,9 @@ class WebViewViewModel(
      */
     val linkForNextSession: String? get() = pendingLink ?: openedLink.takeUnless { initialApp.alwaysIncognito }
 
-    private var isPartitionLeft = false
+    /** True from [onPartitionLeft] until the restart: this session must not load anything more. */
+    var isPartitionLeft = false
+        private set
 
     // Set once the current Activity is unlocked and its engine may load.
     private var readyApp: WebApp? = null
@@ -203,6 +205,23 @@ class WebViewViewModel(
             return
         }
         viewModelScope.launch { _commands.emit(WebViewCommand.Reload) }
+    }
+
+    /**
+     * The engine has a new user agent, which an open page only gets by loading again. Returns whether
+     * it may do so now. Otherwise the page is loaded later anyway: a link or a command is still waiting,
+     * or Tor is down, and then nothing may be requested before it is back.
+     */
+    fun onUserAgentChanged(): Boolean {
+        val isLoadWaiting = pendingLink != null || appAwaitingTor != null ||
+            _commands.replayCache.lastOrNull().let { it is WebViewCommand.LoadUrl || it is WebViewCommand.Reload }
+        if (isPartitionLeft || isLoadWaiting) return false
+        val isTorDown = initialApp.useTor && torManager?.torState?.value !is TorState.Ready
+        if (isTorDown || isCutOffWithTor()) {
+            hasLoadFailedWithoutTor = true
+            return false
+        }
+        return true
     }
 
     fun toggleReadingMode() {

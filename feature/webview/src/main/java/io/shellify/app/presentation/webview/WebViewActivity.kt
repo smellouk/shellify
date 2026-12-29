@@ -89,6 +89,7 @@ import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.effectiveUaMode
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.theme.IncognitoPurple
 import io.shellify.app.presentation.theme.IncognitoPurpleHex
@@ -104,6 +105,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -697,10 +699,17 @@ class WebViewActivity : FragmentActivity() {
                 viewModel.commands.collect { command ->
                     when (command) {
                         is WebViewCommand.LoadUrl -> {
-                            engine.loadUrl(command.url)
-                            viewModel.onLoadHandled(command)
+                            // Loads with the current user agent, and is not cancelled by a reload for it.
+                            userAgentCheck?.join()
+                            if (!viewModel.isPartitionLeft) {
+                                engine.loadUrl(command.url)
+                                viewModel.onLoadHandled(command)
+                            }
                         }
-                        WebViewCommand.Reload -> engine.reload()
+                        WebViewCommand.Reload -> {
+                            userAgentCheck?.join()
+                            if (!viewModel.isPartitionLeft) engine.reload()
+                        }
                         WebViewCommand.Finish -> finish()
                         WebViewCommand.PageFinished -> pageFinishedCallback?.invoke()
                         // Panic wipe complete: finish this Activity and return to HomeScreen.
@@ -822,9 +831,32 @@ class WebViewActivity : FragmentActivity() {
             if (engine is SystemWebViewEngine) {
                 isolationManager.restoreSession(viewModel.sessionIsolationId)
             }
+            applyUserAgent(pwaApp)
             // Route through onAppReady so Tor apps wait for TorState.Ready before loading
             // any URL (T-02-23 traffic-leak prevention gate). Non-Tor apps emit LoadUrl immediately.
             viewModel.onAppReady(pwaApp)
+        }
+    }
+
+    /** The user agent can only be resolved asynchronously, so it is set between createView and the first load. */
+    private suspend fun applyUserAgent(pwaApp: WebApp): Boolean {
+        val globalDefault = (application as WebViewServiceProvider).themeManager.defaultUaMode.first()
+        return engine.setUserAgent(pwaApp.effectiveUaMode(globalDefault))
+    }
+
+    private var userAgentCheck: Job? = null
+
+    // Settings can change while this activity stays open in the background (launching the app again
+    // only brings it to the front), so check on return and reload only if the user agent differs.
+    private fun refreshUserAgent() {
+        val openApp = viewModel.uiState.value.app ?: return
+        val provider = application as WebViewServiceProvider
+        userAgentCheck = lifecycleScope.launch {
+            // About to restart in another partition: a reload now would reach the site with the old login.
+            val partition = provider.observeSessionPartition(openApp.id).first()
+            if (partition != null && viewModel.hasLeftPartition(partition)) return@launch
+            val stored = provider.getWebAppById(openApp.id) ?: openApp
+            if (applyUserAgent(stored) && engine.getCurrentUrl() != null && viewModel.onUserAgentChanged()) engine.reload()
         }
     }
 
@@ -1234,6 +1266,7 @@ class WebViewActivity : FragmentActivity() {
         if (::viewModel.isInitialized) viewModel.onSessionStart()
         val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
+        if (::engine.isInitialized && ::viewModel.isInitialized) refreshUserAgent()
         if (::engine.isInitialized && engine is GeckoViewEngine) {
             // Reclaim the runtime-scoped WebNotificationDelegate that the background service may
             // have overwritten so notifications route through the ViewModel (in-app handling).

@@ -346,6 +346,40 @@ class OpenLinkInSavedAppE2ETest {
         }
     }
 
+    @Test
+    fun systemWebView_realEngine_linkAfterUserAgentChange_loadsOnceWithTheNewOne() =
+        linkAfterUserAgentChange(EngineType.SYSTEM_WEBVIEW)
+
+    @Test
+    fun geckoView_realEngine_linkAfterUserAgentChange_loadsOnceWithTheNewOne() {
+        assumeTrue("GeckoView runtime not installed", shellify.geckoEngineManager.isInstalled())
+        shellify.injectAndLoadGeckoView()
+        linkAfterUserAgentChange(EngineType.GECKOVIEW)
+    }
+
+    /** Returning to the app reloads it for the new user agent, which must not cancel or repeat the link. */
+    private fun linkAfterUserAgentChange(engine: EngineType) {
+        WebViewActivity.engineFactory = null
+        val pages = CopyOnWriteArrayList<String>()
+        LocalTestServer { request ->
+            if (request.path == "/" || request.path == "/linked") pages += request.path
+            LocalTestServer.Response(PAGE.toByteArray(), headers = mapOf("Cache-Control" to "no-store"))
+        }.use { server ->
+            val app = save(app().copy(engineType = engine, url = server.baseUrl + "/", uaMode = UserAgentMode.CHROME_MOBILE))
+            openApp(app)
+            assertNotNull("The app must load", server.awaitRequest("GET", "/", timeoutSeconds = REAL_ENGINE_SECONDS))
+            goHome(awaitActivity())
+            runBlocking { shellify.saveWebApp(app.copy(uaMode = UserAgentMode.CHROME_DESKTOP)) }
+
+            shareLink(server.baseUrl + "/linked")
+            val linked = server.awaitRequest("GET", "/linked", timeoutSeconds = REAL_ENGINE_SECONDS)
+            assertNotNull("The link must load", linked)
+            assertEquals(UserAgentMode.CHROME_DESKTOP.uaString, linked!!.headers["user-agent"])
+            assertNull("Only once", server.awaitRequest("GET", "/linked", timeoutSeconds = QUIET_SECONDS))
+            assertEquals("No reload of the old page", listOf("/", "/linked"), pages.toList())
+        }
+    }
+
     /** Saved apps send a Chrome user agent by default, on both engines; only the engine's own one tells them apart. */
     private fun realEngineApp(engine: EngineType) = app().copy(engineType = engine, uaMode = UserAgentMode.DEFAULT)
 

@@ -316,6 +316,60 @@ class WebViewViewModelTorTest {
     }
 
     @Test
+    fun `a new user agent waits for Tor and then reloads the page once`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        val vm = loadedViewModel(commands)
+        vm.onLoadHandled(commands.single() as WebViewCommand.LoadUrl)
+        assertTrue("Tor is connected", vm.onUserAgentChanged())
+
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+        assertFalse(vm.onUserAgentChanged())
+        assertEquals(1, commands.size)
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+
+        assertEquals(WebViewCommand.Reload, commands.last())
+        assertEquals(2, commands.size)
+        assertFalse("That reload already brings the new user agent", vm.onUserAgentChanged())
+    }
+
+    @Test
+    fun `a new user agent neither loses nor repeats a link that waits for Tor`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        val vm = loadedViewModel(commands)
+        vm.onLoadHandled(commands.single() as WebViewCommand.LoadUrl)
+        torStateFlow.value = TorState.Connecting
+        runCurrent()
+
+        vm.onLinkReceived(LINK)
+        runCurrent()
+        assertFalse(vm.onUserAgentChanged())
+        assertEquals(LINK, vm.pendingLink)
+        assertEquals("Nothing may load before Tor is back", 1, commands.size)
+
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+        assertFalse("The link is about to load", vm.onUserAgentChanged())
+        vm.onLoadHandled(commands.last() as WebViewCommand.LoadUrl)
+        advanceUntilIdle()
+        assertEquals(listOf(torApp.url, LINK), commands.map { (it as WebViewCommand.LoadUrl).url })
+        assertEquals(null, vm.pendingLink)
+    }
+
+    @Test
+    fun `a new user agent does not reload a plain app that is cut off with Tor`() = testScope.runTest {
+        val commands = mutableListOf<WebViewCommand>()
+        val vm = cutOffPlainApp(TorState.Connecting, commands)
+
+        assertFalse(vm.onUserAgentChanged())
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+
+        assertEquals(listOf<WebViewCommand>(WebViewCommand.Reload), commands)
+    }
+
+    @Test
     fun `a refused route is shown even while Tor is not connected`() = testScope.runTest {
         val vm = createViewModel(torApp)
         torStateFlow.value = TorState.Connecting
@@ -473,5 +527,9 @@ class WebViewViewModelTorTest {
         runCurrent()
         assertEquals(listOf(WebViewCommand.LoadUrl(torApp.url)), newCommands)
         verify(exactly = 0) { torManager.release(new) }
+    }
+
+    private companion object {
+        const val LINK = "https://example.onion/linked"
     }
 }

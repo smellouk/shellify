@@ -15,9 +15,12 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.NotificationDelegateFactory
+import io.shellify.app.core.engine.applyUserAgent
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.effectiveUaMode
 import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.GeckoSession
@@ -198,12 +202,13 @@ class BackgroundNotificationService : Service() {
             Log.w(TAG, "No dispatcher available; skipping background session")
             return
         }
-        // Read again for every partition: the app may have been switched to Tor since the last one.
+        // Read again for every partition: the app may have been switched to Tor, or to another user agent, since the last one.
         val webApp = provider.getWebAppById(appId) ?: return stopSelf()
+        val userAgent = webApp.effectiveUaMode(provider.themeManager.defaultUaMode.first())
         if (webApp.useTor) {
-            openTorSession(provider, webApp, dispatcher, partition.isolationId)
+            openTorSession(provider, webApp, dispatcher, partition.isolationId, userAgent)
         } else {
-            openSession(provider, webApp, dispatcher, partition.isolationId)
+            openSession(provider, webApp, dispatcher, partition.isolationId, userAgent)
         }
     }
 
@@ -213,6 +218,7 @@ class BackgroundNotificationService : Service() {
         webApp: WebApp,
         dispatcher: PwaNotificationDispatcher,
         isolationId: String,
+        userAgent: UserAgentMode,
     ) {
         val token = Any()
         try {
@@ -226,7 +232,7 @@ class BackgroundNotificationService : Service() {
                 provider.activeWebViewApps.value.contains(webApp.id) -> Log.d(TAG, "Activity came back for ${webApp.id}")
                 else -> {
                     backgroundTorToken = token
-                    openSession(provider, webApp, dispatcher, isolationId)
+                    openSession(provider, webApp, dispatcher, isolationId, userAgent)
                 }
             }
         } finally {
@@ -241,6 +247,7 @@ class BackgroundNotificationService : Service() {
         webApp: WebApp,
         dispatcher: PwaNotificationDispatcher,
         isolationId: String,
+        userAgent: UserAgentMode,
     ) {
         val cb = buildCallback(webApp, dispatcher)
         val runtime = provider.geckoEngineManager.getRuntime()
@@ -256,6 +263,7 @@ class BackgroundNotificationService : Service() {
             .contextId(isolationId)
             .build()
         val session = sessionFactory(settings)
+        session.settings.applyUserAgent(userAgent)
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
         session.loadUri(webApp.url)

@@ -38,7 +38,7 @@ class AppSettingsViewModel(
 | Ad-block | `saveWebApp(app.copy(adBlockEnabled = !adBlockEnabled))` |
 | Translation enabled | `saveWebApp(app.copy(translationConfig = ...))` |
 | Lock type (NONE / PASSWORD / SYSTEM) | `securityManager.setLockType(webAppId, lockType)` + `saveWebApp` |
-| User-agent mode | `saveWebApp(app.copy(userAgentMode = mode))` |
+| User-agent mode | `setUaMode(mode)`; `null` follows the global default |
 | Clear isolated data | `clearIsolatedData(webAppId)` |
 | Create shortcut | `createShortcut(webApp)` |
 | Delete | `deleteWebApp(webAppId)` → emit `NavigateToHome` |

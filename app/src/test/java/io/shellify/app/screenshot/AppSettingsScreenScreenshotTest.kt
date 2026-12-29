@@ -1,7 +1,12 @@
 package io.shellify.app.screenshot
 
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.mockk.every
 import io.mockk.mockk
@@ -9,12 +14,14 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.settings.AppSettingsScreen
 import io.shellify.app.presentation.settings.AppSettingsUiState
 import io.shellify.app.presentation.settings.AppSettingsViewModel
 import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.app.presentation.settings.AppSettingsCommand
+import io.shellify.core.ui.R as CoreUiR
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -262,6 +269,28 @@ class AppSettingsScreenScreenshotTest {
                 )
             }
         }
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun userAgentRow_followsGlobalDefault() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(
+                            app = app("Notion", "https://notion.so"),
+                            isLoading = false,
+                            defaultUaMode = UserAgentMode.CHROME_DESKTOP,
+                        )
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_network_log)).performScrollTo()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_user_agent)).assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 }

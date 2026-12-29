@@ -86,8 +86,7 @@ class GeckoViewEngine(
     private var pullGate: PullToRefreshGate? = null
 
     // For crash recovery
-    private var lastUaMode = GeckoSessionSettings.USER_AGENT_MODE_MOBILE
-    private var lastUaOverride: String? = null
+    private var userAgent = UserAgentMode.CHROME_MOBILE
     private var lastApp: WebApp? = null
     private var contextId: String? = null
 
@@ -117,20 +116,10 @@ class GeckoViewEngine(
         this.lastApp = app
         this.contextId = app.isolationId
 
-        val uaMode = when (app.uaMode) {
-            UserAgentMode.CHROME_DESKTOP -> GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
-            else -> GeckoSessionSettings.USER_AGENT_MODE_MOBILE
-        }
-        lastUaMode = uaMode
-
-        val uaOverride = when (app.uaMode) {
-            UserAgentMode.DEFAULT -> null
-            else -> app.uaMode.uaString
-        }
-        lastUaOverride = uaOverride
+        userAgent = app.uaMode ?: userAgent
 
         filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback)
-        val session = buildSession(uaMode, uaOverride, callback)
+        val session = buildSession(callback)
         this.session = session
 
         // WebNotificationDelegate is runtime-scoped (GeckoView 140 API) — one delegate for all sessions.
@@ -153,22 +142,17 @@ class GeckoViewEngine(
         return view
     }
 
-    private fun buildSession(
-        uaMode: Int,
-        uaOverride: String?,
-        cb: BrowserEngineCallback,
-    ): GeckoSession {
+    private fun buildSession(cb: BrowserEngineCallback): GeckoSession {
         val settings = GeckoSessionSettings.Builder()
             // Private mode keeps an incognito session in memory only, so not even a killed process
             // leaves it on disk. Popups inherit it through the parent's settings.
             .usePrivateMode(lastApp?.alwaysIncognito == true)
             .useTrackingProtection(true)
-            .userAgentMode(uaMode)
             .contextId(contextId)
             .build()
 
         val s = GeckoSession(settings)
-        uaOverride?.let { s.settings.userAgentOverride = it }
+        s.settings.applyUserAgent(userAgent)
 
         // A Tor session stays closed until loadUrl() has the proxy confirmed: opening one is enough
         // for Gecko to start making connections.
@@ -403,7 +387,7 @@ class GeckoViewEngine(
             }
             session = null
 
-            val newSession = buildSession(lastUaMode, lastUaOverride, cb)
+            val newSession = buildSession(cb)
             view.setSession(newSession)
             session = newSession
 
@@ -416,6 +400,14 @@ class GeckoViewEngine(
             Log.e(TAG, "Crash recovery failed", e)
             cb.onError(-2, "Engine recovery failed: ${e.message}")
         }
+    }
+
+    override fun setUserAgent(mode: UserAgentMode): Boolean {
+        val openSession = session ?: return false
+        if (mode == userAgent) return false
+        userAgent = mode
+        openSession.settings.applyUserAgent(mode)
+        return true
     }
 
     override fun loadUrl(url: String) {

@@ -81,7 +81,7 @@ data class AddUiState(
     val translateTarget: TranslateLanguage = TranslateLanguage.ENGLISH,
     val autoTranslateOnLoad: Boolean = true,
     // Browser
-    val uaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
+    val uaMode: UserAgentMode? = null,
     val engineType: EngineType = EngineType.SYSTEM_WEBVIEW,
     // Notifications
     val notificationsEnabled: Boolean = true,
@@ -261,7 +261,7 @@ class AddViewModel(
     fun setAutoTranslateOnLoad(v: Boolean) = _state.update { it.copy(autoTranslateOnLoad = v) }
 
     // Browser
-    fun setUaMode(v: UserAgentMode) = _state.update { it.copy(uaMode = v) }
+    fun setUaMode(v: UserAgentMode?) = _state.update { it.copy(uaMode = v) }
     fun setEngineType(v: EngineType) = _state.update { it.copy(engineType = v) }
 
     // Notifications

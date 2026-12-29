@@ -5,16 +5,15 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import io.shellify.app.domain.model.UserAgentMode
-import io.shellify.app.domain.model.WebApp
 
 /**
- * Configures a WebView instance from a WebApp's settings.
+ * Configures a WebView instance for hosting a web app.
  * Inspired by AppForge's WebViewManager.
  */
 object WebViewManager {
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun configure(webView: WebView, app: WebApp) {
+    fun configure(webView: WebView, userAgent: UserAgentMode) {
         WebView.setWebContentsDebuggingEnabled(false)
         with(webView.settings) {
             javaScriptEnabled = true
@@ -40,7 +39,7 @@ object WebViewManager {
             allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION")
             allowUniversalAccessFromFileURLs = false
-            userAgentString = resolveUserAgent(this, app.uaMode)
+            userAgentString = userAgent.uaString // null restores the WebView's own user agent
         }
         // Cookies must be explicitly enabled; third-party cookies needed for OAuth / SSO flows
         CookieManager.getInstance().apply {
@@ -48,10 +47,4 @@ object WebViewManager {
             setAcceptThirdPartyCookies(webView, true)
         }
     }
-
-    private fun resolveUserAgent(settings: WebSettings, mode: UserAgentMode): String? =
-        when (mode) {
-            UserAgentMode.DEFAULT -> null // keep system default
-            else -> mode.uaString
-        }
 }

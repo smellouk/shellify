@@ -32,7 +32,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 |---|---|
 | `LockType` | `NONE`, `PASSWORD`, `SYSTEM` |
 | `EngineType` | `SYSTEM_WEBVIEW`, `GECKOVIEW` |
-| `UserAgentMode` | `DEFAULT`, `DESKTOP`, `MOBILE`, `CUSTOM` (each with an associated UA string) |
+| `UserAgentMode` | `DEFAULT` (the engine's own), `CHROME_MOBILE`, `CHROME_DESKTOP`, `SAFARI_MOBILE`; `WebApp.uaMode == null` follows the global default (`effectiveUaMode`) |
 | `TranslateLanguage` | 16 language codes (e.g. `EN`, `FR`, `DE`, `AR`, …) |
 
 ### Repository Interfaces
@@ -102,7 +102,7 @@ classDiagram
         +UUID isolationId
         +LockType lockType
         +EngineType engineType
-        +UserAgentMode userAgentMode
+        +UserAgentMode? uaMode
         +IconSource? icon
     }
     class PwaManifest {

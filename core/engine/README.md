@@ -14,7 +14,7 @@
 - Decouple feature modules from specific browser engine APIs
 - Enable optional GeckoView adoption without touching feature code
 - Provide ad-blocking at the network request level, before content is rendered
-- Support user-agent overrides for full PWA compatibility
+- Support user-agent overrides for full PWA compatibility: the host resolves the global default and the per-app override and calls `BrowserEngine.setUserAgent` before the first load
 
 ## Key Classes / Files
 
@@ -31,7 +31,7 @@
 | `DownloadRequest` / `DownloadContent` | A download a page asked for, the same for both engines: a safe file name, a type, and where its bytes come from. |
 | `PublicDownloadStore` | Writes a `DownloadRequest` to the public Downloads folder and removes the file again if the download fails. |
 | `GeckoEngineManager` | Downloads GeckoView 128.0.20240704121409 from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
-| `WebViewManager` | Factory that creates and configures `WebView` instances: applies ad-block injection, sets the custom user-agent, and wires the `BrowserEngineCallback`. |
+| `WebViewManager` | Factory that creates and configures `WebView` instances: applies ad-block injection, sets the user-agent, and wires the `BrowserEngineCallback`. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
 | `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
 | `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |

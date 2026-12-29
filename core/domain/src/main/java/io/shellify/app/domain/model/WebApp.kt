@@ -27,7 +27,8 @@ data class WebApp(
     val translateTarget: TranslateLanguage = TranslateLanguage.ENGLISH,
     val autoTranslateOnLoad: Boolean = true,
     // Browser
-    val uaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
+    /** null follows the global default from Settings; see [effectiveUaMode]. */
+    val uaMode: UserAgentMode? = null,
     val engineType: EngineType = EngineType.SYSTEM_WEBVIEW,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis(),
@@ -61,6 +62,8 @@ data class WebApp(
             null -> null
         }
 }
+
+fun WebApp.effectiveUaMode(globalDefault: UserAgentMode): UserAgentMode = uaMode ?: globalDefault
 
 enum class LockType { NONE, PASSWORD, SYSTEM }
 

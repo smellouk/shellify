@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.shellify.app.domain.model.SessionPartition
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,6 +99,22 @@ class BackgroundNotificationPartitionTest {
 
         assertEquals(1, opened.size)
         released(waits[1])
+    }
+
+    @Test
+    fun `every session gets the user agent that applies when it is opened, also behind Tor`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+        verify { opened[0].session.settings.userAgentOverride = UserAgentMode.CHROME_MOBILE.uaString }
+
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = true).copy(uaMode = UserAgentMode.SAFARI_MOBILE)
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { waits.size == 2 }
+        waits[1].isReady.complete(true)
+        waitUntil { opened.size == 2 }
+        verify { opened[1].session.settings.userAgentOverride = UserAgentMode.SAFARI_MOBILE.uaString }
     }
 
     @Test
@@ -218,6 +235,7 @@ class BackgroundNotificationPartitionTest {
                 Wait(firstArg()).also { waits += it }.isReady.await()
             }
             coEvery { provider.geckoEngineManager.torRouting.enter() } returns true
+            every { provider.themeManager.defaultUaMode } returns MutableStateFlow(UserAgentMode.CHROME_MOBILE)
             every { provider.activeWebViewApps } returns MutableStateFlow(emptySet())
             every { provider.observeSessionPartition(APP_ID) } returns partition
         }

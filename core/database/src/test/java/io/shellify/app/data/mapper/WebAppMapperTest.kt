@@ -71,9 +71,23 @@ class WebAppMapperTest {
     }
 
     @Test
-    fun `toDomain defaults to CHROME_MOBILE for invalid uaMode`() {
+    fun `toDomain follows the global default for invalid uaMode`() {
         val entity = baseEntity().copy(uaMode = "INVALID_MODE")
-        assertEquals(UserAgentMode.CHROME_MOBILE, entity.toDomain().uaMode)
+        assertNull(entity.toDomain().uaMode)
+    }
+
+    @Test
+    fun `rows saved before the per-app selector follow the global default`() {
+        val entity = baseEntity().copy(uaMode = "CHROME_MOBILE")
+        assertNull(entity.toDomain().uaMode)
+        assertEquals("CHROME_MOBILE", entity.toDomain().toEntity().uaMode)
+    }
+
+    @Test
+    fun `every explicit uaMode survives a round trip`() {
+        UserAgentMode.entries.forEach { mode ->
+            assertEquals(mode, baseApp().copy(uaMode = mode).toEntity().toDomain().uaMode)
+        }
     }
 
     @Test

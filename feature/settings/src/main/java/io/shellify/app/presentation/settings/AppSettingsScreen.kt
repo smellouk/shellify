@@ -698,6 +698,29 @@ fun AppSettingsScreen(
                 onSelect = viewModel::setEngineType,
             )
 
+            val uaFollowGlobal = stringResource(R.string.settings_user_agent_follow_global, state.defaultUaMode.label)
+            var showUaSheet by remember { mutableStateOf(false) }
+            SurfaceCard {
+                ListItem(
+                    headlineContent = {
+                        Text(stringResource(R.string.settings_user_agent), style = MaterialTheme.typography.bodyMedium)
+                    },
+                    supportingContent = { Text(app.uaMode?.label ?: uaFollowGlobal) },
+                    trailingContent = {
+                        TextButton(onClick = { showUaSheet = true }) { Text(stringResource(R.string.common_change)) }
+                    },
+                )
+            }
+            if (showUaSheet) {
+                UserAgentSheet(
+                    title = stringResource(R.string.settings_user_agent),
+                    selected = app.uaMode,
+                    onSelect = viewModel::setUaMode,
+                    onDismiss = { showUaSheet = false },
+                    followGlobalLabel = uaFollowGlobal,
+                )
+            }
+
             SurfaceCard {
                 val torEnabled = app.engineType == EngineType.GECKOVIEW
                 ToggleListItem(

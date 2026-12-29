@@ -56,7 +56,7 @@ SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
 - **Share and open links** — Share or copy the current page's address, or open a typed link in the same app, from the control center
 - **Panic button** — Long-press wipe in the control center: clears all sessions and deletes all apps
 - **Two browser engines** — Android System WebView (default) or Mozilla GeckoView (optional download)
-- **User-agent switching** — Chrome, Firefox, Safari, Edge, or custom user-agent per app
+- **User-agent switching** — Chrome (mobile or desktop), Safari or the system default, set globally and overridable per app
 - **Swipe to refresh** — Pull-to-refresh with a per-app toggle
 - **Encrypted backup** — AES-256-GCM backup files protected with a user-chosen password (Argon2id key derivation); manual or scheduled
 - **Home-screen shortcuts** — Android launcher shortcuts for individual web apps, added from Shellify or from the launcher's own menu
@@ -152,7 +152,7 @@ Dependency direction: `feature → core:domain`, `core:* → core:domain`. Featu
 | Per-app isolation | Dedicated cookie jar and local storage per app; Android 13+ gets a named WebView profile |
 | Ad blocking | Built-in content blocker with per-app enable/disable and custom rule support |
 | In-page translation | Google Translate JS injection — configurable source/target language per app |
-| User-agent override | Chrome, Firefox, Safari, Edge, or fully custom string per app |
+| User-agent override | Chrome mobile, Chrome desktop, Safari mobile or the system default; global default with a per-app override |
 | Fullscreen mode | Hides system bars for immersive web apps |
 | Reading mode | Strip any article to clean text via the control center; Readability.js powered, sanitized before injection |
 | HTTPS enforcement | Force secure connections per app; rejects mixed-content upgrades |
@@ -321,6 +321,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Page State** | Text, counter and page ID that must survive fold/unfold, rotation, split screen, resizing and dark mode; shows the live viewport and colour scheme |
 | **Cookie Sharing** | Per-category shared-space storage — writes a tagged cookie + localStorage + IndexedDB marker in one app, then verifies another app in the same shared category sees it (renders a **SHARED ✓ / NOT SHARED ✗** verdict) |
 | **Links** | Address changes without a page load (`pushState`, `replaceState`, hash) for Share / Copy link, and samples that Open link must accept or refuse |
+| **User Agent** | `navigator.userAgent`, platform and client hints as the page sees them, in the page, an iframe and a popup |
 
 ---
 

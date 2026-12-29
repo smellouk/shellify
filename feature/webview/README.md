@@ -213,6 +213,8 @@ The partition a session runs in (private, category shared space, or ephemeral) i
 
 An engine keeps the partition it was created with, and reopening an app only brings its running activity to the front. The Activity therefore follows `ObserveSessionPartitionUseCase`, also in the background. Once `viewModel.hasLeftPartition(...)` is true (sharing toggled, category changed or deleted, incognito toggled) it hides its content at once and calls `recreate()` when it is next visible. The new instance ends the old session, drops the old ViewModel and opens the right partition; the page restarts at `linkForNextSession` (see *Links into a saved app*), or else at the app's URL. `BackgroundNotificationService` follows the same flow and reopens its GeckoView session.
 
+Both new sessions resolve the user agent again before their first load. A user agent change alone reloads the page on return; when the partition changed too, only the restart loads it. A load that is due on return, such as a link opened from another app, waits for that check, so it is sent once, with the new user agent, and no reload cancels it. While Tor is down, the page keeps its content and is loaded again once Tor is back (`onUserAgentChanged()`).
+
 ### Control center rows
 
 `WebViewControlCenterSheet` gained two new rows:

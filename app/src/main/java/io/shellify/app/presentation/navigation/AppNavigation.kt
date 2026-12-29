@@ -249,6 +249,7 @@ fun AppNavigation(
                             app.exportNetworkLogs,
                             app.getNetworkLog,
                             app.getCategories,
+                            app.themeManager.defaultUaMode,
                             siteRouter = app.siteRouter,
                         )
                     },
