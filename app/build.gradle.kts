@@ -198,6 +198,7 @@ dependencies {
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.biometric)
+    androidTestImplementation(libs.androidx.webkit)
     androidTestImplementation(libs.sqlcipher)
 }
 
