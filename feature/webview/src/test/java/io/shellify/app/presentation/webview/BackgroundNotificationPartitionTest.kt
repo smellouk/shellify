@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Intent
 import android.os.Looper
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -41,6 +43,7 @@ class BackgroundNotificationPartitionTest {
     fun setUp() {
         checkNotNull(torManager)
         checkNotNull(torExit)
+        checkNotNull(torRouting)
         service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
         service.sessionFactory = { settings ->
             mockk<GeckoSession>(relaxed = true).also { opened += Opened(settings.contextId, it) }
@@ -99,6 +102,34 @@ class BackgroundNotificationPartitionTest {
 
         assertEquals(1, opened.size)
         released(waits[1])
+    }
+
+    @Test
+    fun `Gecko runs before it is asked for the Tor route, and not before Tor is ready`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        settle()
+        verify(exactly = 0) { engineManager.getRuntime() }
+
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+        coVerifyOrder {
+            engineManager.getRuntime()
+            torRouting.enter()
+        }
+    }
+
+    @Test
+    fun `without Tor neither Gecko nor a session is started`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        waits[0].isReady.complete(false)
+        waitUntil { isStopped }
+
+        verify(exactly = 0) { engineManager.getRuntime() }
+        coVerify(exactly = 0) { torRouting.enter() }
+        assertTrue(opened.isEmpty())
+        released(waits[0])
     }
 
     @Test
@@ -186,6 +217,8 @@ class BackgroundNotificationPartitionTest {
     // Read outside of verify {}, which would count the reads as well.
     private val torManager by lazy { provider.torManager }
     private val torExit by lazy { provider.torExit }
+    private val engineManager by lazy { provider.geckoEngineManager }
+    private val torRouting by lazy { engineManager.torRouting }
 
     private val isStopped get() = Shadows.shadowOf(service).isStoppedBySelf
 

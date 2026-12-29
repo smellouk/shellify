@@ -14,6 +14,7 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.engine.BrowserEngineCallback
+import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.NotificationDelegateFactory
 import io.shellify.app.core.engine.applyUserAgent
 import io.shellify.app.domain.model.NotificationPermission
@@ -223,7 +224,7 @@ class BackgroundNotificationService : Service() {
         val token = Any()
         try {
             val isRouted = provider.torManager.awaitReady(token, TOR_STARTUP_TIMEOUT_MS, webApp.preserveTorIdentity) &&
-                provider.geckoEngineManager.torRouting.enter()
+                enterTorRoute(provider.geckoEngineManager)
             when {
                 !isRouted -> {
                     Log.w(TAG, "No Tor route for app ${webApp.id}; stopping service")
@@ -238,6 +239,13 @@ class BackgroundNotificationService : Service() {
         } finally {
             if (backgroundTorToken !== token) provider.torManager.release(token)
         }
+    }
+
+    // Must be called on the main thread. Without a runtime Gecko never answers, and nothing else has created
+    // one if Android started this service in a new process.
+    private suspend fun enterTorRoute(engineManager: GeckoEngineManager): Boolean {
+        engineManager.getRuntime()
+        return engineManager.torRouting.enter()
     }
 
     // Must be called on the main thread. The app itself keeps its private id, which also names its

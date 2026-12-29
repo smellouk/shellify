@@ -263,7 +263,7 @@ Both new sessions resolve the user agent again before their first load. A user a
 
 **Session lifecycle:** A Tor session lasts from `onAppReady()` to `onSessionEnd()`/`onCleared()`, so Tor keeps running while the app is in the background and the page is not reloaded on return. `WebViewActivity.onStart()` calls `viewModel.onSessionStart()`, which starts a daemon again that died in the background, where Android may refuse a restart. If a page failed while Tor was down, it is reloaded once when Tor is back.
 
-**Background notifications:** `BackgroundNotificationService` holds its own Tor session. It opens the page of a Tor app only once Tor is ready and the route is confirmed, and stops itself otherwise. When the partition changes, it closes the running session or abandons the pending attempt first, releases that Tor session and goes through the same gate again with a new one.
+**Background notifications:** `BackgroundNotificationService` holds its own Tor session. It opens the page of a Tor app only once Tor is ready and the route is confirmed, and stops itself otherwise. It creates the Gecko runtime right before it asks for the route: Gecko answers only while it runs, and in a new process nothing else has started it. When the partition changes, it closes the running session or abandons the pending attempt first, releases that Tor session and goes through the same gate again with a new one.
 
 **Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup, downloads that go on without their page, and pending database and cookie writes are done, in two cases:
 
