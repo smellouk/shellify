@@ -126,6 +126,7 @@ import io.shellify.app.presentation.theme.GeckoWarning
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.presentation.settings.components.ClientCertificateRows
 import io.shellify.app.presentation.settings.components.DndRangeRow
 import io.shellify.app.presentation.settings.components.TimePickerHourDialog
 import io.shellify.app.presentation.share.AppShareSheet
@@ -687,6 +688,8 @@ fun AppSettingsScreen(
                         }
                     }
                 }
+                CardDivider()
+                ClientCertificateRows(app, state.clientCertificates, onReset = viewModel::resetClientCertificate)
             }
 
             // ── Browser & Network ─────────────────────────────────────────────

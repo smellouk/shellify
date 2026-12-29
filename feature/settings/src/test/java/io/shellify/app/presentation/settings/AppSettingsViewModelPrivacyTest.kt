@@ -7,6 +7,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.shellify.app.core.clientcert.ClientCertificateManager
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
@@ -14,6 +15,7 @@ import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
+import io.shellify.app.domain.model.ClientCertificateChoice
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
 import io.shellify.app.domain.usecase.ExportNetworkLogsUseCase
@@ -54,6 +56,12 @@ class AppSettingsViewModelPrivacyTest {
     private val getNetworkLog = mockk<GetNetworkLogUseCase>(relaxed = true)
     private val getCategories = mockk<GetCategoriesUseCase>().also { every { it() } returns MutableStateFlow(emptyList()) }
 
+    private val choice = ClientCertificateChoice(1L, "cloud.home", 443, "me")
+    private val rememberedCertificates = MutableStateFlow(listOf(choice))
+    private val clientCertificates = mockk<ClientCertificateManager>(relaxed = true).also {
+        every { it.remembered(1L) } returns rememberedCertificates
+    }
+
     private val testApp = WebApp(
         id = 1L,
         name = "TestApp",
@@ -91,6 +99,7 @@ class AppSettingsViewModelPrivacyTest {
             exportNetworkLog = exportNetworkLog,
             getNetworkLog = getNetworkLog,
             getCategories = getCategories,
+            clientCertificates = clientCertificates,
         )
     }
 
@@ -117,5 +126,20 @@ class AppSettingsViewModelPrivacyTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.app?.trackerBlockingEnabled ?: false)
         coVerify(exactly = 1) { saveWebApp(match { it.trackerBlockingEnabled }) }
+    }
+
+    @Test
+    fun `remembered client certificates are shown until they are gone`() = runTest {
+        assertEquals(listOf(choice), viewModel.uiState.value.clientCertificates)
+        rememberedCertificates.value = emptyList()
+        assertTrue(viewModel.uiState.value.clientCertificates.isEmpty())
+    }
+
+    @Test
+    fun `resetClientCertificate forgets that choice only`() = runTest {
+        viewModel.resetClientCertificate(choice)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { clientCertificates.reset(choice) }
+        coVerify(exactly = 0) { clientCertificates.clear(any<Long>()) }
     }
 }

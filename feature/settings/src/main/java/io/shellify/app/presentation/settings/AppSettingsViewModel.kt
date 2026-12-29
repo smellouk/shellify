@@ -3,6 +3,7 @@ package io.shellify.app.presentation.settings
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.shellify.app.core.clientcert.ClientCertificateManager
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconEntry
@@ -18,6 +19,7 @@ import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.security.verifyPassword
 import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.core.shortcut.SvgIconRenderer
+import io.shellify.app.domain.model.ClientCertificateChoice
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
@@ -75,6 +77,7 @@ data class AppSettingsUiState(
     val globalNotificationsEnabled: Boolean = false,
     val hasNetworkLogs: Boolean = false,
     val defaultUaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
+    val clientCertificates: List<ClientCertificateChoice> = emptyList(),
 )
 
 class AppSettingsViewModel(
@@ -97,6 +100,7 @@ class AppSettingsViewModel(
         androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
     },
     private val siteRouter: SiteRouter = SiteRouter(),
+    private val clientCertificates: ClientCertificateManager? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -132,6 +136,9 @@ class AppSettingsViewModel(
         }
         viewModelScope.launch {
             defaultUaMode.collect { mode -> _state.update { it.copy(defaultUaMode = mode) } }
+        }
+        viewModelScope.launch {
+            clientCertificates?.remembered(appId)?.collect { choices -> _state.update { it.copy(clientCertificates = choices) } }
         }
         _state.update {
             it.copy(globalNotificationsEnabled = isGlobalNotificationsEnabled())
@@ -205,6 +212,11 @@ class AppSettingsViewModel(
     fun toggleTrackerBlocking() = update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }
     fun setTranslateTarget(lang: TranslateLanguage) =
         update { it.copy(translateTarget = lang) }
+
+    /** The site asks for a certificate again at its next connection. */
+    fun resetClientCertificate(choice: ClientCertificateChoice) {
+        viewModelScope.launch { clientCertificates?.reset(choice) }
+    }
 
     // ── Tor ───────────────────────────────────────────────────────────────────
 

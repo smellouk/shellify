@@ -54,6 +54,12 @@ A new **Privacy** section was inserted between the **Control center** section an
 2. Always incognito: `Icons.Default.VisibilityOff`
 3. Block trackers: `Icons.Default.Security` (TrackChanges fallback)
 
+### Client certificates
+
+The last rows of the Privacy & Security card (`components/ClientCertificateRows.kt`) list the client certificates remembered for the app,
+one row per site with a **Reset** button. The hint tells how the app handles them: remembered, asked in every session (always incognito),
+or never sent (Tor). GeckoView apps also get a line about the sites that cannot ask there. The certificate itself is chosen when the site asks for it, see `core/engine/README.md`.
+
 ### Tor section in `AppSettingsScreen` (Phase 2, Plan 05)
 
 A **Tor** section was inserted after the **Browser Engine** section. It contains:
@@ -77,6 +83,7 @@ New `AppSettingsViewModel` methods:
 |---|---|
 | `toggleUseTor()` | Flips `WebApp.useTor` and persists |
 | `togglePreserveTorIdentity()` | Flips `WebApp.preserveTorIdentity` and persists |
+| `resetClientCertificate(choice)` | Forgets one remembered client certificate; the site asks again at its next connection |
 | `onNewTorIdentity()` | Emits `AppSettingsCommand.NewTorIdentity` |
 
 ### `AppSettingsScreen`

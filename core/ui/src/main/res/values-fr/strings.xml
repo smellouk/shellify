@@ -168,6 +168,7 @@
     <string name="settings_client_certificates">Certificats clients</string>
     <string name="settings_client_certificates_hint">Si un site demande un certificat, vous en choisissez un parmi ceux installés dans Android. Le choix est mémorisé ici.</string>
     <string name="settings_client_certificates_incognito">Si un site demande un certificat, vous en choisissez un à chaque ouverture de l\'application. Rien n\'est mémorisé.</string>
+    <string name="settings_client_certificates_gecko">Avec GeckoView, un site qui indique les autorités de certification qu\'il accepte ne peut pas demander de certificat. Utilisez System WebView pour un tel site.</string>
     <string name="settings_client_certificates_tor">Jamais envoyés, car un certificat révèle votre identité au site.</string>
     <string name="settings_client_certificate_reset">Réinitialiser</string>
     <string name="settings_client_certificate_reset_for">Réinitialiser le certificat pour %1$s</string>
