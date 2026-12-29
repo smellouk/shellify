@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APK=$(find artifacts/ -name "*.apk" -not -name "*androidTest*" | head -1)
+# The emulator is x86_64. Its own APK is the stricter test: the universal one has every library.
+APK=$(find artifacts/ -name "*x86_64*.apk" -not -name "*androidTest*" | head -1)
 if [ -z "$APK" ]; then
-  echo "::error::No release APK found in artifact. Contents:"
+  echo "::error::No x86_64 release APK found in artifact. Contents:"
   find artifacts/ -type f | sort
   exit 1
 fi

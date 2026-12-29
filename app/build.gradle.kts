@@ -92,10 +92,26 @@ android {
             excludes += "/META-INF/LICENSE.md"
             excludes += "/META-INF/LICENSE-notice.md"
         }
+        // Every native library of the GeckoView AAR. GeckoEngineManager downloads the same AAR and
+        // unpacks all of them, so a copy in the APK is dead weight. Compare this list with the AAR's
+        // jni folder when GeckoView is updated.
         jniLibs {
-            excludes += "**/libxul.so"
-            excludes += "**/libmozglue.so"
-            excludes += "**/liblgpllibs.so"
+            excludes += listOf(
+                "libcrashhelper", "libfreebl3", "libgkcodecs", "liblgpllibs", "libminidump_analyzer",
+                "libmozavcodec", "libmozavutil", "libmozglue", "libnss3", "libplugin-container",
+                "libsoftokn3", "libxul",
+            ).map { "**/$it.so" }
+        }
+    }
+
+    // One small APK per processor type next to the universal one. Off by default: the app bundle
+    // cannot be built with splits on, and everyday builds only need one APK.
+    splits {
+        abi {
+            isEnable = providers.gradleProperty("shellify.apkPerAbi").isPresent
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64", "x86")
+            isUniversalApk = true
         }
     }
 }

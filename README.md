@@ -197,6 +197,9 @@ cd shellify
 
 # Build release APK (requires signing config)
 ./gradlew assembleRelease
+
+# Same, plus a smaller APK for each processor type
+./gradlew assembleRelease -Pshellify.apkPerAbi
 ```
 
 The project uses **convention plugins** defined in `build-logic/`. No manual SDK path configuration is required beyond a standard Android Studio setup.

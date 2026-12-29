@@ -27,7 +27,7 @@ jobs:
 
       - name: Build release APK and AAB
         run: |
-          ./gradlew assembleRelease 
+          ./gradlew assembleRelease -Pshellify.apkPerAbi
           ./gradlew bundleRelease
         env:
           SIGNING_STORE_FILE: ${{ runner.temp }}/keystore.jks

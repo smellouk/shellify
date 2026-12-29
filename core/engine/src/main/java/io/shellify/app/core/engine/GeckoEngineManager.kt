@@ -2,7 +2,6 @@ package io.shellify.app.core.engine
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Build
 import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.UiThread
@@ -71,9 +70,6 @@ class GeckoEngineManager(private val context: Context) {
             "x86_64" to "d294025a1c5c8d293677f8a645ff8a39edff3124c53f301917bc02b69e36f612",
             "x86" to "eec957f0b8242588a846a60e59a524d1fc25adedcd7b520399bfc9da2dfe1409",
         )
-
-        // libmozglue must be loaded before libxul (dependency order)
-        private val PRELOAD_ORDER = listOf("libmozglue.so", "liblgpllibs.so", "libxul.so")
 
     }
 
@@ -233,8 +229,8 @@ class GeckoEngineManager(private val context: Context) {
     suspend fun downloadAndInstall(version: String = GECKO_VERSION): Boolean =
         withContext(Dispatchers.IO) {
             cancelRequested = false
-            val abi = Build.SUPPORTED_ABIS.firstOrNull()
-                ?.takeIf { it in ABI_ARTIFACT } ?: "arm64-v8a"
+            val abi = GeckoLibraries.processAbi()
+                .takeIf { it in ABI_ARTIFACT } ?: "arm64-v8a"
             val artifact = ABI_ARTIFACT[abi]!!
             val url = "$MAVEN_BASE/$artifact/$version/$artifact-$version.aar"
             Log.i(TAG, "Downloading GeckoView from $url")
@@ -318,7 +314,7 @@ class GeckoEngineManager(private val context: Context) {
 
     suspend fun checkForUpdate(): String? = withContext(Dispatchers.IO) {
         try {
-            val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+            val abi = GeckoLibraries.processAbi()
             val artifact = ABI_ARTIFACT[abi] ?: ABI_ARTIFACT["arm64-v8a"]!!
             val metaUrl = "$MAVEN_BASE/$artifact/maven-metadata.xml"
             val request = Request.Builder().url(metaUrl).header("User-Agent", "Mozilla/5.0").build()
@@ -402,7 +398,7 @@ class GeckoEngineManager(private val context: Context) {
     // ── File helpers ──────────────────────────────────────────────────────────
 
     private fun getLibsDir(): File {
-        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+        val abi = GeckoLibraries.processAbi()
         return File(context.filesDir, "gecko_engine/lib/$abi").also { it.mkdirs() }
     }
 

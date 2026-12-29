@@ -1,7 +1,6 @@
 package io.shellify.app.core.engine
 
 import android.content.Context
-import android.os.Build
 import android.util.Log
 import dalvik.system.BaseDexClassLoader
 import java.io.File
@@ -9,18 +8,14 @@ import java.io.File
 object GeckoNativeLoader {
 
     private const val TAG = "GeckoNativeLoader"
-    private val PRELOAD_ORDER = listOf("libmozglue.so", "liblgpllibs.so", "libxul.so")
 
     fun injectAndLoad(context: Context) {
-        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "arm64-v8a"
+        val abi = GeckoLibraries.processAbi()
         val libDir = File(context.filesDir, "gecko_engine/lib/$abi")
         if (!libDir.exists()) return
         injectDirIntoClassLoader(context, libDir)
-        val all = libDir.listFiles()?.filter { it.extension == "so" }?.associateBy { it.name }
-            ?: return
-        val order =
-            PRELOAD_ORDER.mapNotNull { all[it] } + all.values.filter { it.name !in PRELOAD_ORDER }
-        for (lib in order) {
+        val libs = libDir.listFiles()?.filter { it.extension == "so" } ?: return
+        for (lib in GeckoLibraries.inLoadOrder(libs)) {
             try {
                 System.load(lib.absolutePath)
                 Log.d(TAG, "Loaded ${lib.name}")

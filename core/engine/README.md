@@ -30,7 +30,8 @@
 | `ResizedGeckoView` | GeckoView that drops the library's own keyboard listener. The host already shrinks the view for the keyboard; counting it twice hides bottom-pinned content. |
 | `DownloadRequest` / `DownloadContent` | A download a page asked for, the same for both engines: a safe file name, a type, and where its bytes come from. |
 | `PublicDownloadStore` | Writes a `DownloadRequest` to the public Downloads folder and removes the file again if the download fails. |
-| `GeckoEngineManager` | Downloads GeckoView (version in `GECKO_VERSION`) from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
+| `GeckoEngineManager` | Downloads GeckoView (version in `GECKO_VERSION`) from `maven.mozilla.org`; detects the ABI the app runs as (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
+| `GeckoLibraries` | The ABI this process runs as, and the order in which the GeckoView libraries are loaded. |
 | `WebViewManager` | Applies Shellify's settings to a `WebView`: JavaScript, storage, user agent, popups, cookies, no mixed content, passkeys. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
 | `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
@@ -46,7 +47,7 @@ NotInstalled → Downloading → Installing → Installed(verified)
                                         ↘ Error
 ```
 
-Native libraries (`libxul.so`, `libmozglue.so`, `liblgpllibs.so`) are intentionally excluded from the main APK via `packaging` and are loaded dynamically after the user triggers GeckoView installation.
+All native libraries of GeckoView are left out of the APK (`packaging { jniLibs }` in `app/build.gradle.kts`). They come with the download and are loaded from there. `GeckoLibraries` keeps the load order: the linker does not search the download folder, so each library must be loaded after the ones it needs. When GeckoView is updated, compare the exclusion list and the load order with the new AAR.
 
 ## Dependencies
 
@@ -124,7 +125,7 @@ stateDiagram-v2
 | ABI list | `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86` |
 | Ad rules | Built into `AdBlockFilterCache`; changed only by an app update |
 | Tracker hosts | Bundled in `assets/easyprivacy_domains.txt` |
-| Native libs in APK | The three Gecko libraries are excluded via `packaging { jniLibs { excludes } }`; the Tor library is included |
+| Native libs in APK | All GeckoView libraries are excluded via `packaging { jniLibs { excludes } }`; the Tor library is included |
 
 **Consumers:** `app` (GeckoEngineManager init on startup), `feature:webview` (engine selection + Tor routing), `feature:settings` (engine toggle + Tor toggle), `feature:add` (site preview).
 
