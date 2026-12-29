@@ -74,6 +74,11 @@ class TorManager internal constructor(
     /** Whether a Tor app is open, or is being kept open in the background for its notifications. */
     val hasOpenSessions: Boolean get() = sessions.isNotEmpty()
 
+    /** The SOCKS port of our own daemon while [torState] is [TorState.Ready], for requests that do not go through Gecko. */
+    @Volatile
+    var socksPort: Int? = null
+        private set
+
     // Tracked by identity, so one that reports its end twice, or two sessions of the same app, can
     // never release Tor while something still needs it.
     private val sessions: MutableSet<Any> = ConcurrentHashMap.newKeySet()
@@ -256,6 +261,7 @@ class TorManager internal constructor(
         val isConfirmed = port != null && routing.connectTo(port)
         ifCurrent {
             if (isConfirmed) {
+                socksPort = port
                 _torState.value = TorState.Ready
                 stableJob = managerScope.launch {
                     delay(STABLE_AFTER_MS)
@@ -318,6 +324,7 @@ class TorManager internal constructor(
         transition?.cancel()
         stableJob?.cancel()
         hasDaemonReported = false
+        socksPort = null
         // The receiver goes first so that our own stop is not mistaken for a death.
         torReceiver?.let { receiver ->
             runCatching { context.unregisterReceiver(receiver) }.onFailure { Log.w(TAG, "Failed to unregister receiver", it) }

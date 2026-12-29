@@ -436,6 +436,7 @@
     <string name="link_dispatcher_add_as_new">إضافة كتطبيق جديد</string>
     <string name="error_invalid_url">يرجى إدخال رابط صحيح</string>
     <string name="error_analyze_failed">تعذَّر قراءة معلومات الموقع. يمكنك الحفظ يدوياً.</string>
+    <string name="icon_fetch_tor_unavailable">Tor غير متصل، لذلك لم يُرسَل أي طلب. حاول مرة أخرى بعد قليل.</string>
     <string name="error_shortcut_failed">تعذَّر إنشاء الاختصار</string>
     <string name="add_url_error_blank">يرجى إدخال رابط</string>
     <string name="add_url_error_http">استخدم HTTPS بدلاً من HTTP</string>

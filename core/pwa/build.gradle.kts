@@ -4,6 +4,12 @@ plugins {
 
 android {
     namespace = "io.shellify.core.pwa"
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 dependencies {
@@ -17,4 +23,5 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
+    testImplementation(libs.robolectric)
 }

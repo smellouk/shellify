@@ -144,3 +144,4 @@ sequenceDiagram
 - **Deep-link scheme**: `shellify://add?url=<encoded-url>`. The scheme is declared in `:app`'s `AndroidManifest.xml`; `feature:add` does not register its own manifest entry.
 - **GeckoView engine selector**: only shown if `core:engine` reports that GeckoView is installed (checked via `GeckoEngineManager.isAvailable()`). On devices where it is not installed, the selector is hidden and engine defaults to system WebView.
 - **Icon search**: the Simple Icons catalogue is loaded lazily from `core:iconpack`'s bundled JSON asset; no network call is made for icon browsing.
+- **Saved Tor apps**: when editing an app that uses Tor, analysis and icon fetch go through Tor only (`SiteRouter`, see `core/pwa/README.md`). If Tor is not connected, nothing is requested and the form says so.

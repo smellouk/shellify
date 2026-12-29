@@ -23,6 +23,7 @@
 | `PwaAnalyzer` | Main entry point. Orchestrates the full fetch-parse-select pipeline. Uses the Mozilla user-agent string for compatibility with sites that serve richer manifests to non-Chrome browsers. |
 | `PwaManifest` | Data class holding the parsed manifest fields: `name`, `shortName`, `startUrl`, `icons: List<PwaIcon>`, `themeColor`, `backgroundColor`, `display`. Includes `bestIconUrl()`. |
 | `FaviconFetcher` | Downloads the site favicon as a `Bitmap` and runs dynamic color extraction (via Material You's `Palette`) to propose a `themeColor` when none is declared in the manifest. |
+| `SiteRouter` | Chooses between a direct request and one through Tor, depending on the app the site belongs to. |
 
 ### `PwaManifest.bestIconUrl()` selection algorithm
 
@@ -110,15 +111,24 @@ flowchart TD
 | Manifest field parsing | Gson; unknown fields are silently ignored |
 | Icon size parsing | Parses `"192x192"` WxH strings; falls back to 0 if unparseable |
 | `display` modes supported | `standalone`, `fullscreen`, `minimal-ui`, `browser` |
-| Network timeout | Inherits OkHttp default (10 s connect, 10 s read) |
+| Network timeout | 10 s for the manifest, 8 s for icons, 30 s for both through Tor |
 
 **Consumers:** `feature:add` (URL analysis on the add screen), `feature:home` (icon display in the app grid), `feature:shortcuts` (shortcut icon rendering).
 
 ## Tor / .onion URL handling (Phase 2, Plan 05)
 
-`PwaAnalyzer` does not explicitly reject `.onion` URLs. When a Tor-enabled app is analysed,
-the HTTP fetch will fail (plain `OkHttpClient` has no Tor SOCKS proxy) and `PwaManifest()` is
-returned as the empty fallback — the same as for any unreachable site. No crashes, no panics.
+Requests about the site of a saved app take the route that `SiteRouter.route(app)` hands out:
+
+- **Tor off, or an app that is not saved yet:** `SiteRoute.Direct`.
+- **Tor on:** `SiteRoute.Tor`, a SOCKS proxy on the port of Shellify's own daemon. Manifest, icons and redirects
+  all go through it, and host names are resolved by Tor. `SiteRouter` waits for Tor through `TorAccess`
+  (implemented in `app` by `TorManagerAccess`). If Tor is not connected in time, it throws `TorUnavailableException`
+  and nothing is requested. There is no direct fallback, and Google's favicon service is not asked.
+
+Pass the route to `PwaAnalyzer.analyze` and `FaviconFetcher.fetch`. Both derive their client from the existing one with
+`newBuilder()`. Cancelling the calling coroutine ends a request that is under way.
+
+An `.onion` address in the form for a **new** app is requested directly and fails, because that app has no Tor setting yet.
 
 Two protocol-resolution fixes were applied so that onion-service HTML that uses protocol-relative
 URLs (`//host.onion/...`) is not silently upgraded to `https://`:

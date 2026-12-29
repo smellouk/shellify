@@ -221,6 +221,7 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 | `forceStop()` | Stops the daemon at once (panic wipe) |
 | `stopAndAwait()` | Same, but returns only once the daemon is gone (`TorExit`) |
 | `torState: StateFlow<TorState>` | Observable daemon state; consumers gate `loadUrl()` until `TorState.Ready` |
+| `socksPort: Int?` | Our daemon's port while `Ready`, for Shellify's own requests outside Gecko (`core/pwa` `SiteRouter`) |
 
 **Key design decisions:**
 - A daemon that dies is restarted, at most `MAX_RESTARTS` times in a row. Until it is back, or if it gives up, Gecko requests fail; they never go out directly.

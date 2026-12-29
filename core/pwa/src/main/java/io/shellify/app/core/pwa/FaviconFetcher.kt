@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -24,8 +24,10 @@ class FaviconFetcher(
     /**
      * Downloads [iconUrl], saves to internal storage, and returns the local path.
      * Falls back to /favicon.ico from [siteUrl] if [iconUrl] is null.
+     *
+     * @param route get it from [SiteRouter] if the site may belong to a saved app.
      */
-    suspend fun fetch(iconUrl: String?, siteUrl: String, isolationId: String): String? =
+    suspend fun fetch(iconUrl: String?, siteUrl: String, isolationId: String, route: SiteRoute = SiteRoute.Direct): String? =
         withContext(Dispatchers.IO) {
             val uaMode = themeManager.defaultUaMode.first()
             val userAgent = uaMode.uaString ?: UserAgentMode.CHROME_MOBILE.uaString!!
@@ -36,29 +38,25 @@ class FaviconFetcher(
                 add("$origin/favicon.ico")
                 add("$origin/apple-touch-icon.png")
                 add("$origin/apple-touch-icon-precomposed.png")
-                // Google favicon service always returns a valid PNG — reliable last resort
-                add("https://www.google.com/s2/favicons?domain=$host&sz=128")
+                // Google favicon service always returns a valid PNG — reliable last resort.
+                // It would learn which sites are used through Tor, so those go without an icon instead.
+                if (route == SiteRoute.Direct) add("https://www.google.com/s2/favicons?domain=$host&sz=128")
             }
 
+            val routed = client.on(route)
             for (url in candidates) {
-                val bitmap = downloadBitmap(url, userAgent) ?: continue
+                val bitmap = routed.load(url, userAgent, ::readBitmap) ?: continue
                 val file = saveIcon(bitmap, isolationId)
                 if (file != null) return@withContext file.absolutePath
             }
             null
         }
 
-    private fun downloadBitmap(url: String, userAgent: String): Bitmap? = runCatching {
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", userAgent)
-            .build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return@runCatching null
-            val bytes = response.body?.bytes() ?: return@runCatching null
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-        }
-    }.getOrNull()
+    private fun readBitmap(response: Response): Bitmap? {
+        if (!response.isSuccessful) return null
+        val bytes = response.body?.bytes() ?: return null
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }
 
     private fun saveIcon(bitmap: Bitmap, isolationId: String): File? = runCatching {
         val dir = File(context.filesDir, "icons").also { it.mkdirs() }

@@ -70,6 +70,9 @@ A **Tor** section was inserted after the **Browser Engine** section. It contains
    `ShellifyApplication.torManager.newIdentity()`. Activities and NavHost may access `core:*`
    infrastructure directly per CLAUDE.md §Known gap.
 
+With Tor on, the icon is fetched through Tor as well (`SiteRouter`, see `core/pwa/README.md`). If Tor is not connected,
+nothing is requested and a message appears below the icon row. Switching Tor ends a fetch that is under way.
+
 New `AppSettingsViewModel` methods:
 
 | Method | Effect |

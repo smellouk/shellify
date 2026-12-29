@@ -114,6 +114,20 @@ class TorManagerTest {
     }
 
     @Test
+    fun `T4i - the port is only named while our own daemon is connected`() = testScope.runTest {
+        val manager = buildManager()
+        assertEquals(null, manager.socksPort)
+        manager.ensureStarted(session)
+        runCurrent()
+        manager.connect()
+        assertEquals(daemon.port, manager.socksPort)
+
+        manager.newIdentity()
+
+        assertEquals(null, manager.socksPort)
+    }
+
+    @Test
     fun `T4g - a new daemon starts only after the old one is gone, and Gecko is cut off before that`() = testScope.runTest {
         val manager = startedManager()
         assertTrue(routing.enter())

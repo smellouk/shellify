@@ -6,7 +6,6 @@ import io.shellify.app.domain.model.PwaManifest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
-import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -17,12 +16,14 @@ import java.util.concurrent.TimeUnit
  */
 class PwaAnalyzer(private val client: OkHttpClient) {
 
-    suspend fun analyze(rawUrl: String): PwaManifest = withContext(Dispatchers.IO) {
+    /** @param route get it from [SiteRouter] if the site may belong to a saved app. */
+    suspend fun analyze(rawUrl: String, route: SiteRoute = SiteRoute.Direct): PwaManifest = withContext(Dispatchers.IO) {
         val url = rawUrl.trimEnd('/')
-        val html = fetchHtml(url) ?: return@withContext PwaManifest()
+        val routed = client.on(route)
+        val html = routed.load(url, USER_AGENT) { it.body?.string() } ?: return@withContext PwaManifest()
 
         val manifestUrl = extractManifestUrl(html, url)
-        val manifest = if (manifestUrl != null) fetchManifest(manifestUrl, url) else PwaManifest()
+        val manifest = if (manifestUrl != null) routed.loadManifest(manifestUrl, url) else PwaManifest()
 
         // Supplement missing fields from <meta> / <link> tags
         return@withContext manifest.copy(
@@ -52,13 +53,6 @@ class PwaAnalyzer(private val client: OkHttpClient) {
         )
     }
 
-    private fun fetchHtml(url: String): String? = runCatching {
-        val request = Request.Builder().url(url)
-            .header("User-Agent", "Mozilla/5.0 (compatible; Shellify/1.0)")
-            .build()
-        client.newCall(request).execute().use { it.body?.string() }
-    }.getOrNull()
-
     private fun extractManifestUrl(html: String, baseUrl: String): String? {
         val regex = Regex(
             """<link[^>]+rel=["']manifest["'][^>]+href=["']([^"']+)["']""",
@@ -74,12 +68,8 @@ class PwaAnalyzer(private val client: OkHttpClient) {
         }
     }
 
-    private fun fetchManifest(manifestUrl: String, siteUrl: String): PwaManifest = runCatching {
-        val request = Request.Builder().url(manifestUrl).build()
-        val body =
-            client.newCall(request).execute().use { it.body?.string() } ?: return PwaManifest()
-        parseManifest(JSONObject(body), siteUrl)
-    }.getOrDefault(PwaManifest())
+    private suspend fun OkHttpClient.loadManifest(manifestUrl: String, siteUrl: String): PwaManifest =
+        load(manifestUrl) { response -> response.body?.string()?.let { parseManifest(JSONObject(it), siteUrl) } } ?: PwaManifest()
 
     private fun parseManifest(json: JSONObject, siteUrl: String): PwaManifest {
         val icons = mutableListOf<PwaIcon>()
@@ -170,6 +160,8 @@ class PwaAnalyzer(private val client: OkHttpClient) {
     }
 
     companion object {
+        private const val USER_AGENT = "Mozilla/5.0 (compatible; Shellify/1.0)"
+
         fun create(): PwaAnalyzer = PwaAnalyzer(
             OkHttpClient.Builder()
                 .connectTimeout(10, TimeUnit.SECONDS)

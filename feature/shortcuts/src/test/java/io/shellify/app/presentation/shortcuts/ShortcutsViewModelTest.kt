@@ -19,9 +19,11 @@ import io.shellify.app.core.shortcut.SvgIconRenderer
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -30,6 +32,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -229,5 +232,36 @@ class ShortcutsViewModelTest {
         viewModel.awaitBackgroundWork()
         coVerify(exactly = 0) { saveWebApp(any()) }
         verify(exactly = 0) { PwaShortcutManager.removeShortcut(any(), any()) }
+    }
+
+    @Test
+    fun `the icon of an app that uses Tor by now is not requested while Tor is not connected`() = runBlocking {
+        every { getWebApps() } returns flowOf(listOf(testApp.copy(useTor = true)))
+        viewModel.showIconSheet(testItem)
+
+        viewModel.refreshIconFromSource()
+
+        withTimeout(2_000) { viewModel.uiState.first { it.iconRefreshState == IconRefreshState.TorUnavailable } }
+        assertEquals("the message must stay readable", testItem, viewModel.uiState.value.iconSheetTarget)
+        coVerify(exactly = 0) { analyzer.analyze(any(), any()) }
+        coVerify(exactly = 0) { faviconFetcher.fetch(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { saveWebApp(any()) }
+    }
+
+    @Test
+    fun `refreshing an icon keeps Tor on if it was turned on meanwhile`() {
+        val saved = CompletableDeferred<WebApp>()
+        val apps = MutableStateFlow(listOf(testApp))
+        every { getWebApps() } returns apps
+        coEvery { faviconFetcher.fetch(any(), any(), any(), any()) } coAnswers {
+            apps.value = listOf(testApp.copy(useTor = true))
+            "/icon.png"
+        }
+        coEvery { saveWebApp(any()) } answers { saved.complete(firstArg()); 1L }
+        viewModel.showIconSheet(testItem)
+
+        viewModel.refreshIconFromSource()
+
+        assertTrue(runBlocking { withTimeout(2_000) { saved.await() } }.useTor)
     }
 }

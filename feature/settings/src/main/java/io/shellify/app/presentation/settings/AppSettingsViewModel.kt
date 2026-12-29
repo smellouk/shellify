@@ -12,6 +12,8 @@ import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
+import io.shellify.app.core.pwa.SiteRouter
+import io.shellify.app.core.pwa.TorUnavailableException
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.security.verifyPassword
 import io.shellify.app.core.shortcut.PwaShortcutManager
@@ -30,6 +32,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -57,6 +60,7 @@ data class AppSettingsUiState(
     val deleted: Boolean = false,
     val showDeleteDialog: Boolean = false,
     val isFetchingIcon: Boolean = false,
+    val isTorUnavailable: Boolean = false,
     val iconPackAvailable: Boolean = false,
     val showIconPackPicker: Boolean = false,
     val packIcons: List<SimpleIconEntry> = emptyList(),
@@ -87,6 +91,7 @@ class AppSettingsViewModel(
     private val isGlobalNotificationsEnabled: () -> Boolean = {
         androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
     },
+    private val siteRouter: SiteRouter = SiteRouter(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -101,6 +106,8 @@ class AppSettingsViewModel(
 
     val categories: StateFlow<List<Category>> = getCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var iconJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -161,10 +168,17 @@ class AppSettingsViewModel(
         val app = _state.value.app ?: return
         val url = app.url.trim().let { if (!it.startsWith("http")) "https://$it" else it }
         if (url.isBlank()) return
-        _state.update { it.copy(isFetchingIcon = true) }
-        viewModelScope.launch {
-            val iconUrl = runCatching { analyzer.analyze(url).bestIconUrl(url) }.getOrNull()
-            val path = faviconFetcher.fetch(iconUrl, url, app.isolationId)
+        _state.update { it.copy(isFetchingIcon = true, isTorUnavailable = false) }
+        iconJob = viewModelScope.launch {
+            val path = try {
+                siteRouter.route(app) { route ->
+                    val iconUrl = runCatching { analyzer.analyze(url, route).bestIconUrl(url) }.getOrNull()
+                    faviconFetcher.fetch(iconUrl, url, app.isolationId, route)
+                }
+            } catch (_: TorUnavailableException) {
+                _state.update { it.copy(isFetchingIcon = false, isTorUnavailable = true) }
+                return@launch
+            }
             val newSource = path?.let { IconSource.Path(it) } ?: app.iconSource
             _state.update { it.copy(isFetchingIcon = false) }
             update { it.copy(iconSource = newSource) }
@@ -187,7 +201,12 @@ class AppSettingsViewModel(
     // ── Tor ───────────────────────────────────────────────────────────────────
 
     /** Enables or disables routing this app's traffic through the Tor daemon. */
-    fun toggleUseTor() = update { it.copy(useTor = !it.useTor) }
+    fun toggleUseTor() {
+        // An icon that is still being fetched took the previous route.
+        iconJob?.cancel()
+        _state.update { it.copy(isFetchingIcon = false, isTorUnavailable = false) }
+        update { it.copy(useTor = !it.useTor) }
+    }
 
     /**
      * Enables or disables preserving the Tor circuit identity across sessions.

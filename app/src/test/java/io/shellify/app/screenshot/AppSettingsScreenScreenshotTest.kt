@@ -186,6 +186,25 @@ class AppSettingsScreenScreenshotTest {
     }
 
     @Test
+    fun iconFetch_torUnavailable() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(
+                            app = app("ProtonMail", "https://mail.proton.me").copy(useTor = true, engineType = EngineType.GECKOVIEW),
+                            isLoading = false,
+                            isTorUnavailable = true,
+                        )
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
     fun torSection_useTorDisabled_systemWebView() {
         composeTestRule.setContent {
             ShellifyTheme {

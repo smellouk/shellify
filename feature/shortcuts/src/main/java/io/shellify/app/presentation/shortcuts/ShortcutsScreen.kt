@@ -319,12 +319,12 @@ fun ShortcutsScreen(viewModel: ShortcutsViewModel) {
 
         val sourceIcon = when (refreshState) {
             IconRefreshState.Success -> Icons.Default.CheckCircle
-            IconRefreshState.Error -> Icons.Default.Warning
+            IconRefreshState.Error, IconRefreshState.TorUnavailable -> Icons.Default.Warning
             else -> Icons.Default.Sync
         }
         val sourceTint = when (refreshState) {
             IconRefreshState.Success -> Color(0xFF22C55E)
-            IconRefreshState.Error -> MaterialTheme.colorScheme.error
+            IconRefreshState.Error, IconRefreshState.TorUnavailable -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.primary
         }
 
@@ -373,6 +373,14 @@ fun ShortcutsScreen(viewModel: ShortcutsViewModel) {
                     enabled = !isRefreshing && state.isIconPackAvailable,
                     modifier = Modifier.weight(1f),
                     onClick = { viewModel.openIconPackPicker() },
+                )
+            }
+            if (refreshState == IconRefreshState.TorUnavailable) {
+                Text(
+                    stringResource(R.string.icon_fetch_tor_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(start = Dimens.spaceLg, end = Dimens.spaceLg, top = Dimens.spaceMd),
                 )
             }
             Spacer(Modifier.height(Dimens.spaceXl))

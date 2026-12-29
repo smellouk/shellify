@@ -14,6 +14,7 @@ import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
+import io.shellify.app.core.pwa.SiteRoute
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
@@ -24,6 +25,7 @@ import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
@@ -160,5 +162,36 @@ class AppSettingsViewModelTorTest {
         job.cancel()
         assertEquals(1, received.size)
         assertEquals(AppSettingsCommand.NewTorIdentity, received[0])
+    }
+
+    // ── Icon of a Tor app ─────────────────────────────────────────────────────
+
+    @Test
+    fun `the icon of a Tor app is not requested while Tor is not connected`() = runTest {
+        viewModel.toggleUseTor()
+
+        viewModel.fetchIcon()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isTorUnavailable)
+        assertFalse(viewModel.uiState.value.isFetchingIcon)
+        coVerify(exactly = 0) { analyzer.analyze(any(), any()) }
+        coVerify(exactly = 0) { faviconFetcher.fetch(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `turning Tor on ends an icon request that is still going out directly`() = runTest {
+        var isEnded = false
+        coEvery { faviconFetcher.fetch(any(), any(), any(), SiteRoute.Direct) } coAnswers {
+            try { awaitCancellation() } finally { isEnded = true }
+        }
+        viewModel.fetchIcon()
+        assertTrue(viewModel.uiState.value.isFetchingIcon)
+
+        viewModel.toggleUseTor()
+        advanceUntilIdle()
+
+        assertTrue(isEnded)
+        assertFalse(viewModel.uiState.value.isFetchingIcon)
     }
 }

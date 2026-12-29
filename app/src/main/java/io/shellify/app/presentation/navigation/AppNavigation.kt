@@ -214,7 +214,8 @@ fun AppNavigation(
                             app.getCategories, app.pwaAnalyzer, app.faviconFetcher,
                             app.geckoEngineManager, app.themeManager,
                             app.simpleIconsManager, app, app.passwordManager,
-                            prefilledUrl = prefilledUrl, prefilledName = prefilledName
+                            prefilledUrl = prefilledUrl, prefilledName = prefilledName,
+                            siteRouter = app.siteRouter,
                         )
                     },
                     onSaved = { navController.popBackStack() },
@@ -248,6 +249,7 @@ fun AppNavigation(
                             app.exportNetworkLogs,
                             app.getNetworkLog,
                             app.getCategories,
+                            siteRouter = app.siteRouter,
                         )
                     },
                     onBack = { navController.popBackStack() },
@@ -302,6 +304,7 @@ fun AppNavigation(
                             analyzer = app.pwaAnalyzer,
                             faviconFetcher = app.faviconFetcher,
                             simpleIconsManager = app.simpleIconsManager,
+                            siteRouter = app.siteRouter,
                         )
                     },
                 )

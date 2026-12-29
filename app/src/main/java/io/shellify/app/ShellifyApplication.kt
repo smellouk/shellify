@@ -15,6 +15,7 @@ import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.navigation.WebViewIntentFactory
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
+import io.shellify.app.core.pwa.SiteRouter
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.core.theme.ThemeManager
@@ -139,6 +140,8 @@ class ShellifyApplication :
 
     // Tor daemon manager — on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.
     override val torManager by lazy { TorManager(this, routing = geckoEngineManager.torRouting) }
+
+    val siteRouter by lazy { SiteRouter(TorManagerAccess(torManager)) }
 
     private lateinit var torExitHost: TorExitHost
     override val torExit by lazy { TorExit(torManager, torExitHost, applicationScope) }

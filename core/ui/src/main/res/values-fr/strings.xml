@@ -436,6 +436,7 @@
     <string name="link_dispatcher_add_as_new">Ajouter comme nouvelle app</string>
     <string name="error_invalid_url">Veuillez entrer une URL valide</string>
     <string name="error_analyze_failed">Impossible de lire les informations du site. Vous pouvez toujours enregistrer manuellement.</string>
+    <string name="icon_fetch_tor_unavailable">Tor n\'est pas connecté, aucune requête n\'a donc été envoyée. Réessayez dans un instant.</string>
     <string name="error_shortcut_failed">Impossible de créer le raccourci</string>
     <string name="add_url_error_blank">Veuillez entrer une URL</string>
     <string name="add_url_error_http">Utilisez HTTPS plutôt que HTTP</string>

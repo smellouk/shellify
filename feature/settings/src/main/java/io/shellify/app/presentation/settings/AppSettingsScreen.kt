@@ -435,6 +435,14 @@ fun AppSettingsScreen(
                             }
                         }
                     }
+                    if (state.isTorUnavailable) {
+                        Text(
+                            stringResource(R.string.icon_fetch_tor_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = Dimens.spaceSm),
+                        )
+                    }
                 }
             }
 

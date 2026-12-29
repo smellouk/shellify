@@ -12,6 +12,8 @@ import io.shellify.app.core.iconpack.SimpleIconsReader
 import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
+import io.shellify.app.core.pwa.SiteRouter
+import io.shellify.app.core.pwa.TorUnavailableException
 import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.core.shortcut.ShortcutIconBuilder
 import io.shellify.app.core.shortcut.SvgIconRenderer
@@ -28,7 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class IconRefreshState { Idle, Loading, Success, Error }
+enum class IconRefreshState { Idle, Loading, Success, Error, TorUnavailable }
 
 data class ShortcutItem(
     val app: WebApp,
@@ -60,6 +62,7 @@ class ShortcutsViewModel(
     private val analyzer: PwaAnalyzer,
     private val faviconFetcher: FaviconFetcher,
     private val simpleIconsManager: SimpleIconsManager,
+    private val siteRouter: SiteRouter = SiteRouter(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -131,24 +134,37 @@ class ShortcutsViewModel(
         val item = _state.value.iconSheetTarget ?: return
         _state.update { it.copy(iconRefreshState = IconRefreshState.Loading) }
         viewModelScope.launch(Dispatchers.IO) {
-            val success = runCatching {
-                val iconUrl = runCatching {
-                    analyzer.analyze(item.app.url).bestIconUrl(item.app.url)
-                }.getOrNull()
-                val path = faviconFetcher.fetch(iconUrl, item.app.url, item.app.isolationId)
-                    ?: return@runCatching false
-                val updated = item.app.copy(iconSource = IconSource.Path(path))
-                saveWebApp(updated)
-                val bitmap = ShortcutIconBuilder.build(context, updated)
-                PwaShortcutManager.changeIcon(context, updated, item.label, bitmap)
-                true
-            }.getOrDefault(false)
-            _state.update { it.copy(iconRefreshState = if (success) IconRefreshState.Success else IconRefreshState.Error) }
-            delay(1_500)
-            dismissIconSheet()
-            if (success) load()
+            val result = runCatching { refreshIcon(item) }.getOrElse {
+                if (it is TorUnavailableException) IconRefreshState.TorUnavailable else IconRefreshState.Error
+            }
+            // Waiting for Tor takes long enough to close the sheet, or to open it for another shortcut.
+            if (_state.value.iconSheetTarget?.shortcutId == item.shortcutId) {
+                _state.update { it.copy(iconRefreshState = result) }
+                if (result != IconRefreshState.TorUnavailable) {
+                    delay(1_500)
+                    dismissIconSheet()
+                }
+            }
+            if (result == IconRefreshState.Success) load()
         }
     }
+
+    private suspend fun refreshIcon(item: ShortcutItem): IconRefreshState {
+        // Tor may have been turned on since the list was loaded.
+        val app = readAgain(item.app) ?: return IconRefreshState.Error
+        val path = siteRouter.route(app) { route ->
+            val iconUrl = runCatching { analyzer.analyze(app.url, route).bestIconUrl(app.url) }.getOrNull()
+            faviconFetcher.fetch(iconUrl, app.url, app.isolationId, route)
+        } ?: return IconRefreshState.Error
+        // The request may have taken long enough to change the app's settings, which must not be undone.
+        val updated = (readAgain(app) ?: return IconRefreshState.Error).copy(iconSource = IconSource.Path(path))
+        saveWebApp(updated)
+        val bitmap = ShortcutIconBuilder.build(context, updated)
+        PwaShortcutManager.changeIcon(context, updated, item.label, bitmap)
+        return IconRefreshState.Success
+    }
+
+    private suspend fun readAgain(app: WebApp): WebApp? = getWebApps().first().find { it.isolationId == app.isolationId }
 
     fun openIconPackPicker() {
         val item = _state.value.iconSheetTarget ?: return

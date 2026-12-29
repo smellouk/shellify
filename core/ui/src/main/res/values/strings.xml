@@ -540,6 +540,7 @@
     <!-- Errors -->
     <string name="error_invalid_url">Please enter a valid URL</string>
     <string name="error_analyze_failed">Could not read site info. You can still save manually.</string>
+    <string name="icon_fetch_tor_unavailable">Tor is not connected, so nothing was requested. Try again in a moment.</string>
     <string name="error_shortcut_failed">Could not create shortcut</string>
 
     <!-- Notifications (per-app settings and notification handling) -->

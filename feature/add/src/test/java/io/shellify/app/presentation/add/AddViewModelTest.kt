@@ -23,6 +23,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.core.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -512,5 +513,28 @@ class AddViewModelTest {
             assertFalse(vm.uiState.value.canPreview)
             assertNull(vm.uiState.value.previewUrl)
         }
+    }
+
+    @Test
+    fun `icon and analysis of a saved Tor app request nothing while Tor is not connected`() = runTest {
+        // Tor was turned on in the settings after this form had read the app.
+        val app = WebApp(id = 5L, name = "App", url = "https://example.com")
+        coEvery { getWebAppById(5L) } returns app
+        every { context.getString(R.string.icon_fetch_tor_unavailable) } returns "no Tor"
+        val vm = newVm(appId = 5L)
+        advanceUntilIdle()
+        coEvery { getWebAppById(5L) } returns app.copy(useTor = true)
+
+        vm.fetchIcon()
+        advanceUntilIdle()
+        assertEquals("no Tor", vm.uiState.value.analyzeError)
+        assertFalse(vm.uiState.value.isFetchingIcon)
+
+        vm.analyze()
+        advanceUntilIdle()
+        assertEquals("no Tor", vm.uiState.value.analyzeError)
+        assertFalse(vm.uiState.value.isAnalyzing)
+        coVerify(exactly = 0) { analyzer.analyze(any(), any()) }
+        coVerify(exactly = 0) { faviconFetcher.fetch(any(), any(), any(), any()) }
     }
 }

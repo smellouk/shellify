@@ -22,6 +22,8 @@ import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
+import io.shellify.app.core.pwa.SiteRouter
+import io.shellify.app.core.pwa.TorUnavailableException
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.PwaManifest
@@ -120,6 +122,7 @@ class AddViewModel(
     private val passwordManager: PasswordManager,
     private val prefilledUrl: String = "",
     private val prefilledName: String = "",
+    private val siteRouter: SiteRouter = SiteRouter(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -273,10 +276,17 @@ class AddViewModel(
     /** Fetches only the icon for the current URL without running full PWA analysis. */
     fun fetchIcon() {
         val url = normalizeAndValidateUrl(_state.value.url) ?: return
-        _state.update { it.copy(isFetchingIcon = true) }
+        _state.update { it.copy(isFetchingIcon = true, analyzeError = null) }
         viewModelScope.launch {
-            val iconUrl = runCatching { analyzer.analyze(url).bestIconUrl(url) }.getOrNull()
-            val path = faviconFetcher.fetch(iconUrl, url, _state.value.isolationId)
+            val path = try {
+                siteRouter.route(savedApp()) { route ->
+                    val iconUrl = runCatching { analyzer.analyze(url, route).bestIconUrl(url) }.getOrNull()
+                    faviconFetcher.fetch(iconUrl, url, _state.value.isolationId, route)
+                }
+            } catch (_: TorUnavailableException) {
+                onTorUnavailable()
+                return@launch
+            }
             val resolvedPath = path ?: _state.value.iconPath
             _state.update {
                 it.copy(
@@ -292,9 +302,15 @@ class AddViewModel(
         val rawUrl = normalizeAndValidateUrl(_state.value.url) ?: return
         _state.update { it.copy(isAnalyzing = true, analyzeError = null, url = rawUrl) }
         viewModelScope.launch {
-            val manifest = runCatching { analyzer.analyze(rawUrl) }.getOrNull()
-            val iconUrl = manifest?.bestIconUrl(rawUrl)
-            val iconPath = faviconFetcher.fetch(iconUrl, rawUrl, _state.value.isolationId)
+            val (manifest, iconPath) = try {
+                siteRouter.route(savedApp()) { route ->
+                    val manifest = runCatching { analyzer.analyze(rawUrl, route) }.getOrNull()
+                    manifest to faviconFetcher.fetch(manifest?.bestIconUrl(rawUrl), rawUrl, _state.value.isolationId, route)
+                }
+            } catch (_: TorUnavailableException) {
+                onTorUnavailable()
+                return@launch
+            }
             if (manifest != null) {
                 _state.update {
                     it.copy(
@@ -313,6 +329,13 @@ class AddViewModel(
                 }
             }
         }
+    }
+
+    /** Read again each time, because Tor is turned on in the app's settings and not in this form. */
+    private suspend fun savedApp(): WebApp? = if (appId == 0L) null else getWebAppById(appId)
+
+    private fun onTorUnavailable() = _state.update {
+        it.copy(isFetchingIcon = false, isAnalyzing = false, analyzeError = context.getString(R.string.icon_fetch_tor_unavailable))
     }
 
     /** Apply all detected fields from the analysis report to the form. */
