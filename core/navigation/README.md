@@ -10,11 +10,11 @@
 
 | Interface | Purpose |
 |---|---|
-| `WebViewIntentFactory` | Abstracts `WebViewActivity.previewIntent` / `WebViewActivity.incognitoIntent` for `feature:link-dispatcher` |
+| `WebViewIntentFactory` | `openLinkIntent(context, appId, url)` opens a link in a saved app, for `feature:link-dispatcher` |
 
 ## Architecture
 
-Depends only on `:core:domain`. Implementations live in `feature:*` modules; `ShellifyApplication` wires them up via service-provider interfaces.
+Depends on no other module. Implementations live in `feature:*` modules; `ShellifyApplication` wires them up via service-provider interfaces.
 
 ```
 feature:link-dispatcher → core:navigation (WebViewIntentFactory interface)

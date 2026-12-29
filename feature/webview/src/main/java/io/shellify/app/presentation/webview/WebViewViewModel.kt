@@ -13,9 +13,13 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.WebLinkResult
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
+import io.shellify.app.domain.usecase.ParseWebLinkUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -65,6 +69,30 @@ class WebViewViewModel(
 
     private var loadFailed = false
     private val visitedUrls = mutableSetOf<String>()
+
+    private val parseWebLink = ParseWebLinkUseCase()
+
+    /**
+     * A link to open in place of the app's own address, until the engine has been told to load it.
+     * Kept apart from the app itself, which is saved whenever a setting changes.
+     */
+    var pendingLink: String? = null
+        private set
+
+    // The link this session was last sent to, unless the app's own address was loaded since.
+    private var openedLink: String? = null
+
+    /**
+     * What a session that replaces this one, in another partition, has to open. The next session may
+     * be a normal one that keeps history, so an incognito session never passes on what it has shown.
+     */
+    val linkForNextSession: String? get() = pendingLink ?: openedLink.takeUnless { initialApp.alwaysIncognito }
+
+    private var isPartitionLeft = false
+
+    // Set once the current Activity is unlocked and its engine may load.
+    private var readyApp: WebApp? = null
+    private var firstLoadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -240,7 +268,68 @@ class WebViewViewModel(
     }
 
     /**
-     * Called when authentication is resolved and the app is ready to load.
+     * Called for every new Activity instance, before anything can load. This ViewModel outlives a
+     * recreated Activity, so whatever the previous engine was still meant to load is dropped here.
+     */
+    fun onEngineCreated(link: String?) {
+        // Left the partition and came back to it before the restart: the page was closed all the same.
+        val linkToOpen = link ?: linkForNextSession.takeIf { isPartitionLeft }
+        isPartitionLeft = false
+        readyApp = null
+        firstLoadJob?.cancel()
+        dropReplayed { it is WebViewCommand.LoadUrl }
+        storeLink(linkToOpen)
+    }
+
+    /**
+     * Opens [link] in this running app. While the app is locked, or Tor is still starting, the link
+     * waits and becomes the first page to load.
+     */
+    fun onLinkReceived(link: String?) {
+        if (!storeLink(link)) return
+        val app = readyApp ?: return // Also after [onPartitionLeft]: the next session opens it.
+        // Tor may have stopped while the app was in the background, so take the full path again.
+        if (firstLoadJob?.isActive != true) onAppReady(app)
+    }
+
+    /**
+     * Called once the engine has been told to load [command]. [commands] replays its last value when
+     * the Activity comes back to the foreground, which would load the page again over wherever the
+     * user has gone since.
+     */
+    fun onLoadHandled(command: WebViewCommand.LoadUrl) {
+        openedLink = command.url.takeIf { it == pendingLink }
+        if (command.url == pendingLink) pendingLink = null
+        dropReplayed { it == command }
+    }
+
+    /**
+     * The app now belongs to another partition, and the Activity restarts as soon as it is visible.
+     * Until then this session must not load anything more, neither a waiting page nor a new link.
+     */
+    fun onPartitionLeft() {
+        isPartitionLeft = true
+        readyApp = null
+        firstLoadJob?.cancel()
+        dropReplayed { it is WebViewCommand.LoadUrl }
+    }
+
+    private fun storeLink(link: String?): Boolean {
+        val result = link?.let { parseWebLink(it) } as? WebLinkResult.Valid ?: return false
+        pendingLink = result.url
+        return true
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun dropReplayed(shouldDrop: (WebViewCommand) -> Boolean) {
+        if (_commands.replayCache.lastOrNull()?.let(shouldDrop) == true) _commands.resetReplayCache()
+    }
+
+    private suspend fun emitFirstLoad(app: WebApp) = _commands.emit(WebViewCommand.LoadUrl(pendingLink ?: app.url))
+
+    /**
+     * Called when authentication is resolved and the app is ready to load. Loads [pendingLink] if
+     * there is one, otherwise the app's own address.
      *
      * For non-Tor apps, emits LoadUrl immediately.
      * For Tor apps (per T-02-23), gates the LoadUrl on TorState.Ready to prevent
@@ -248,8 +337,11 @@ class WebViewViewModel(
      * tracking when applicable (per D-07).
      */
     fun onAppReady(app: WebApp) {
+        if (isPartitionLeft) return
+        readyApp = app
+        firstLoadJob?.cancel()
         if (!app.useTor) {
-            viewModelScope.launch { _commands.emit(WebViewCommand.LoadUrl(app.url)) }
+            firstLoadJob = viewModelScope.launch { emitFirstLoad(app) }
             return
         }
         // Tor path: start the daemon and gate page load on TorState.Ready.
@@ -258,7 +350,7 @@ class WebViewViewModel(
             if (app.preserveTorIdentity) {
                 tm.registerPreserveIdentityApp(app.id)
             }
-            viewModelScope.launch {
+            firstLoadJob = viewModelScope.launch {
                 // Wait for the Tor circuit to be established before loading any URL.
                 // This is the critical gate that prevents DNS and traffic leaks (T-02-23).
                 // Also handles TorState.Error so the coroutine is not suspended indefinitely
@@ -273,11 +365,11 @@ class WebViewViewModel(
                     _uiState.update { it.copy(error = WebLoadError.from(-1, state.message)) }
                     return@launch
                 }
-                _commands.emit(WebViewCommand.LoadUrl(app.url))
+                emitFirstLoad(app)
             }
         } ?: run {
             // Fallback if TorManager not wired (should not happen in production)
-            viewModelScope.launch { _commands.emit(WebViewCommand.LoadUrl(app.url)) }
+            firstLoadJob = viewModelScope.launch { emitFirstLoad(app) }
         }
     }
 

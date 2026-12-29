@@ -16,9 +16,9 @@ The `https://shellify.app/open` App Links filter (INTG-09) is declared in the `:
 
 `LinkDispatcherActivity` is a transparent trampoline Activity (no UI of its own). It delegates all logic to `LinkDispatcherViewModel` and observes commands to dispatch to:
 
-- **Single match** → `WebViewIntentFactory.previewIntent` with `EXTRA_LOCK_TYPE` (lock gate respected)
+- **Single match** → `WebViewIntentFactory.openLinkIntent` with the app's id, so the saved app opens with its own isolation, engine, privacy settings and lock. The link is only the first page it loads
 - **Multiple matches** → Bottom sheet chooser via `DispatchSheet.Chooser`
-- **No match** → Bottom sheet offering "Open temporarily" (`WebViewIntentFactory.incognitoIntent`) or "Add as new"
+- **No match** → The add form, prefilled with the link (`LinkDispatcherCommand.AddAsNew`)
 - **Dismiss** → Browser fallback via `PackageManager.resolveActivity`
 
 ## Dependencies
@@ -37,7 +37,7 @@ The `https://shellify.app/open` App Links filter (INTG-09) is declared in the `:
 |---|---|
 | `LinkDispatcherActivity` | Transparent trampoline; resolves URL, dispatches to ViewModel, handles commands |
 | `LinkDispatcherViewModel` | State machine: dispatch → 0/1/N match routing |
-| `LinkDispatcherSheet` | Material 3 bottom sheet; Chooser and NoMatch variants |
+| `LinkDispatcherSheet` | Material 3 bottom sheet with the chooser |
 | `LinkDispatcherServiceProvider` | Interface implemented by `ShellifyApplication`; supplies `FindAppsForUrlUseCase` and the `WebViewIntentFactory` used to launch the WebView without a direct `:feature:webview` dependency |
-| `LinkDispatcherUiState` | `data class` with `DispatchSheet` (None / Chooser / NoMatch) |
-| `LinkDispatcherCommand` | One-shot side effects: LaunchApp, OpenTemporarily, AddAsNew, FallbackToBrowser |
+| `LinkDispatcherUiState` | `data class` with `DispatchSheet` (None / Chooser) |
+| `LinkDispatcherCommand` | One-shot side effects: LaunchApp, AddAsNew, FallbackToBrowser |

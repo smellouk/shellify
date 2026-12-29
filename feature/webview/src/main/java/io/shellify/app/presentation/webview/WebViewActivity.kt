@@ -85,7 +85,6 @@ import io.shellify.app.core.webbridge.ReadingModeBridge
 import io.shellify.app.core.webbridge.ShellifyBridge
 import io.shellify.app.core.webbridge.TranslateBridge
 import io.shellify.app.domain.model.EngineType
-import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
@@ -118,8 +117,10 @@ class WebViewActivity : FragmentActivity() {
         const val EXTRA_PREVIEW_URL = "preview_url"
         const val EXTRA_PREVIEW_NAME = "preview_name"
 
-        /** Passes the LockType.name string to override the preview path lock enforcement. */
-        const val EXTRA_LOCK_TYPE = "lock_type"
+        /** Page to open first in the saved app named by [EXTRA_APP_ID], instead of its own address. */
+        const val EXTRA_LINK_URL = "link_url"
+
+        private const val STATE_PENDING_LINK = "pending_link"
 
         // Opacity for the VisibilityOff icon and subtitle text in the incognito splash badge.
         private const val INCOGNITO_CONTENT_ALPHA = 0.8f
@@ -137,16 +138,14 @@ class WebViewActivity : FragmentActivity() {
                 .setData(android.net.Uri.parse("shellify://app/$appId"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 
-        fun previewIntent(
-            context: android.content.Context,
-            url: String,
-            name: String,
-            lockType: LockType? = null,
-        ): Intent =
+        /** Opens [url] in the saved app, with all its settings. Reuses the app's task if it is open. */
+        fun openLinkIntent(context: android.content.Context, appId: Long, url: String): Intent =
+            launchIntent(context, appId).putExtra(EXTRA_LINK_URL, url)
+
+        fun previewIntent(context: android.content.Context, url: String, name: String): Intent =
             Intent(context, WebViewActivity::class.java)
                 .putExtra(EXTRA_PREVIEW_URL, url)
                 .putExtra(EXTRA_PREVIEW_NAME, name)
-                .apply { lockType?.let { putExtra(EXTRA_LOCK_TYPE, it.name) } }
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 
         private const val SPLASH_MIN_MS = 500L
@@ -169,6 +168,9 @@ class WebViewActivity : FragmentActivity() {
     private var torAppId: Long = -1L
     private var torEnabled: Boolean = false
     private var torPreserveIdentity: Boolean = false
+
+    // Link from the intent, held here until the ViewModel exists (the app is read from the DB first).
+    private var launchLink: String? = null
 
     // Effective theme color for the current session — set once in initWithApp.
     // Equals IncognitoPurpleHex when alwaysIncognito is on; otherwise the app's themeColor.
@@ -225,6 +227,7 @@ class WebViewActivity : FragmentActivity() {
         val app = application as WebViewServiceProvider
         isolationManager = app.isolationManager
 
+        launchLink = linkToOpen(savedInstanceState)
         val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
         val previewUrl = intent.getStringExtra(EXTRA_PREVIEW_URL)
 
@@ -237,37 +240,53 @@ class WebViewActivity : FragmentActivity() {
         }
 
         if (immediateApp != null) {
-            initWithApp(app, immediateApp, immediateApp.isolationId, appId, previewUrl)
+            initWithApp(app, immediateApp, immediateApp.isolationId, appId)
         } else if (appId != -1L) {
             lifecycleScope.launch {
                 val webApp = withContext(Dispatchers.IO) { app.getWebAppById(appId) }
-                    ?: run { finish(); return@launch }
+                    ?: run { closeMissingApp(); return@launch }
                 // Shared space: apps in a category with the flag on resolve to one shared isolation
                 // partition. An alwaysIncognito app gets an ephemeral one in initWithApp instead.
                 val category = webApp.categoryId?.let { withContext(Dispatchers.IO) { app.getCategoryById(it) } }
-                initWithApp(app, webApp, app.resolveIsolationId(webApp, category), appId, previewUrl)
+                initWithApp(app, webApp, app.resolveIsolationId(webApp, category), appId)
             }
         } else {
             finish()
         }
     }
 
-    private fun initWithApp(
-        app: WebViewServiceProvider,
-        initialPwaApp: WebApp,
-        resolvedIsolationId: String,
-        appId: Long,
-        previewUrl: String?,
-    ) {
-        // On the preview path, allow the dispatcher to override the lock type (per D-02/INTG-07).
-        // This is only applied when launching by URL; for appId launches the DB-stored lock is used.
-        val pwaApp = if (previewUrl != null) {
-            val lockTypeExtra = intent.getStringExtra(EXTRA_LOCK_TYPE)
-            if (lockTypeExtra != null) initialPwaApp.copy(
-                lockType = runCatching { LockType.valueOf(lockTypeExtra) }.getOrDefault(LockType.NONE)
-            ) else initialPwaApp
-        } else initialPwaApp
+    /**
+     * The intent keeps its link for as long as the task exists, so it only counts for a fresh launch.
+     * After a recreation the saved state says whether the link is still waiting.
+     */
+    private fun linkToOpen(savedInstanceState: Bundle?): String? {
+        val isFromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        return when {
+            savedInstanceState != null -> savedInstanceState.getString(STATE_PENDING_LINK)
+            isFromRecents -> null
+            else -> intent.getStringExtra(EXTRA_LINK_URL)
+        }
+    }
 
+    /** The app is already open: its task was brought forward instead of starting a second session. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = intent.getStringExtra(EXTRA_LINK_URL) ?: return
+        if (::viewModel.isInitialized) viewModel.onLinkReceived(link) else launchLink = link
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PENDING_LINK, if (::viewModel.isInitialized) viewModel.pendingLink else launchLink)
+    }
+
+    /** The app was deleted after the link, shortcut or notification that opens it was created. */
+    private fun closeMissingApp() {
+        Toast.makeText(this, R.string.webview_app_missing, Toast.LENGTH_LONG).show()
+        finishAndRemoveTask()
+    }
+
+    private fun initWithApp(app: WebViewServiceProvider, pwaApp: WebApp, resolvedIsolationId: String, appId: Long) {
         // alwaysIncognito: run in an ephemeral partition that onDestroy discards (per D-04 / T-02-07).
         val requestedIsolationId = if (pwaApp.alwaysIncognito) IsolationManager.newIncognitoId() else resolvedIsolationId
 
@@ -291,12 +310,15 @@ class WebViewActivity : FragmentActivity() {
         if (appId != -1L && webAppOverride == null) {
             if (viewModel.hasLeftPartition(SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito))) {
                 // Survived a recreation, but belongs to the old partition: end that session for real.
+                // The link it showed, or was still to show, moves on to the new session.
+                launchLink = launchLink ?: viewModel.linkForNextSession
                 viewModel.onSessionEnd()
                 viewModelStore.clear()
                 viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
             }
             restartWhenPartitionChanges(app, appId)
         }
+        viewModel.onEngineCreated(launchLink)
         // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
         val sessionIsolationId = viewModel.sessionIsolationId
         // Store Tor release metadata at activity scope so onStop can call torManager.releaseApp
@@ -683,7 +705,10 @@ class WebViewActivity : FragmentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.commands.collect { command ->
                     when (command) {
-                        is WebViewCommand.LoadUrl -> engine.loadUrl(command.url)
+                        is WebViewCommand.LoadUrl -> {
+                            engine.loadUrl(command.url)
+                            viewModel.onLoadHandled(command)
+                        }
                         WebViewCommand.Reload -> engine.reload()
                         WebViewCommand.Finish -> finish()
                         WebViewCommand.PageFinished -> pageFinishedCallback?.invoke()
@@ -1194,6 +1219,7 @@ class WebViewActivity : FragmentActivity() {
         lifecycleScope.launch {
             app.observeSessionPartition(appId).filterNotNull().first { viewModel.hasLeftPartition(it) }
             findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
+            viewModel.onPartitionLeft()
             lifecycle.withStarted { recreate() }
         }
     }

@@ -72,9 +72,7 @@ class LinkDispatcherActivity : ComponentActivity() {
     private fun handleCommand(command: LinkDispatcherCommand) {
         when (command) {
             is LinkDispatcherCommand.LaunchApp -> {
-                startActivity(
-                    services.webViewIntentFactory.previewIntent(this, command.url, command.app.name, command.app.lockType),
-                )
+                startActivity(services.webViewIntentFactory.openLinkIntent(this, command.app.id, command.url))
                 finish()
             }
             is LinkDispatcherCommand.AddAsNew -> {

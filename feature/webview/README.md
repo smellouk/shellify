@@ -27,17 +27,30 @@ class WebViewActivity : AppCompatActivity(), WebViewServiceProvider
 **Intent contract**
 
 ```kotlin
-// Launch from anywhere:
-val intent = Intent(context, WebViewActivity::class.java)
-    .putExtra(EXTRA_WEB_APP_ID, webApp.id)
-context.startActivity(intent)
+WebViewActivity.launchIntent(context, appId)           // a saved app, at its own address
+WebViewActivity.openLinkIntent(context, appId, url)    // a saved app, at a link
+WebViewActivity.previewIntent(context, url, name)      // a temporary app with default settings
 ```
+
+To open a page in a saved app always use `openLinkIntent`. `previewIntent` knows nothing about the app's isolation, engine, privacy settings or lock.
+
+**Links into a saved app**
+
+- `WebViewViewModel.pendingLink` replaces the first page only. It is never written to the app, so clearing data or switching ad-block still goes to the app's own address.
+- It is checked again before loading (http and https only) and waits behind the lock and, for Tor apps, `TorState.Ready`, like the app's own address.
+- `documentLaunchMode="intoExisting"` and the `shellify://app/<id>` data send a link for an open app to that Activity (`onNewIntent`), so there is one session per app.
+- The link is dropped once the engine has been told to load it. Saved state keeps only a link that is still waiting, so a recreated Activity does not load it over where the user has gone since.
+- When the app moves to another partition (see *Session partition*), the page is closed, so its link goes with it: `linkForNextSession` is opened once in the new session. An incognito session passes on only a link that is still waiting, never one it has shown, because a normal session would store the address. From `onPartitionLeft()` until the restart the old session loads nothing, and a link that arrives then waits for the new one.
+- `commands` replays its last value when the Activity returns to the foreground. `onLoadHandled` clears a `LoadUrl` from it for the same reason.
+- If the app no longer exists, the Activity says so and closes with its task.
 
 **Lifecycle responsibilities**
 
 | Lifecycle method | Action |
 |---|---|
-| `onCreate` | Retrieve `webAppId` → `GetWebAppById` → `attachProfile()` → `restoreSession()` → `loadUrl()` |
+| `onCreate` | Read the app id → `GetWebAppById` → `attachProfile()` → `restoreSession()`; `loadUrl()` follows once the app is unlocked (and Tor is ready) |
+| `onNewIntent` | The app is already open: hand its link, if any, to the ViewModel |
+| `onSaveInstanceState` | Keep a link that has not been loaded yet |
 | `onResume` | If lock type != NONE: show lock prompt; block interaction until unlocked |
 | `onPause` | `IsolationManager.saveSession(webAppId)` |
 | `onDestroy` | Engine teardown; `IsolationManager.onSessionEnd(webAppId)` |
@@ -110,7 +123,7 @@ dependencies {
 
 ```kotlin
 // From HomeScreen card tap:
-val intent = WebViewActivity.newIntent(context, webAppId = webApp.id)
+val intent = WebViewActivity.launchIntent(context, webApp.id)
 context.startActivity(intent)
 ```
 
@@ -154,7 +167,7 @@ sequenceDiagram
 
 ## Configuration
 
-- **Manifest registration**: `WebViewActivity` must be declared in `:app/AndroidManifest.xml` with `android:exported="false"` (launched only by internal intents) and `android:launchMode="singleTask"` to prevent multiple instances of the same PWA.
+- **Manifest registration**: `WebViewActivity` must be declared in `:app/AndroidManifest.xml` with `android:exported="false"` (launched only by internal intents) and `android:documentLaunchMode="intoExisting"` to prevent multiple instances of the same PWA.
 - **Configuration changes**: the Activity handles folding, resizing, rotation, density, dark mode, font scale and input devices itself (`configChanges`), because recreation destroys the engine and restarts the web app. A locale change still recreates it.
 - **GeckoView runtime**: initialized lazily by `GeckoEngineManager` in `ShellifyApplication.onCreate()`. If GeckoView is not bundled, `geckoEngineManager.isAvailable()` returns `false` and the activity falls back to system WebView automatically.
 - **Fullscreen handling**: uses `WindowInsetsControllerCompat` (Jetpack) for API-agnostic status/nav bar hiding. The window flag `FLAG_KEEP_SCREEN_ON` is set when fullscreen is active.
@@ -178,7 +191,7 @@ When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_IN
 
 The partition a session runs in (private, category shared space, or ephemeral) is `viewModel.sessionIsolationId`. Never write it into `app.isolationId`: the ViewModel saves the whole `WebApp`, so the app would permanently lose its private partition.
 
-An engine keeps the partition it was created with, and reopening an app only brings its running activity to the front. The Activity therefore follows `ObserveSessionPartitionUseCase`, also in the background. Once `viewModel.hasLeftPartition(...)` is true (sharing toggled, category changed or deleted, incognito toggled) it hides its content at once and calls `recreate()` when it is next visible. The new instance ends the old session, drops the old ViewModel and opens the right partition; the page restarts at the app's URL. `BackgroundNotificationService` follows the same flow and reopens its GeckoView session.
+An engine keeps the partition it was created with, and reopening an app only brings its running activity to the front. The Activity therefore follows `ObserveSessionPartitionUseCase`, also in the background. Once `viewModel.hasLeftPartition(...)` is true (sharing toggled, category changed or deleted, incognito toggled) it hides its content at once and calls `recreate()` when it is next visible. The new instance ends the old session, drops the old ViewModel and opens the right partition; the page restarts at `linkForNextSession` (see *Links into a saved app*), or else at the app's URL. `BackgroundNotificationService` follows the same flow and reopens its GeckoView session.
 
 ### Control center rows
 

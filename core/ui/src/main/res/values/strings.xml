@@ -564,6 +564,7 @@
 
     <!-- Network Request Log -->
     <string name="webview_file_chooser_unavailable">No app on this device can pick files.</string>
+    <string name="webview_app_missing">This app is no longer in Shellify.</string>
     <string name="webview_control_network_log">Network log</string>
     <string name="webview_control_reading_mode">Reading mode</string>
     <string name="webview_control_reading_mode_exit">Exit reading mode</string>

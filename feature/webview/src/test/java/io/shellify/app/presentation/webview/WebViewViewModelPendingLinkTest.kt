@@ -1,0 +1,432 @@
+package io.shellify.app.presentation.webview
+
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.coVerify
+import io.shellify.app.core.engine.TorManager
+import io.shellify.app.core.engine.TorState
+import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.security.PasswordManager
+import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** A link opened in a saved app: what the engine is told to load, and when. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class WebViewViewModelPendingLinkTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private val scope = TestScope(dispatcher)
+    private val torState = MutableStateFlow<TorState>(TorState.Connecting)
+    private val torManager = mockk<TorManager>(relaxed = true) {
+        every { torState } returns this@WebViewViewModelPendingLinkTest.torState
+    }
+    private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
+    private val app = WebApp(id = 1L, name = "App", url = HOME, lockType = LockType.NONE)
+    private val torApp = app.copy(useTor = true)
+
+    /** What the engine was told to load, in order. */
+    private val loaded = mutableListOf<String>()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `link replaces the first page only`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+
+        vm.onClearData()
+        runCurrent()
+        assertEquals(listOf(LINK, HOME), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link is never saved as the address of the app`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, LINK)
+        vm.onTranslateChanged(true)
+        vm.onAppReady(app)
+        runCurrent()
+        vm.onAdBlockChanged(false)
+        runCurrent()
+
+        coVerify(timeout = SAVE_TIMEOUT_MS, exactly = 2) { saveWebApp(match { it.url == HOME }) }
+        coVerify(exactly = 0) { saveWebApp(match { it.url != HOME }) }
+        assertEquals(HOME, vm.uiState.value.app?.url)
+        activity.cancel()
+    }
+
+    @Test
+    fun `without a usable link the app opens at its own address`() = scope.runTest {
+        listOf(null, "", "javascript:alert(1)", "file:///sdcard/a.html", "intent://x#Intent;end", "content://a/b").forEach { link ->
+            loaded.clear()
+            val vm = createViewModel(app)
+            val activity = startActivity(vm, link)
+            vm.onAppReady(app)
+            runCurrent()
+            assertEquals("link: $link", listOf(HOME), loaded)
+            activity.cancel()
+        }
+    }
+
+    @Test
+    fun `nothing loads before the app is unlocked`() = scope.runTest {
+        val vm = createViewModel(app.copy(lockType = LockType.SYSTEM))
+        val activity = startActivity(vm, LINK)
+        vm.onLinkReceived(OTHER_LINK)
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+
+        vm.onPasswordVerified()
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(OTHER_LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `tor app loads the link only once Tor is ready`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link arriving while Tor starts is the only page loaded`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(torApp)
+        runCurrent()
+        vm.onLinkReceived(LINK)
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link for an open Tor app waits when Tor has stopped meanwhile`() = scope.runTest {
+        torState.value = TorState.Ready
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(torApp)
+        runCurrent()
+        torState.value = TorState.Stopped
+        vm.onLinkReceived(LINK)
+        runCurrent()
+        assertEquals(listOf(HOME), loaded)
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(HOME, LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link is kept when Tor fails to start`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        torState.value = TorState.Error("no network")
+        runCurrent()
+
+        assertTrue(loaded.isEmpty())
+        assertEquals(LINK, vm.pendingLink)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link for an open app loads at once`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        vm.onLinkReceived(LINK)
+        runCurrent()
+
+        assertEquals(listOf(HOME, LINK), loaded)
+        assertNull(vm.pendingLink)
+        activity.cancel()
+    }
+
+    @Test
+    fun `unusable link leaves an open app where it is`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        vm.onLinkReceived("javascript:alert(1)")
+        runCurrent()
+
+        assertEquals(listOf(HOME), loaded)
+        activity.cancel()
+    }
+
+    /** No page finish is reported here, as when the user leaves before the page has loaded. */
+    @Test
+    fun `returning to the foreground does not load the link again`() = scope.runTest {
+        val vm = createViewModel(app)
+        val foreground = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        foreground.cancel()
+
+        val again = launchCollector(vm)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        again.cancel()
+    }
+
+    @Test
+    fun `link received in the background loads on return`() = scope.runTest {
+        val vm = createViewModel(app)
+        val foreground = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        foreground.cancel()
+        vm.onLinkReceived(LINK)
+        runCurrent()
+        assertEquals("Still waiting, so saved state must keep it", LINK, vm.pendingLink)
+
+        val again = launchCollector(vm)
+        runCurrent()
+        assertEquals(listOf(HOME, LINK), loaded)
+        again.cancel()
+    }
+
+    @Test
+    fun `recreated Activity does not load an opened link again`() = scope.runTest {
+        val vm = createViewModel(app)
+        val first = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        first.cancel()
+
+        val second = startActivity(vm, vm.pendingLink)
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK, HOME), loaded)
+        second.cancel()
+    }
+
+    @Test
+    fun `recreated Activity loads a waiting link once`() = scope.runTest {
+        val vm = createViewModel(app)
+        vm.onEngineCreated(LINK)
+        vm.onAppReady(app)
+        runCurrent()
+
+        val second = startActivity(vm, vm.pendingLink)
+        runCurrent()
+        assertTrue("The new engine is not ready yet", loaded.isEmpty())
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        second.cancel()
+    }
+
+    @Test
+    fun `Activity recreated while Tor starts loads the link once`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val first = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        first.cancel()
+
+        val second = startActivity(vm, vm.pendingLink)
+        vm.onAppReady(torApp)
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        second.cancel()
+    }
+
+    // ── The app moves to another partition ───────────────────────────────────────
+
+    @Test
+    fun `next session takes over an opened link`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        assertNull(vm.pendingLink)
+        assertEquals(LINK, vm.linkForNextSession)
+
+        vm.onClearData()
+        runCurrent()
+        assertNull("The app is back at its own address", vm.linkForNextSession)
+        activity.cancel()
+    }
+
+    @Test
+    fun `next session prefers a waiting link to the opened one`() = scope.runTest {
+        val vm = createViewModel(app)
+        val foreground = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        foreground.cancel()
+        vm.onPartitionLeft()
+        vm.onLinkReceived(OTHER_LINK)
+
+        assertEquals(OTHER_LINK, vm.linkForNextSession)
+    }
+
+    @Test
+    fun `link opened in incognito does not reach the normal session`() = scope.runTest {
+        val incognitoApp = app.copy(alwaysIncognito = true)
+        val incognito = createViewModel(incognitoApp)
+        val before = startActivity(incognito, LINK)
+        incognito.onAppReady(incognitoApp)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        incognito.onPartitionLeft()
+        before.cancel()
+
+        val normal = createViewModel(app)
+        val after = startActivity(normal, incognito.linkForNextSession)
+        normal.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK, HOME), loaded)
+        after.cancel()
+    }
+
+    @Test
+    fun `link still waiting in incognito opens in the normal session`() = scope.runTest {
+        val incognito = createViewModel(app.copy(alwaysIncognito = true, lockType = LockType.SYSTEM))
+        val before = startActivity(incognito, LINK)
+        incognito.onPartitionLeft()
+        before.cancel()
+
+        val normal = createViewModel(app)
+        val after = startActivity(normal, incognito.linkForNextSession)
+        normal.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        after.cancel()
+    }
+
+    @Test
+    fun `nothing loads in a partition the app has left`() = scope.runTest {
+        val vm = createViewModel(app)
+        val foreground = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        foreground.cancel()
+        vm.onLinkReceived(LINK)
+        runCurrent()
+
+        vm.onPartitionLeft()
+        val again = launchCollector(vm)
+        vm.onLinkReceived(OTHER_LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(HOME), loaded)
+        assertEquals("Saved state must keep it", OTHER_LINK, vm.pendingLink)
+        again.cancel()
+    }
+
+    @Test
+    fun `link waiting for Tor does not load in a partition the app has left`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        vm.onPartitionLeft()
+        torState.value = TorState.Ready
+        runCurrent()
+
+        assertTrue(loaded.isEmpty())
+        assertEquals(LINK, vm.linkForNextSession)
+        activity.cancel()
+    }
+
+    @Test
+    fun `app that returns to its partition before the restart opens the link again once`() = scope.runTest {
+        val vm = createViewModel(app)
+        val first = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        vm.onPartitionLeft()
+        first.cancel()
+
+        val second = startActivity(vm, vm.pendingLink)
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK, LINK), loaded)
+        second.cancel()
+
+        val third = startActivity(vm, vm.pendingLink)
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(LINK, LINK, HOME), loaded)
+        third.cancel()
+    }
+
+    private fun createViewModel(app: WebApp) = WebViewViewModel(
+        initialApp = app,
+        isolationManager = mockk<IsolationManager>(relaxed = true),
+        saveWebApp = saveWebApp,
+        passwordManager = mockk<PasswordManager>(relaxed = true) {
+            every { passwordHash } returns MutableStateFlow(null)
+        },
+        torManager = torManager,
+    )
+
+    private fun CoroutineScope.startActivity(vm: WebViewViewModel, link: String?): Job {
+        vm.onEngineCreated(link)
+        return launchCollector(vm)
+    }
+
+    /** Handles commands the way WebViewActivity does while it is started. */
+    private fun CoroutineScope.launchCollector(vm: WebViewViewModel): Job = launch {
+        vm.commands.collect { command ->
+            if (command is WebViewCommand.LoadUrl) {
+                loaded += command.url
+                vm.onLoadHandled(command)
+            }
+        }
+    }
+
+    private companion object {
+        const val HOME = "https://example.com/"
+        const val LINK = "https://example.com/article?id=7#part"
+        const val OTHER_LINK = "https://example.com/other"
+        const val SAVE_TIMEOUT_MS = 2_000L
+    }
+}
