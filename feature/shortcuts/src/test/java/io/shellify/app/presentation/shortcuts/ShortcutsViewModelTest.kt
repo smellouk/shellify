@@ -1,6 +1,7 @@
 package io.shellify.app.presentation.shortcuts
 
 import android.content.Context
+import androidx.lifecycle.viewModelScope
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -8,8 +9,6 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.pwa.FaviconFetcher
@@ -24,6 +23,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -68,6 +69,16 @@ class ShortcutsViewModelTest {
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)
         coEvery { saveWebApp(any()) } returns 1L
         viewModel = ShortcutsViewModel(context, getWebApps, saveWebApp, analyzer, faviconFetcher, simpleIconsManager)
+        viewModel.awaitBackgroundWork()
+    }
+
+    /**
+     * The ViewModel works on the real Dispatchers.IO, which advanceUntilIdle() does not wait for. MockK
+     * breaks when a mock is called on another thread while the test is stubbing or verifying.
+     */
+    private fun ShortcutsViewModel.awaitBackgroundWork() = runBlocking {
+        val work = viewModelScope.coroutineContext.job
+        while (true) (work.children.firstOrNull() ?: break).join()
     }
 
     @After
@@ -176,6 +187,7 @@ class ShortcutsViewModelTest {
     fun `isIconPackAvailable is false when SimpleIconsManager state is NotImported`() {
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)
         val vm = ShortcutsViewModel(context, getWebApps, saveWebApp, analyzer, faviconFetcher, simpleIconsManager)
+        vm.awaitBackgroundWork()
         assertFalse(vm.uiState.value.isIconPackAvailable)
     }
 
@@ -183,52 +195,39 @@ class ShortcutsViewModelTest {
     fun `isIconPackAvailable is true when SimpleIconsManager state is Imported`() {
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.Imported(iconCount = 3000))
         val vm = ShortcutsViewModel(context, getWebApps, saveWebApp, analyzer, faviconFetcher, simpleIconsManager)
+        vm.awaitBackgroundWork()
         assertTrue(vm.uiState.value.isIconPackAvailable)
     }
 
     // ── deleteAllShortcuts ────────────────────────────────────────────────────
-    // These tests do NOT use runTest because deleteAllShortcuts() calls load() on
-    // Dispatchers.IO — an IO coroutine that outlives advanceUntilIdle(). runTest
-    // accumulates uncaught exceptions from background threads and would surface them
-    // in the NEXT runTest block as UncaughtExceptionsBeforeTest. Regular blocking
-    // tests are immune to this, and CountDownLatch on saveWebApp provides the needed
-    // synchronisation signal.
 
     private val appA = WebApp(id = 2L, name = "App A", url = "https://a.com", isolationId = "iso-a", hasLauncherShortcut = true)
     private val appB = WebApp(id = 3L, name = "App B", url = "https://b.com", isolationId = "iso-b", hasLauncherShortcut = true)
 
     @Test
     fun `deleteAllShortcuts saves every app with hasLauncherShortcut false`() {
-        val latch = CountDownLatch(2)
-        coEvery { saveWebApp(any()) } answers { latch.countDown(); 1L }
         every { getWebApps() } returns flowOf(listOf(appA, appB))
         viewModel.deleteAllShortcuts()
-        @Suppress("MagicNumber") latch.await(2000, TimeUnit.MILLISECONDS)
+        viewModel.awaitBackgroundWork()
         coVerify(exactly = 1) { saveWebApp(appA.copy(hasLauncherShortcut = false)) }
         coVerify(exactly = 1) { saveWebApp(appB.copy(hasLauncherShortcut = false)) }
     }
 
     @Test
     fun `deleteAllShortcuts removes launcher shortcut for each app`() {
-        val latch = CountDownLatch(2)
-        coEvery { saveWebApp(any()) } answers { latch.countDown(); 1L }
         every { getWebApps() } returns flowOf(listOf(appA, appB))
         viewModel.deleteAllShortcuts()
-        @Suppress("MagicNumber") latch.await(2000, TimeUnit.MILLISECONDS)
+        viewModel.awaitBackgroundWork()
         verify(exactly = 1) { PwaShortcutManager.removeShortcut(any(), appA) }
         verify(exactly = 1) { PwaShortcutManager.removeShortcut(any(), appB) }
     }
 
     @Test
     fun `deleteAllShortcuts with empty app list does not call saveWebApp`() {
-        val latch = CountDownLatch(1)
-        // Signal on getPinnedShortcuts (the reload after the empty forEach) to know when done
-        every { PwaShortcutManager.getPinnedShortcuts(any()) } answers { latch.countDown(); emptyList() }
         every { getWebApps() } returns flowOf(emptyList())
         viewModel.deleteAllShortcuts()
-        @Suppress("MagicNumber") latch.await(2000, TimeUnit.MILLISECONDS)
+        viewModel.awaitBackgroundWork()
         coVerify(exactly = 0) { saveWebApp(any()) }
         verify(exactly = 0) { PwaShortcutManager.removeShortcut(any(), any()) }
     }
-
 }
