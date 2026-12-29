@@ -193,6 +193,7 @@ class GeckoEngineManager(private val context: Context) {
             )
             .build()
         return GeckoRuntime.create(context.applicationContext, settings)
+            .also { PasskeySupport.configureGecko(PasskeySupport.isAvailable(context)) }
     }
 
 

@@ -16,6 +16,10 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+    <!-- Passkeys (Android 14+): both engines tell the provider which website is asking, and
+         GeckoView checks whether a matching passkey exists before it shows the system prompt. -->
+    <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
+    <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS" />
 
     <queries>
         <intent>

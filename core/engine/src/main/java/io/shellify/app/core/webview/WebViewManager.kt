@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
+import io.shellify.app.core.engine.PasskeySupport
 import io.shellify.app.domain.model.UserAgentMode
 
 /**
@@ -46,5 +47,6 @@ object WebViewManager {
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(webView, true)
         }
+        PasskeySupport.configure(webView)
     }
 }

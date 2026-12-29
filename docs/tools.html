@@ -236,7 +236,7 @@
   transition: color 0.15s;
 }
 .log-clear:hover { color: var(--text); }
-#log, #popup-log, #files-log, #share-log {
+#log, #popup-log, #files-log, #share-log, #passkeys-log {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -252,9 +252,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
 }
-#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts { color: var(--text-subtle); }
-#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok { color: var(--secondary); }
-#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err { color: #FF6B6B; }
+#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts, #passkeys-log .log-ts { color: var(--text-subtle); }
+#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok, #passkeys-log .log-ok { color: var(--secondary); }
+#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err, #passkeys-log .log-err { color: #FF6B6B; }
 #downloads-log { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
@@ -374,6 +374,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
       </span>
       User Agent
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-passkeys" data-tab="passkeys" onclick="switchTab('passkeys')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+      </span>
+      Passkeys
     </button>
   </div>
 
@@ -718,6 +724,39 @@
       </div>
     </div>
   </div><!-- /#panel-useragent -->
+
+  <!-- ── Passkeys panel ───────────────────────────────── -->
+  <div class="tab-panel" id="panel-passkeys" role="tabpanel">
+
+    <div class="tool-grid">
+
+      <!-- WebAuthn -->
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          </span>
+          <h3>Passkeys</h3>
+        </div>
+        <p>Open this page as <code>http://localhost:8080</code> (not an IP address). On Android 14+ each button must open the system prompt; closing it must log an error, never leave the request pending. On older versions the check must report that passkeys are not supported.</p>
+        <button class="btn-tool primary"   onclick="checkPasskeys()">Check support</button>
+        <button class="btn-tool secondary" onclick="createPasskey()">Create a passkey</button>
+        <button class="btn-tool secondary" onclick="usePasskey(false)">Sign in with any passkey</button>
+        <button class="btn-tool accent"    onclick="usePasskey(true)">Sign in with an unknown passkey</button>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
+    <!-- Log console -->
+    <div class="log-section">
+      <div class="log-header">
+        <span class="log-label">Console</span>
+        <button class="log-clear" onclick="document.getElementById('passkeys-log').textContent = ''">Clear</button>
+      </div>
+      <div id="passkeys-log">Ready. Tap a button above to test passkeys.</div>
+    </div>
+
+  </div><!-- /#panel-passkeys -->
 
 </div><!-- /.wrap -->
 </main>
@@ -1183,8 +1222,8 @@ showAddress();
 
 // ── Files ──────────────────────────────────────────────
 // Uses textContent: file names come from the device and must never be parsed as HTML.
-function flog(msg, type) {
-  const el = document.getElementById('files-log');
+function flog(msg, type, logId = 'files-log') {
+  const el = document.getElementById(logId);
   const line = document.createElement('div');
   const ts = document.createElement('span');
   ts.className = 'log-ts';
@@ -1390,6 +1429,53 @@ function downloadInNewWindow() {
   const url = URL.createObjectURL(new Blob(['New window\n'], { type: 'application/octet-stream' }));
   const w = window.open(url, '_blank');
   dlog(w ? 'New window opened; it must not stay on screen' : 'window.open() returned null');
+}
+
+// ── Passkeys ───────────────────────────────────────────
+const passkeyLog = (msg, type) => flog(msg, type, 'passkeys-log');
+const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
+
+async function checkPasskeys() {
+  if (!window.PublicKeyCredential) { passkeyLog('✗ Passkeys not supported: PublicKeyCredential is missing', 'err'); return false; }
+  const platform = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  passkeyLog('✓ PublicKeyCredential present, platform authenticator: ' + platform, 'ok');
+  return true;
+}
+
+// Logs how long the request took: a request that never settles is the bug this card looks for.
+async function settle(name, request) {
+  if (!window.PublicKeyCredential) return checkPasskeys();
+  const start = performance.now();
+  const elapsed = () => ' after ' + ((performance.now() - start) / 1000).toFixed(1) + ' s';
+  passkeyLog(name + ': waiting for the system prompt…');
+  try {
+    const credential = await request();
+    const client = JSON.parse(new TextDecoder().decode(credential.response.clientDataJSON));
+    passkeyLog('✓ ' + name + ' succeeded' + elapsed() + ' · id ' + credential.id.slice(0, 12) + '… · origin ' + client.origin, 'ok');
+  } catch (e) {
+    passkeyLog('✗ ' + name + ' ended with ' + e.name + elapsed() + ': ' + e.message, 'err');
+  }
+}
+
+function createPasskey() {
+  return settle('Registration', () => navigator.credentials.create({ publicKey: {
+    rp: { id: location.hostname, name: 'Shellify Tools' },
+    user: { id: randomBytes(16), name: 'tester@example.com', displayName: 'Shellify Tester' },
+    challenge: randomBytes(32),
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    timeout: 60000,
+  } }));
+}
+
+function usePasskey(unknown) {
+  return settle('Sign-in', () => navigator.credentials.get({ publicKey: {
+    rpId: location.hostname,
+    challenge: randomBytes(32),
+    allowCredentials: unknown ? [{ type: 'public-key', id: randomBytes(32) }] : [],
+    userVerification: 'preferred',
+    timeout: 60000,
+  } }));
 }
 </script>
 </body>

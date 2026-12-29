@@ -317,6 +317,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Popups** | `window.open()` / `target="_blank"` overlays, self-closing popups, and the OAuth `postMessage` round-trip |
 | **Downloads** | Same-origin files, page-made files (`blob:`, `data:`), new-window downloads and a failing one, saved to the Downloads folder |
 | **Files** | `<input type="file">` picker — single, multiple, `accept` filters, cancel-then-retry, and from a popup window |
+| **Passkeys** | Passkey support check, registration and sign-in through the system prompt; every request must end with a result or an error |
 | **Scrolling** | Inner scroll container, iframe and touch-drag fixtures with a page-load counter — scrolling must never trigger pull-to-refresh; a message field checks the keyboard inset |
 | **Page State** | Text, counter and page ID that must survive fold/unfold, rotation, split screen, resizing and dark mode; shows the live viewport and colour scheme |
 | **Cookie Sharing** | Per-category shared-space storage — writes a tagged cookie + localStorage + IndexedDB marker in one app, then verifies another app in the same shared category sees it (renders a **SHARED ✓ / NOT SHARED ✗** verdict) |
