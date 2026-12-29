@@ -152,6 +152,16 @@
   margin-bottom: 16px;
 }
 
+.tool-card ol {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  padding-left: 1.25rem;
+  margin-bottom: 16px;
+}
+.tool-card li { margin-bottom: 6px; }
+.tool-card code { overflow-wrap: anywhere; }
+
 /* ── Tool buttons ────────────────────────────────────── */
 .btn-tool {
   display: block;
@@ -381,6 +391,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
       </span>
       Passkeys
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-client-certificate" data-tab="client-certificate" onclick="switchTab('client-certificate')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      </span>
+      Client Certificate
     </button>
   </div>
 
@@ -760,6 +776,74 @@
     </div>
 
   </div><!-- /#panel-passkeys -->
+
+  <!-- ── Client certificate panel ─────────────────────── -->
+  <div class="tab-panel" id="panel-client-certificate" role="tabpanel">
+
+    <div class="status-pill err">
+      <span class="status-dot"></span>
+      <span>Use only the public test certificate here. The test servers belong to others and see what a certificate contains. This page contacts them only after you tap.</span>
+    </div>
+
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <h3>1. Install the test certificate</h3>
+        </div>
+        <ol>
+          <li>Download <a href="https://badssl.com/certs/badssl.com-client.p12" target="_blank" rel="noopener">badssl.com-client.p12</a>. Its password is <code>badssl.com</code>.</li>
+          <li>In Android's settings, search for <strong>Install a certificate</strong> and choose <strong>VPN &amp; app user certificate</strong>. The names differ between devices.</li>
+          <li>Pick the file and enter the password.</li>
+        </ol>
+        <p>To remove it afterwards, search for <strong>User credentials</strong>, tap the certificate and choose <strong>Uninstall</strong>.</p>
+        <button class="btn-tool secondary" onclick="copySample('badssl.com')">Copy the password</button>
+      </div>
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <h3>2. Test servers</h3>
+        </div>
+        <p>Add each address as its own app in Shellify. A link to another site may open outside the app, so a tap here would not test anything.</p>
+        <p><code>https://server.cryptomix.com/secure/</code><br>Offers every installed certificate. With one, the page says “Authentication OK!”. Without one, it says that none was presented.</p>
+        <button class="btn-tool primary" onclick="copySample('https://server.cryptomix.com/secure/')">Copy the cryptomix address</button>
+        <p style="margin-top:16px;"><code>https://client.badssl.com/</code><br>Names the authority it accepts, so only the test certificate is offered. A green page with it, “400 Bad Request” without it. <strong>GeckoView: always 400 for now</strong>, because it cannot ask on sites that name their authorities.</p>
+        <button class="btn-tool primary" onclick="copySample('https://client.badssl.com/')">Copy the badssl address</button>
+      </div>
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon warn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h3>3. What to test</h3>
+        </div>
+        <ol>
+          <li><strong>Choose:</strong> Android's chooser opens, and the page loads with the certificate.</li>
+          <li><strong>Remember:</strong> close Shellify and open the app again. It must not ask. A second app with the same address must ask.</li>
+          <li><strong>Reset:</strong> in the app's settings, under Client certificates. The next load asks again.</li>
+          <li><strong>Cancel:</strong> press Deny or Back in the chooser. The page must load without a certificate or show an error, and never hang. To be asked again, leave the app with Back and open it again.</li>
+          <li><strong>Always incognito:</strong> asks each time the app is opened.</li>
+          <li><strong>Tor:</strong> never asks and never sends a certificate.</li>
+        </ol>
+      </div>
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </span>
+          <h3>Quick check in this page</h3>
+        </div>
+        <p>Loads an image from <code>client.badssl.com</code>, which that server only gives out with its test certificate. System WebView only. The choice is remembered for this app.</p>
+        <button class="btn-tool primary" id="certificate-check" onclick="checkClientCertificate()">Load the protected image</button>
+        <div class="bg-status" id="certificate-result" role="status" style="display:block;">Not checked yet.</div>
+      </div>
+    </div><!-- /.tool-grid -->
+
+  </div><!-- /#panel-client-certificate -->
 
 </div><!-- /.wrap -->
 </main>
@@ -1479,6 +1563,26 @@ function usePasskey(unknown) {
     userVerification: 'preferred',
     timeout: 60000,
   } }));
+}
+
+// ── Client certificate ─────────────────────────────────
+// Only an image tells anything here: a page cannot read the answer of another site.
+function checkClientCertificate() {
+  const result = document.getElementById('certificate-result');
+  const button = document.getElementById('certificate-check');
+  const show = (text, type) => { result.textContent = text; result.className = 'bg-status ' + type; };
+  // GeckoView cannot ask on this server, so a failure would say nothing about the certificate. The user agent may be changed.
+  if (CSS.supports('-moz-appearance', 'none')) {
+    show('Not available in GeckoView. Add the cryptomix address as its own app instead.', '');
+    return;
+  }
+  const image = new Image();
+  image.referrerPolicy = 'no-referrer';
+  image.onload = () => { button.disabled = false; show('✓ Certificate accepted: the protected image loaded.', 'ok'); };
+  image.onerror = () => { button.disabled = false; show('✗ Certificate not accepted, or the server was not reachable.', 'err'); };
+  button.disabled = true;
+  show('Waiting for the server…', '');
+  image.src = 'https://client.badssl.com/icons/favicon-green.ico?' + Date.now();
 }
 </script>
 </body>
