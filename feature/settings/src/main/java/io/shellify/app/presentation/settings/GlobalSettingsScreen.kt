@@ -118,6 +118,8 @@ import androidx.compose.ui.unit.dp
 import io.shellify.app.core.backup.BackupSchedule
 import io.shellify.app.presentation.theme.ACCENT_COLORS
 import io.shellify.app.presentation.components.ConfirmDialog
+import io.shellify.app.presentation.components.SectionLabel
+import io.shellify.app.presentation.components.SinglePasswordDialog
 import io.shellify.app.presentation.components.SurfaceCard
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.theme.GeckoWarning
@@ -1565,86 +1567,6 @@ fun GlobalSettingsScreen(
 // ── Dialogs ───────────────────────────────────────────────────────────────────
 
 @Composable
-private fun SinglePasswordDialog(
-    title: String,
-    description: String,
-    confirmLabel: String,
-    onDismiss: () -> Unit,
-    onConfirm: (String) -> Unit,
-) {
-    var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
-    var show by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val errTooShort = stringResource(R.string.global_settings_password_too_short)
-    val errDontMatch = stringResource(R.string.global_settings_passwords_dont_match)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Lock, null) },
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.spaceSm)) {
-                Text(description, style = MaterialTheme.typography.bodyMedium)
-                Card(
-                    shape = RoundedCornerShape(Dimens.cornerXl),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(
-                        Dimens.borderDefault,
-                        MaterialTheme.colorScheme.outlineVariant
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(Dimens.spaceMd),
-                        verticalArrangement = Arrangement.spacedBy(Dimens.spaceSm),
-                    ) {
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it; error = null },
-                            label = { Text(stringResource(R.string.common_password)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            trailingIcon = {
-                                IconButton(onClick = { show = !show }) {
-                                    Icon(
-                                        if (show) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                        null
-                                    )
-                                }
-                            },
-                        )
-                        OutlinedTextField(
-                            value = confirm,
-                            onValueChange = { confirm = it; error = null },
-                            label = { Text(stringResource(R.string.common_confirm_password)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            isError = error != null,
-                            supportingText = { if (error != null) Text(error!!) },
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                when {
-                    password.length < 4 -> error = errTooShort
-                    password != confirm -> error = errDontMatch
-                    else -> onConfirm(password)
-                }
-            }) { Text(confirmLabel) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } },
-    )
-}
-
-@Composable
 private fun PasswordDialog(
     mode: PasswordDialogMode,
     onDismiss: () -> Unit,
@@ -2122,20 +2044,4 @@ private fun IconPackCard(
         }
     }
 }
-
-@Composable
-private fun SectionLabel(text: String) =
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = Dimens.letterSpacingCaps,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(
-            top = Dimens.space10,
-            bottom = 0.dp,
-            start = Dimens.spaceXxs,
-            end = Dimens.spaceXxs
-        ),
-    )
 

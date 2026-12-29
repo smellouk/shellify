@@ -4,8 +4,8 @@ import android.graphics.Color as AndroidColor
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.shellify.app.presentation.components.WebViewPasswordDialog
 import io.shellify.app.presentation.theme.ShellifyTheme
-import io.shellify.app.presentation.webview.WebViewPasswordDialog
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith

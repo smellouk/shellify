@@ -92,6 +92,7 @@ import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.effectiveUaMode
+import io.shellify.app.presentation.components.WebViewPasswordDialog
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.theme.IncognitoPurple
 import io.shellify.app.presentation.theme.IncognitoPurpleHex

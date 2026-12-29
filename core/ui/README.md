@@ -24,6 +24,8 @@
 | `Color.kt` | Light and dark `ColorScheme` seed colors plus semantic aliases (e.g. `SurfaceError`, `OnSurfaceSubtle`). |
 | `Dimens.kt` | Spacing tokens: `4.dp`, `8.dp`, `12.dp`, `16.dp`, `20.dp`, `24.dp`; icon sizes; corner radii. Typography scale definitions. |
 | `SharedComponents.kt` | Reusable Composables: `AppCard`, `IconButton`, `SearchBar`, `BottomNavBar`, `LoadingIndicator`, `EmptyState`. |
+| `PasswordDialogs.kt` | `SinglePasswordDialog` (choose or enter a password) and `WebViewPasswordDialog` (unlock an app). |
+| `SectionLabel.kt` | Heading above a group of rows, as in the settings. |
 | `ThemeMode.kt` | `ThemeMode` enum (`SYSTEM`, `LIGHT`, `DARK`): shared between `core:ui` and `core:theme` to avoid circular dependency. |
 | `ThemeRevealAnimation.kt` | Circular reveal clip Composable for animated theme transitions (Material motion spec). |
 | `res/values/strings.xml` | Canonical English string resources. All feature modules inherit this via the module dependency; they only declare strings unique to their feature. |
