@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- Recreating this Activity destroys the engine and reloads the web app, losing whatever the
+             page held. Handle every change the page and the Compose overlays can absorb live:
+             folding, split screen, rotation, display size, dark mode, attached input devices. -->
         <activity
             android:name="io.shellify.app.presentation.webview.WebViewActivity"
             android:exported="false"
             android:hardwareAccelerated="true"
             android:documentLaunchMode="intoExisting"
             android:label="@string/webview_task_label"
-            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|colorMode|uiMode|fontScale|keyboard|keyboardHidden|navigation|touchscreen"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Shellify.WebView" />
     </application>

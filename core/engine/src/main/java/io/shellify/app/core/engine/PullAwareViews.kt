@@ -2,12 +2,35 @@ package io.shellify.app.core.engine
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.webkit.WebView
 import androidx.core.view.ViewCompat
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.PanZoomController
+import kotlin.math.roundToInt
+
+/**
+ * WebView that follows the system font size while it is alive.
+ *
+ * WebView reads the font scale only once, on creation. The Activity keeps it across a font scale change,
+ * so without this the page text would stay at the old size until the web app is reopened.
+ */
+internal open class FontScaledWebView(context: Context) : WebView(context) {
+    private var fontScale = context.resources.configuration.fontScale
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (newConfig.fontScale == fontScale) return
+        fontScale = newConfig.fontScale
+        settings.textZoom = (DEFAULT_TEXT_ZOOM * fontScale).roundToInt()
+    }
+
+    private companion object {
+        const val DEFAULT_TEXT_ZOOM = 100
+    }
+}
 
 /**
  * WebView that tells [gate] when the page had nothing left to scroll.
@@ -17,7 +40,7 @@ import org.mozilla.geckoview.PanZoomController
  * itself (preventDefault, touch-action) are never reported, so they stay with the page.
  */
 @SuppressLint("ViewConstructor")
-internal class PullAwareWebView(context: Context, private val gate: PullToRefreshGate) : WebView(context) {
+internal class PullAwareWebView(context: Context, private val gate: PullToRefreshGate) : FontScaledWebView(context) {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {

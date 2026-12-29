@@ -344,6 +344,12 @@
       </span>
       Files
     </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-state" data-tab="state" onclick="switchTab('state')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+      </span>
+      Page State
+    </button>
   </div>
 
   <!-- ── Notifications panel ──────────────────────────── -->
@@ -528,6 +534,24 @@
 
   </div><!-- /#panel-files -->
 
+  <!-- ── Page state panel ─────────────────────────────── -->
+  <div class="tab-panel" id="panel-state" role="tabpanel">
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+          </span>
+          <h3>State across window changes</h3>
+        </div>
+        <p>Type something and tap the counter, then fold or unfold, rotate, enter split screen, resize the window or switch dark mode. The text, counter and page ID must stay the same; size and colour scheme must update. A new page ID means the app was restarted.</p>
+        <input id="state-text" placeholder="Type here" style="width:100%;padding:12px;margin-bottom:8px;font-size:1rem;">
+        <button class="btn-tool primary" id="state-counter" onclick="this.textContent = 'Counter: ' + (++stateTaps)">Counter: 0</button>
+        <div style="white-space:pre-line;font-family:var(--font-mono);font-size:0.8rem;padding-top:8px" id="state-readout"></div>
+      </div>
+    </div>
+  </div><!-- /#panel-state -->
+
 </div><!-- /.wrap -->
 </main>
 
@@ -596,6 +620,22 @@ function switchTab(id, persist = true) {
     if (('#' + id) !== location.hash) history.replaceState(null, '', '#' + id);
   }
 }
+
+// ── Page state (lives only in this document, so a restart is visible) ──
+let stateTaps = 0;
+(function () {
+  const pageId = Math.random().toString(36).slice(2, 8);
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  let resizes = 0;
+  function render() {
+    document.getElementById('state-readout').textContent =
+      'page ID ' + pageId + '\n' + 'viewport ' + innerWidth + ' x ' + innerHeight + ' @' + devicePixelRatio.toFixed(2) +
+      '\n' + 'scheme ' + (dark.matches ? 'dark' : 'light') + '\n' + 'resizes ' + resizes;
+  }
+  addEventListener('resize', () => { resizes++; render(); });
+  dark.addEventListener('change', render);
+  render();
+})();
 
 // Restore the last-selected tab on load: URL hash wins, then the saved preference.
 (function restoreTab() {

@@ -26,6 +26,7 @@
 | `SystemWebViewEngine` | `BrowserEngine` implementation backed by `android.webkit.WebView`. |
 | `PullToRefreshGate` | Decides per touch gesture whether pull-to-refresh may start. The gesture belongs to the page until the engine reports that nothing under the finger could scroll up. |
 | `PullAwareWebView` / `PullAwareGeckoView` | Engine views that feed the gate: Chromium's leftover overscroll (`overScrollBy`) and GeckoView's `InputResultDetail`. Exposed to the host through `BrowserEngine.canScrollUp()`. |
+| `FontScaledWebView` | Base of the page and popup WebViews. Applies a system font size change to a live page; WebView itself reads the font scale only on creation. |
 | `ResizedGeckoView` | GeckoView that drops the library's own keyboard listener. The host already shrinks the view for the keyboard; counting it twice hides bottom-pinned content. |
 | `GeckoEngineManager` | Downloads GeckoView 128.0.20240704121409 from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
 | `WebViewManager` | Factory that creates and configures `WebView` instances: applies ad-block injection, sets the custom user-agent, and wires the `BrowserEngineCallback`. |

@@ -316,6 +316,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Popups** | `window.open()` / `target="_blank"` overlays, self-closing popups, and the OAuth `postMessage` round-trip |
 | **Files** | `<input type="file">` picker — single, multiple, `accept` filters, cancel-then-retry, and from a popup window |
 | **Scrolling** | Inner scroll container, iframe and touch-drag fixtures with a page-load counter — scrolling must never trigger pull-to-refresh; a message field checks the keyboard inset |
+| **Page State** | Text, counter and page ID that must survive fold/unfold, rotation, split screen, resizing and dark mode; shows the live viewport and colour scheme |
 
 ---
 

@@ -172,7 +172,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     }
 
     private fun createPopupWebView(context: Context, app: WebApp, callback: BrowserEngineCallback): WebView {
-        val popup = WebView(context)
+        val popup = FontScaledWebView(context)
         WebViewManager.configure(popup, app)
         popup.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
