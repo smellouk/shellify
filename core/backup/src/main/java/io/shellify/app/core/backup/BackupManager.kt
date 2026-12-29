@@ -8,6 +8,7 @@ import androidx.documentfile.provider.DocumentFile
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.isolation.CookieJarManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.data.local.AppDatabase
@@ -30,6 +31,7 @@ class BackupManager(
     private val context: Context,
     private val database: AppDatabase,
     private val cookieJarManager: CookieJarManager,
+    private val dataCleaner: IsolatedDataCleaner,
     private val themeManager: ThemeManager,
     private val passwordManager: PasswordManager,
     private val backupSettings: BackupSettings,
@@ -184,6 +186,10 @@ class BackupManager(
     // ── Apply archive ─────────────────────────────────────────────────────────
 
     private suspend fun clearExistingData() {
+        // Shared spaces are keyed by category id, and a restored category can reuse the id of a
+        // local one. Clear them first so it does not open with the local category's logins.
+        dataCleaner.clearAllSharedSpaces()
+
         // Database
         val db = database.openHelper.writableDatabase
         db.beginTransaction()

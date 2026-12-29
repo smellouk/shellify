@@ -11,7 +11,7 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
@@ -106,7 +106,7 @@ class ControlCenterToggleTest {
             getWebAppById = getWebAppById,
             saveWebApp = saveWebApp,
             deleteWebApp = mockk(relaxed = true),
-            isolationManager = mockk<IsolationManager>(relaxed = true),
+            dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true),
             context = context,
             analyzer = mockk<PwaAnalyzer>(relaxed = true),
             faviconFetcher = mockk<FaviconFetcher>(relaxed = true),

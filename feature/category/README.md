@@ -60,6 +60,7 @@ fun CategoryScreen(
 // feature/category/build.gradle.kts
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":core:isolation"))
     implementation(project(":core:ui"))
 }
 ```
@@ -106,6 +107,6 @@ flowchart LR
 ## Configuration
 
 - **Category color palette**: the `ColorPickerDialog` in `core:ui` exposes a fixed palette of 16 Material-harmonized colors. No free-form hex input is provided by default — extend the palette in `core:ui` if needed.
-- **Deletion policy**: deleting a category does **not** delete the apps assigned to it. Apps are moved to the "Uncategorized" bucket (null `categoryId`) by `DeleteCategory`'s implementation in `core:database`.
+- **Deletion policy**: deleting a category does **not** delete the apps assigned to it. Apps are moved to the "Uncategorized" bucket (null `categoryId`) by `DeleteCategory`'s implementation in `core:database`. The category's shared space is then cleared through `IsolatedDataCleaner`.
 - **Ordering**: categories are displayed in insertion order. Drag-to-reorder is not currently implemented; add an `order` field to `Category` and a `ReorderCategories` use case if needed.
 - **Shared space**: the add/edit dialog exposes a `sharedSpace` toggle persisted on the `Category`. When enabled, apps in the category resolve to a single shared isolation partition (`cat_<id>`) at launch via `ResolveIsolationIdUseCase` (see `core:isolation`). Apps' own `isolationId` values are never mutated, so disabling the toggle or moving an app out of the category instantly restores its private session. `alwaysIncognito` always overrides shared space.

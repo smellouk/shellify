@@ -3,7 +3,7 @@ package io.shellify.app.presentation.home
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.shortcut.PwaShortcutManager
@@ -46,7 +46,7 @@ class HomeViewModel(
     private val deleteWebApp: DeleteWebAppUseCase,
     getCategories: GetCategoriesUseCase,
     private val saveWebApp: SaveWebAppUseCase,
-    private val isolationManager: IsolationManager,
+    private val dataCleaner: IsolatedDataCleaner,
     private val context: Context,
     private val pwaAnalyzer: PwaAnalyzer,
     private val faviconFetcher: FaviconFetcher,
@@ -117,6 +117,7 @@ class HomeViewModel(
     fun delete(app: WebApp) = viewModelScope.launch {
         PwaShortcutManager.removeShortcut(context, app)
         deleteWebApp(app)
+        dataCleaner.clearDeletedApp(app)
         androidx.core.app.NotificationManagerCompat.from(context)
             .deleteNotificationChannel(NotificationChannelId.forApp(app.isolationId))
     }
@@ -126,15 +127,13 @@ class HomeViewModel(
     }
 
     fun clearData(app: WebApp) = viewModelScope.launch {
-        isolationManager.clearData(app.isolationId)
+        dataCleaner.clearApp(app)
     }
 
     fun deleteAllApps() = viewModelScope.launch {
         val apps = getWebApps().first()
-        apps.forEach { app ->
-            isolationManager.clearData(app.isolationId)
-            PwaShortcutManager.removeShortcut(context, app)
-        }
+        apps.forEach { app -> PwaShortcutManager.removeShortcut(context, app) }
+        dataCleaner.clearAll()
         deleteAllAppsUseCase()
     }
 }

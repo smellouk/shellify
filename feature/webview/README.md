@@ -79,6 +79,7 @@ interface WebViewServiceProvider {
     val geckoEngineManager: GeckoEngineManager
     val adBlocker: AdBlocker
     val isolationManager: IsolationManager
+    val dataCleaner: IsolatedDataCleaner
     val saveWebApp: SaveWebApp
     val getWebAppById: GetWebAppById
 }
@@ -171,7 +172,11 @@ sequenceDiagram
 
 ### alwaysIncognito — `initWithApp`
 
-When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_INCOGNITO = true`, `initWithApp` sets `isIncognitoSession = true` and assigns a fresh ephemeral `isolationId` before the WebView is constructed. This ensures `onDestroy` clears the ephemeral profile while leaving the persisted `app.isolationId` untouched.
+When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_INCOGNITO = true`, `initWithApp` sets `isIncognitoSession = true` and passes a fresh ephemeral partition id to the ViewModel before the WebView is constructed. `onSessionEnd` then discards that partition.
+
+### Session partition — `sessionIsolationId`
+
+The partition a session runs in (private, category shared space, or ephemeral) is `viewModel.sessionIsolationId`. Never write it into `app.isolationId`: the ViewModel saves the whole `WebApp`, so the app would permanently lose its private partition.
 
 ### Control center rows
 
@@ -194,7 +199,7 @@ When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_IN
 - onDismiss → `viewModel.onPanicDismiss()`
 
 **6-step wipe sequence** (in `WebViewViewModel.executePanicWipe()`):
-1. `getWebApps().first().forEach { isolationManager.clearData(it.isolationId) }`
+1. `dataCleaner.clearAll()` — every private partition and every category's shared space
 2. `deleteAllAppsUseCase()` — removes all rows from `web_apps` table (Room transaction)
 3. `themeManager.clearAll()` — clears `pwa_theme` DataStore
 4. `passwordManager.clearAll()` — clears `pwa_password` DataStore

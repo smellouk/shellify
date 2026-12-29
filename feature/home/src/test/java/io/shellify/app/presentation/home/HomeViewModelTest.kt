@@ -4,8 +4,11 @@ import android.app.NotificationManager
 import android.content.Context
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
@@ -44,6 +47,8 @@ class HomeViewModelTest {
     private val getCategories = mockk<GetCategoriesUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
+    private val dataCleaner =
+        IsolatedDataCleaner(isolationManager, getWebApps, getCategories, ResolveIsolationIdUseCase())
     private val context = mockk<Context>(relaxed = true)
     private val pwaAnalyzer = mockk<PwaAnalyzer>(relaxed = true)
     private val faviconFetcher = mockk<FaviconFetcher>(relaxed = true)
@@ -64,7 +69,7 @@ class HomeViewModelTest {
         every { context.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockk<NotificationManager>(relaxed = true)
         viewModel = HomeViewModel(
             getWebApps, deleteAllAppsUseCase, deleteWebApp, getCategories, saveWebApp,
-            isolationManager, context, pwaAnalyzer, faviconFetcher
+            dataCleaner, context, pwaAnalyzer, faviconFetcher
         )
     }
 
@@ -147,6 +152,25 @@ class HomeViewModelTest {
         viewModel.delete(app1)
         advanceUntilIdle()
         coVerify(exactly = 1) { deleteWebApp(app1) }
+    }
+
+    @Test
+    fun `delete clears the data of the removed app`() = runTest {
+        viewModel.delete(app1)
+        advanceUntilIdle()
+        coVerifyOrder {
+            deleteWebApp(app1)
+            isolationManager.clearData("iso-1")
+        }
+    }
+
+    @Test
+    fun `deleteAllApps clears private and shared partitions`() = runTest {
+        viewModel.deleteAllApps()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { isolationManager.clearData("iso-1") }
+        coVerify(exactly = 1) { isolationManager.clearData("iso-2") }
+        coVerify(exactly = 1) { isolationManager.clearData("cat_10") }
     }
 
     @Test

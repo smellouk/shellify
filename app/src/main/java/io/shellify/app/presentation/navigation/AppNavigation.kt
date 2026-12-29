@@ -172,7 +172,7 @@ fun AppNavigation(
                             app.deleteWebApp,
                             app.getCategories,
                             app.saveWebApp,
-                            app.isolationManager,
+                            app.dataCleaner,
                             app,
                             app.pwaAnalyzer,
                             app.faviconFetcher
@@ -238,7 +238,7 @@ fun AppNavigation(
                             app.getWebAppById,
                             app.saveWebApp,
                             app.deleteWebApp,
-                            app.isolationManager,
+                            app.dataCleaner,
                             app,
                             app.pwaAnalyzer,
                             app.faviconFetcher,
@@ -286,6 +286,7 @@ fun AppNavigation(
                             app.saveCategory,
                             app.deleteCategory,
                             app.deleteAllCategories,
+                            app.dataCleaner,
                         )
                     },
                 )
@@ -310,7 +311,7 @@ fun AppNavigation(
                 GlobalSettingsScreen(
                     viewModel = remember {
                         GlobalSettingsViewModel(
-                            app.themeManager, app.isolationManager,
+                            app.themeManager, app.dataCleaner,
                             app.getWebApps, app.saveWebApp,
                             app.passwordManager, app.backupSettings, app.backupManager, app,
                             app.geckoEngineManager, app.simpleIconsManager,

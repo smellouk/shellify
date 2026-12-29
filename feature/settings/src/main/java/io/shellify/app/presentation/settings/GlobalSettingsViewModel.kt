@@ -12,7 +12,7 @@ import io.shellify.app.domain.model.EngineType
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconsManager
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.security.verifyPassword
 import io.shellify.app.core.shortcut.PwaShortcutManager
@@ -67,7 +67,7 @@ data class GlobalSettingsUiState(
 
 class GlobalSettingsViewModel(
     private val themeManager: ThemeManager,
-    private val isolationManager: IsolationManager,
+    private val dataCleaner: IsolatedDataCleaner,
     private val getWebApps: GetWebAppsUseCase,
     private val saveWebApp: SaveWebAppUseCase,
     private val passwordManager: PasswordManager,
@@ -246,7 +246,7 @@ class GlobalSettingsViewModel(
                 getWebApps().first()
                     .filter { it.lockType != LockType.NONE }
                     .forEach { app ->
-                        isolationManager.clearData(app.isolationId)
+                        dataCleaner.clearApp(app)
                         saveWebApp(app.copy(lockType = LockType.NONE))
                     }
                 passwordManager.clearPassword()

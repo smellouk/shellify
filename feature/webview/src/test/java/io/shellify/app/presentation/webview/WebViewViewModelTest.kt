@@ -2,6 +2,8 @@ package io.shellify.app.presentation.webview
 
 import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.coVerify
+import io.mockk.verify
 import io.mockk.mockk
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
@@ -223,4 +225,49 @@ class WebViewViewModelTest {
         assertTrue(state is AuthState.PasswordRequired)
         assertEquals(1, (state as AuthState.PasswordRequired).failedAttempts)
     }
+
+    // ── isolation partition ───────────────────────────────────────────────────
+
+    @Test
+    fun `saving an app that runs in a shared space keeps its private isolation id`() = runTest {
+        val vm = newSharedVm()
+        vm.onAdBlockChanged(true)
+        coVerify(timeout = 2_000) { saveWebApp(match { it.isolationId == "private" }) }
+        coVerify(exactly = 0) { saveWebApp(match { it.isolationId != "private" }) }
+    }
+
+    @Test
+    fun `session end flushes the partition the session ran in`() {
+        newSharedVm().onSessionEnd()
+        verify(exactly = 1) { isolationManager.onSessionEnd("cat_1", any()) }
+    }
+
+    @Test
+    fun `clearing data clears the shared and the private partition`() = runTest {
+        newSharedVm().onClearData()
+        advanceUntilIdle()
+        coVerify(exactly = 1) { isolationManager.clearData("cat_1") }
+        coVerify(exactly = 1) { isolationManager.clearData("private") }
+    }
+
+    @Test
+    fun `an incognito session is discarded and never flushed`() {
+        val vm = newSharedVm(app.copy(isolationId = "private", alwaysIncognito = true), sessionIsolationId = "ephemeral")
+        vm.flushSession()
+        vm.onSessionEnd()
+        verify(exactly = 1) { isolationManager.discardSession("ephemeral") }
+        verify(exactly = 0) { isolationManager.flush(any()) }
+        verify(exactly = 0) { isolationManager.onSessionEnd(any(), any()) }
+    }
+
+    private fun newSharedVm(
+        initialApp: WebApp = app.copy(isolationId = "private"),
+        sessionIsolationId: String = "cat_1",
+    ) = WebViewViewModel(
+        initialApp = initialApp,
+        isolationManager = isolationManager,
+        saveWebApp = saveWebApp,
+        passwordManager = passwordManager,
+        sessionIsolationId = sessionIsolationId,
+    )
 }

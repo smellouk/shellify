@@ -9,7 +9,7 @@ import io.shellify.app.core.iconpack.SimpleIconEntry
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsReader
 import io.shellify.app.core.iconpack.SimpleIconsState
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
@@ -74,7 +74,7 @@ class AppSettingsViewModel(
     private val getWebAppById: GetWebAppByIdUseCase,
     private val saveWebApp: SaveWebAppUseCase,
     private val deleteWebApp: DeleteWebAppUseCase,
-    private val isolationManager: IsolationManager,
+    private val dataCleaner: IsolatedDataCleaner,
     private val context: Context,
     private val analyzer: PwaAnalyzer,
     private val faviconFetcher: FaviconFetcher,
@@ -232,7 +232,7 @@ class AppSettingsViewModel(
 
     fun clearData() {
         val app = _state.value.app ?: return
-        viewModelScope.launch { isolationManager.clearData(app.isolationId) }
+        viewModelScope.launch { dataCleaner.clearApp(app) }
     }
 
     fun showDeleteDialog() = _state.update { it.copy(showDeleteDialog = true) }
@@ -242,8 +242,8 @@ class AppSettingsViewModel(
         val app = _state.value.app ?: return
         viewModelScope.launch {
             PwaShortcutManager.removeShortcut(context, app)
-            isolationManager.clearData(app.isolationId)
             deleteWebApp(app)
+            dataCleaner.clearDeletedApp(app)
             androidx.core.app.NotificationManagerCompat.from(context)
                 .deleteNotificationChannel(NotificationChannelId.forApp(app.isolationId))
             _state.update { it.copy(deleted = true) }

@@ -90,6 +90,11 @@ class BackgroundNotificationService : Service() {
             return
         }
 
+        // Same partition as the Activity, or a shared-space app would run logged out here. The app
+        // itself keeps its private id, which also names its notification channel.
+        val category = webApp.categoryId?.let { provider.getCategoryById(it) }
+        val isolationId = provider.resolveIsolationId(webApp, category)
+
         // Activity is gone — open a background session to keep receiving notifications.
         withContext(Dispatchers.Main) {
             if (backgroundSession != null && backgroundAppId == appId) {
@@ -119,7 +124,7 @@ class BackgroundNotificationService : Service() {
             })
 
             val settings = GeckoSessionSettings.Builder()
-                .contextId(webApp.isolationId)
+                .contextId(isolationId)
                 .build()
             val session = GeckoSession(settings)
             session.open(runtime)

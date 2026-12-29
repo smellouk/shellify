@@ -26,7 +26,7 @@ import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import io.shellify.app.presentation.add.AddViewModel
 import io.shellify.app.presentation.settings.AppSettingsViewModel
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -152,7 +152,7 @@ class AppLockPasswordGuardTest {
             getWebAppById = getWebAppById,
             saveWebApp = saveWebApp,
             deleteWebApp = mockk(relaxed = true),
-            isolationManager = mockk<IsolationManager>(relaxed = true),
+            dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true),
             context = context,
             analyzer = mockk<PwaAnalyzer>(relaxed = true),
             faviconFetcher = mockk<FaviconFetcher>(relaxed = true),

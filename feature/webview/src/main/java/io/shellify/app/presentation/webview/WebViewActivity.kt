@@ -106,6 +106,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 class WebViewActivity : FragmentActivity() {
 
@@ -233,37 +234,39 @@ class WebViewActivity : FragmentActivity() {
         }
 
         if (immediateApp != null) {
-            initWithApp(app, immediateApp, appId, previewUrl)
+            initWithApp(app, immediateApp, immediateApp.isolationId, appId, previewUrl)
         } else if (appId != -1L) {
             lifecycleScope.launch {
                 val webApp = withContext(Dispatchers.IO) { app.getWebAppById(appId) }
                     ?: run { finish(); return@launch }
                 // Shared space: apps in a category with the flag on resolve to one shared isolation
-                // partition. alwaysIncognito still overrides this inside initWithApp (ephemeral wins).
+                // partition. An alwaysIncognito app gets an ephemeral one in initWithApp instead.
                 val category = webApp.categoryId?.let { withContext(Dispatchers.IO) { app.getCategoryById(it) } }
-                val resolvedIsolationId = app.resolveIsolationId(webApp, category)
-                initWithApp(app, webApp.copy(isolationId = resolvedIsolationId), appId, previewUrl)
+                initWithApp(app, webApp, app.resolveIsolationId(webApp, category), appId, previewUrl)
             }
         } else {
             finish()
         }
     }
 
-    private fun initWithApp(app: WebViewServiceProvider, initialPwaApp: WebApp, appId: Long, previewUrl: String?) {
+    private fun initWithApp(
+        app: WebViewServiceProvider,
+        initialPwaApp: WebApp,
+        resolvedIsolationId: String,
+        appId: Long,
+        previewUrl: String?,
+    ) {
         // On the preview path, allow the dispatcher to override the lock type (per D-02/INTG-07).
         // This is only applied when launching by URL; for appId launches the DB-stored lock is used.
-        var pwaApp = if (previewUrl != null) {
+        val pwaApp = if (previewUrl != null) {
             val lockTypeExtra = intent.getStringExtra(EXTRA_LOCK_TYPE)
             if (lockTypeExtra != null) initialPwaApp.copy(
                 lockType = runCatching { LockType.valueOf(lockTypeExtra) }.getOrDefault(LockType.NONE)
             ) else initialPwaApp
         } else initialPwaApp
 
-        // alwaysIncognito: if the app has the flag set, assign an ephemeral isolationId before
-        // the WebView is constructed. This ensures onDestroy clears the ephemeral profile (per D-04 / T-02-07).
-        if (pwaApp.alwaysIncognito) {
-            pwaApp = pwaApp.copy(isolationId = java.util.UUID.randomUUID().toString())
-        }
+        // alwaysIncognito: run in an ephemeral partition that onDestroy discards (per D-04 / T-02-07).
+        val requestedIsolationId = if (pwaApp.alwaysIncognito) UUID.randomUUID().toString() else resolvedIsolationId
 
         // Override the visual theme with incognito purple when alwaysIncognito is on so every
         // UI surface (status bar, container, splash, progress bar, swipe indicator) signals
@@ -280,7 +283,10 @@ class WebViewActivity : FragmentActivity() {
             }
         }
 
-        viewModel = ViewModelProvider(this, WebViewViewModel.Factory(pwaApp, app))[WebViewViewModel::class.java]
+        val factory = WebViewViewModel.Factory(pwaApp, app, requestedIsolationId)
+        viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
+        // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
+        val sessionIsolationId = viewModel.sessionIsolationId
         // Store Tor release metadata at activity scope so onStop can call torManager.releaseApp
         // even if the ViewModel finishes initialization after onStop fires (WR-06).
         if (pwaApp.useTor && appId != -1L) {
@@ -346,12 +352,12 @@ class WebViewActivity : FragmentActivity() {
             setOnRefreshListener { engine.reload() }
         }
 
-        val engineView = engine.createView(this, pwaApp, buildCallback())
+        val engineView = engine.createView(this, pwaApp.copy(isolationId = sessionIsolationId), buildCallback())
 
         if (engine is SystemWebViewEngine) {
             val wv = (engine as SystemWebViewEngine).getWebView()
             if (wv != null) {
-                isolationManager.attachProfile(wv, pwaApp.isolationId)
+                isolationManager.attachProfile(wv, sessionIsolationId)
                 wv.addJavascriptInterface(ShellifyBridge(
                     notificationCallback = { t: String, b: String, i: String ->
                         viewModel.onNotificationReceived(t, b, i, null)
@@ -786,7 +792,7 @@ class WebViewActivity : FragmentActivity() {
         lifecycleScope.launch {
             showSplash(pwaApp)
             if (engine is SystemWebViewEngine) {
-                isolationManager.restoreSession(pwaApp.isolationId)
+                isolationManager.restoreSession(viewModel.sessionIsolationId)
             }
             // Route through onAppReady so Tor apps wait for TorState.Ready before loading
             // any URL (T-02-23 traffic-leak prevention gate). Non-Tor apps emit LoadUrl immediately.
@@ -980,8 +986,7 @@ class WebViewActivity : FragmentActivity() {
                 // System WebView popups are fresh WebViews without the per-app profile — attach the
                 // same isolation profile so OAuth cookies land in (and are read from) the app's store.
                 // GeckoView popups inherit the parent contextId, so they need no extra wiring.
-                val isolationId = viewModel.uiState.value.app?.isolationId
-                if (view is WebView && isolationId != null) isolationManager.attachProfile(view, isolationId)
+                if (view is WebView) isolationManager.attachProfile(view, viewModel.sessionIsolationId)
                 popupOverlays.addLast(view)
                 container.addView(
                     view,
@@ -998,7 +1003,7 @@ class WebViewActivity : FragmentActivity() {
                 (view.parent as? ViewGroup)?.removeView(view)
                 // An OAuth/login popup just closed — commit the cookies it set so the main view (and
                 // other apps sharing this profile) see the session immediately, not after a lazy flush.
-                viewModel.uiState.value.app?.isolationId?.let { isolationManager.flush(it) }
+                viewModel.flushSession()
             }
 
             override fun onShowFileChooser(request: FileChooserRequest) = fileChooser.launch(request)
@@ -1199,7 +1204,7 @@ class WebViewActivity : FragmentActivity() {
         // Commit cookies before backgrounding so the next app opened in the same shared profile
         // reads a fully up-to-date jar (otherwise a freshly-set login may not be visible yet).
         if (::viewModel.isInitialized) {
-            viewModel.uiState.value.app?.isolationId?.let { isolationManager.flush(it) }
+            viewModel.flushSession()
         }
         // For GeckoView apps with notification permission, start a foreground service so the
         // background GeckoSession runs without Android's JS throttling. The service's initSession()
@@ -1236,7 +1241,8 @@ class WebViewActivity : FragmentActivity() {
     override fun onDestroy() {
         // viewModel/engine may not be initialized if the Activity was destroyed before the
         // async DB lookup (appId path) completed.
-        if (::viewModel.isInitialized) {
+        // Skipped on a recreation (e.g. dark mode switch): the session goes on in the next instance.
+        if (::viewModel.isInitialized && !isChangingConfigurations) {
             viewModel.onSessionEnd()
         }
         // Cancel the logger scope before engine destroy — prevents orphaned IO coroutines.

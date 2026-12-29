@@ -4,6 +4,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.core.isolation.IsolationManager
@@ -11,7 +12,6 @@ import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
-import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -61,7 +61,7 @@ class WebViewViewModelTorTest {
         every { passwordHash } returns MutableStateFlow(null)
     }
     private val deleteAllApps = mockk<DeleteAllAppsUseCase>(relaxed = true)
-    private val getWebApps = mockk<GetWebAppsUseCase>(relaxed = true)
+    private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
 
     private val nonTorApp = WebApp(
         id = 1L,
@@ -107,7 +107,7 @@ class WebViewViewModelTorTest {
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,
             deleteAllAppsUseCase = deleteAllApps,
-            getWebApps = getWebApps,
+            dataCleaner = dataCleaner,
             torManager = torManager,
         )
 

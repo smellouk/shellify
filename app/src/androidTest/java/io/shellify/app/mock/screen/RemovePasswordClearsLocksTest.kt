@@ -13,7 +13,7 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.core.theme.ThemeMode
@@ -174,7 +174,7 @@ class RemovePasswordClearsLocksTest {
         }
         return GlobalSettingsViewModel(
             themeManager = themeManager,
-            isolationManager = mockk<IsolationManager>(relaxed = true),
+            dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true),
             getWebApps = getWebApps,
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,

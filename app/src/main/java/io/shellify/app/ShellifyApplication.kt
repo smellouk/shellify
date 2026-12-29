@@ -10,6 +10,7 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoNativeLoader
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.iconpack.SimpleIconsManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.navigation.WebViewIntentFactory
 import io.shellify.app.core.pwa.FaviconFetcher
@@ -74,7 +75,7 @@ class ShellifyApplication : Application(), WebViewServiceProvider, LinkDispatche
     val webAppRepository by lazy { WebAppRepositoryImpl(database.webAppDao()) }
     val categoryRepository by lazy { CategoryRepositoryImpl(database.categoryDao()) }
 
-    override val getWebApps by lazy { GetWebAppsUseCase(webAppRepository) }
+    val getWebApps by lazy { GetWebAppsUseCase(webAppRepository) }
     override val saveWebApp by lazy { SaveWebAppUseCase(webAppRepository) }
     val deleteWebApp by lazy { DeleteWebAppUseCase(webAppRepository) }
     override val deleteAllApps by lazy { DeleteAllAppsUseCase(webAppRepository) }
@@ -97,6 +98,7 @@ class ShellifyApplication : Application(), WebViewServiceProvider, LinkDispatche
             this,
             database,
             isolationManager.cookieJarManager,
+            dataCleaner,
             themeManager,
             passwordManager,
             backupSettings,
@@ -121,6 +123,9 @@ class ShellifyApplication : Application(), WebViewServiceProvider, LinkDispatche
     }
     val simpleIconsManager by lazy { SimpleIconsManager(this) }
     override val isolationManager by lazy { IsolationManager(this, cryptoManager, geckoEngineManager) }
+    override val dataCleaner by lazy {
+        IsolatedDataCleaner(isolationManager, getWebApps, getCategories, resolveIsolationId)
+    }
 
     // Tor daemon manager — on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.
     override val torManager by lazy { TorManager(this) }

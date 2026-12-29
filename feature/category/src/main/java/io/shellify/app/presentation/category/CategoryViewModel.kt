@@ -2,6 +2,7 @@ package io.shellify.app.presentation.category
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.usecase.DeleteAllCategoriesUseCase
 import io.shellify.app.domain.usecase.DeleteCategoryUseCase
@@ -9,6 +10,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.SaveCategoryUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,10 +25,11 @@ data class CategoryUiState(
 )
 
 class CategoryViewModel(
-    getCategories: GetCategoriesUseCase,
+    private val getCategories: GetCategoriesUseCase,
     private val saveCategory: SaveCategoryUseCase,
     private val deleteCategory: DeleteCategoryUseCase,
     private val deleteAllCategories: DeleteAllCategoriesUseCase,
+    private val dataCleaner: IsolatedDataCleaner,
 ) : ViewModel() {
 
     val categories: kotlinx.coroutines.flow.StateFlow<List<Category>?> = getCategories()
@@ -86,7 +89,16 @@ class CategoryViewModel(
         }
     }
 
-    fun delete(category: Category) = viewModelScope.launch { deleteCategory(category) }
+    // The shared space is unreachable once its category is gone, so it goes with it. Rows are
+    // deleted first: an app opened meanwhile must already resolve to its private partition.
+    fun delete(category: Category) = viewModelScope.launch {
+        deleteCategory(category)
+        dataCleaner.clearSharedSpace(category)
+    }
 
-    fun deleteAllCategories() = viewModelScope.launch { deleteAllCategories.invoke() }
+    fun deleteAllCategories() = viewModelScope.launch {
+        val deleted = getCategories().first()
+        deleteAllCategories.invoke()
+        deleted.forEach { dataCleaner.clearSharedSpace(it) }
+    }
 }

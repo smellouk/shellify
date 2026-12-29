@@ -2,7 +2,10 @@ package io.shellify.app.presentation.category
 
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.usecase.DeleteAllCategoriesUseCase
 import io.shellify.app.domain.usecase.DeleteCategoryUseCase
@@ -10,6 +13,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.SaveCategoryUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -31,13 +35,14 @@ class CategoryViewModelTest {
     private val saveCategory = mockk<SaveCategoryUseCase>()
     private val deleteCategory = mockk<DeleteCategoryUseCase>()
     private val deleteAllCategories = mockk<DeleteAllCategoriesUseCase>(relaxed = true)
+    private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
     private lateinit var viewModel: CategoryViewModel
 
     @Before
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         coEvery { getCategories() } returns flowOf(emptyList())
-        viewModel = CategoryViewModel(getCategories, saveCategory, deleteCategory, deleteAllCategories)
+        viewModel = CategoryViewModel(getCategories, saveCategory, deleteCategory, deleteAllCategories, dataCleaner)
     }
 
     @After
@@ -125,5 +130,30 @@ class CategoryViewModelTest {
         coEvery { deleteCategory(cat) } returns Unit
         viewModel.delete(cat)
         coVerify(exactly = 1) { deleteCategory(cat) }
+    }
+
+    @Test
+    fun `delete clears the shared space after the category is gone`() = runTest {
+        val cat = Category(id = 1L, name = "Test")
+        coEvery { deleteCategory(cat) } returns Unit
+        viewModel.delete(cat)
+        coVerifyOrder {
+            deleteCategory(cat)
+            dataCleaner.clearSharedSpace(cat)
+        }
+    }
+
+    @Test
+    fun `deleteAllCategories clears the shared space of every category`() = runTest {
+        val first = Category(id = 1L, name = "A", sharedSpace = true)
+        val second = Category(id = 2L, name = "B")
+        val stored = MutableStateFlow(listOf(first, second))
+        every { getCategories() } returns stored
+        coEvery { deleteAllCategories() } answers { stored.value = emptyList() }
+
+        viewModel.deleteAllCategories()
+
+        coVerify(exactly = 1) { dataCleaner.clearSharedSpace(first) }
+        coVerify(exactly = 1) { dataCleaner.clearSharedSpace(second) }
     }
 }

@@ -10,7 +10,7 @@ import io.mockk.mockk
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
@@ -43,7 +43,7 @@ class AppSettingsViewModelPrivacyTest {
     private val getWebAppById = mockk<GetWebAppByIdUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
     private val deleteWebApp = mockk<DeleteWebAppUseCase>()
-    private val isolationManager = mockk<IsolationManager>(relaxed = true)
+    private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
     private val context = mockk<Context>(relaxed = true)
     private val analyzer = mockk<PwaAnalyzer>(relaxed = true)
     private val faviconFetcher = mockk<FaviconFetcher>(relaxed = true)
@@ -81,7 +81,7 @@ class AppSettingsViewModelPrivacyTest {
             getWebAppById = getWebAppById,
             saveWebApp = saveWebApp,
             deleteWebApp = deleteWebApp,
-            isolationManager = isolationManager,
+            dataCleaner = dataCleaner,
             context = context,
             analyzer = analyzer,
             faviconFetcher = faviconFetcher,

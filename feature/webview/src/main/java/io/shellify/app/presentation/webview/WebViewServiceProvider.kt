@@ -3,6 +3,7 @@ package io.shellify.app.presentation.webview
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.TorManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
@@ -15,7 +16,6 @@ import io.shellify.app.domain.usecase.GetCategoryByIdUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetNotificationsUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
-import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.LogNetworkRequestUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface WebViewServiceProvider {
     val isolationManager: IsolationManager
+    val dataCleaner: IsolatedDataCleaner
     val passwordManager: PasswordManager
     val geckoEngineManager: GeckoEngineManager
     val themeManager: ThemeManager
@@ -31,7 +32,6 @@ interface WebViewServiceProvider {
     val getWebAppById: GetWebAppByIdUseCase
     val saveWebApp: SaveWebAppUseCase
     val deleteAllApps: DeleteAllAppsUseCase
-    val getWebApps: GetWebAppsUseCase
     val notificationDispatcher: PwaNotificationDispatcher?
     val getCategoryById: GetCategoryByIdUseCase
     val resolveIsolationId: ResolveIsolationIdUseCase

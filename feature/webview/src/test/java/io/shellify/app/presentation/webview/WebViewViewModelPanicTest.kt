@@ -4,6 +4,10 @@ import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
+import io.shellify.app.domain.model.Category
+import io.shellify.app.domain.usecase.GetCategoriesUseCase
+import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
@@ -53,6 +57,8 @@ class WebViewViewModelPanicTest {
     private val deleteAllAppsUseCase = mockk<DeleteAllAppsUseCase>(relaxed = true)
     private val getWebAppsUseCase = mockk<GetWebAppsUseCase>(relaxed = true)
 
+    private val getCategoriesUseCase = mockk<GetCategoriesUseCase>()
+
     private val app1 = WebApp(id = 1L, name = "App1", url = "https://app1.com", isolationId = "iso-1")
     private val app2 = WebApp(id = 2L, name = "App2", url = "https://app2.com", isolationId = "iso-2")
     private val initialApp = WebApp(id = 3L, name = "Test", url = "https://test.com", lockType = LockType.NONE)
@@ -63,6 +69,7 @@ class WebViewViewModelPanicTest {
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
         every { passwordManager.wipeOnFailedAttempts } returns MutableStateFlow(false)
         // getWebApps returns a flow of two apps
+        every { getCategoriesUseCase() } returns MutableStateFlow(listOf(Category(id = 7L, name = "Google", sharedSpace = true)))
         every { getWebAppsUseCase() } returns MutableStateFlow(listOf(app1, app2))
     }
 
@@ -77,7 +84,9 @@ class WebViewViewModelPanicTest {
         saveWebApp = saveWebApp,
         passwordManager = passwordManager,
         deleteAllAppsUseCase = deleteAllAppsUseCase,
-        getWebApps = getWebAppsUseCase,
+        dataCleaner = IsolatedDataCleaner(
+            isolationManager, getWebAppsUseCase, getCategoriesUseCase, ResolveIsolationIdUseCase(),
+        ),
         themeManager = themeManager,
     )
 
@@ -110,6 +119,7 @@ class WebViewViewModelPanicTest {
         advanceUntilIdle()
         io.mockk.coVerify(exactly = 1) { isolationManager.clearData("iso-1") }
         io.mockk.coVerify(exactly = 1) { isolationManager.clearData("iso-2") }
+        io.mockk.coVerify(exactly = 1) { isolationManager.clearData("cat_7") }
     }
 
     /** Test 4: executePanicWipe calls deleteAllAppsUseCase exactly once */

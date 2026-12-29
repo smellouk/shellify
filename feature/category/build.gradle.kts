@@ -5,6 +5,7 @@ plugins {
 android { namespace = "io.shellify.feature.category" }
 dependencies {
     implementation(project(":core:domain"))
+    implementation(project(":core:isolation"))
     implementation(project(":core:ui"))
     val composeBom = platform(libs.compose.bom)
     implementation(composeBom)

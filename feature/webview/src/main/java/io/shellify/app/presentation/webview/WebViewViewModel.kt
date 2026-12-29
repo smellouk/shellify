@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
@@ -12,7 +13,6 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
-import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -34,9 +34,15 @@ class WebViewViewModel(
     private val passwordManager: PasswordManager,
     private val notificationDispatcher: PwaNotificationDispatcher? = null,
     private val deleteAllAppsUseCase: DeleteAllAppsUseCase? = null,
-    private val getWebApps: GetWebAppsUseCase? = null,
+    private val dataCleaner: IsolatedDataCleaner? = null,
     private val themeManager: ThemeManager? = null,
     private val torManager: TorManager? = null,
+    /**
+     * The partition this session runs in: private, shared by the category, or ephemeral. Kept apart
+     * from [WebApp.isolationId] because the app is saved back to the database as a whole, and the
+     * session's id must never replace the stored one.
+     */
+    val sessionIsolationId: String = initialApp.isolationId,
 ) : ViewModel() {
 
     sealed interface PermissionDialogState {
@@ -180,14 +186,27 @@ class WebViewViewModel(
     fun onClearData() {
         val app = currentApp()
         viewModelScope.launch {
-            isolationManager.clearData(app.isolationId)
+            clearSessionData()
             _commands.emit(WebViewCommand.LoadUrl(app.url))
         }
     }
 
+    private suspend fun clearSessionData() {
+        setOf(sessionIsolationId, initialApp.isolationId).forEach { isolationManager.clearData(it) }
+    }
+
+    /** Makes the session's cookies visible to other apps in the same partition. */
+    fun flushSession() {
+        // An incognito session is discarded, so nothing of it should be forced to disk.
+        if (!initialApp.alwaysIncognito) isolationManager.flush(sessionIsolationId)
+    }
+
     fun onSessionEnd() {
-        val app = _uiState.value.app ?: return
-        isolationManager.onSessionEnd(app.isolationId, visitedUrls)
+        if (initialApp.alwaysIncognito) {
+            isolationManager.discardSession(sessionIsolationId)
+        } else {
+            isolationManager.onSessionEnd(sessionIsolationId, visitedUrls)
+        }
     }
 
     /**
@@ -274,7 +293,7 @@ class WebViewViewModel(
 
     /**
      * Executes the atomic 6-step panic wipe sequence after user confirmation:
-     *  1. Clear every IsolationManager profile
+     *  1. Clear every private and shared isolation partition
      *  2. Delete all apps from the DB via DeleteAllAppsUseCase
      *  3. Clear ThemeManager DataStore
      *  4. Clear PasswordManager DataStore
@@ -290,10 +309,9 @@ class WebViewViewModel(
         // injection to omit them, but in production Factory.create() always provides both.
         // A null here means a misconfigured build where the wipe would silently skip clearing
         // isolation data — the most sensitive step (WR-05).
-        checkNotNull(getWebApps) { "executePanicWipe: getWebApps use case not wired" }
+        checkNotNull(dataCleaner) { "executePanicWipe: dataCleaner not wired" }
         checkNotNull(deleteAllAppsUseCase) { "executePanicWipe: deleteAllAppsUseCase not wired" }
-        val apps = getWebApps.invoke().first()
-        apps.forEach { app -> isolationManager.clearData(app.isolationId) }
+        dataCleaner.clearAll()
         deleteAllAppsUseCase.invoke()
         themeManager?.clearAll()
         passwordManager.clearAll()
@@ -322,7 +340,7 @@ class WebViewViewModel(
 
     fun onWipeAndUnlock() {
         viewModelScope.launch(Dispatchers.IO) {
-            isolationManager.clearData(initialApp.isolationId)
+            clearSessionData()
             saveWebApp(initialApp.copy(lockType = LockType.NONE))
             _commands.emit(WebViewCommand.Finish)
         }
@@ -398,6 +416,7 @@ class WebViewViewModel(
     class Factory(
         private val app: WebApp,
         private val services: WebViewServiceProvider,
+        private val sessionIsolationId: String,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
@@ -408,9 +427,10 @@ class WebViewViewModel(
                 passwordManager = services.passwordManager,
                 notificationDispatcher = services.notificationDispatcher,
                 deleteAllAppsUseCase = services.deleteAllApps,
-                getWebApps = services.getWebApps,
+                dataCleaner = services.dataCleaner,
                 themeManager = services.themeManager,
                 torManager = services.torManager,
+                sessionIsolationId = sessionIsolationId,
             ) as T
     }
 }

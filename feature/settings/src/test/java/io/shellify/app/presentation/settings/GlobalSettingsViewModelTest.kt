@@ -11,7 +11,7 @@ import io.shellify.app.core.backup.BackupSchedule
 import io.shellify.app.core.backup.BackupSettings
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.iconpack.SimpleIconsManager
-import io.shellify.app.core.isolation.IsolationManager
+import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.core.theme.ThemeMode
@@ -43,7 +43,7 @@ class GlobalSettingsViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val themeManager = mockk<ThemeManager>(relaxed = true)
-    private val isolationManager = mockk<IsolationManager>(relaxed = true)
+    private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
     private val getWebApps = mockk<GetWebAppsUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
@@ -91,7 +91,7 @@ class GlobalSettingsViewModelTest {
 
         viewModel = GlobalSettingsViewModel(
             themeManager = themeManager,
-            isolationManager = isolationManager,
+            dataCleaner = dataCleaner,
             getWebApps = getWebApps,
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,
@@ -201,7 +201,7 @@ class GlobalSettingsViewModelTest {
         every { themeManager.geckoSafeBrowsing } returns flow
         val vm = GlobalSettingsViewModel(
             themeManager = themeManager,
-            isolationManager = isolationManager,
+            dataCleaner = dataCleaner,
             getWebApps = getWebApps,
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,
@@ -224,7 +224,7 @@ class GlobalSettingsViewModelTest {
         every { themeManager.geckoSafeBrowsing } returns MutableStateFlow(true)
         val vm = GlobalSettingsViewModel(
             themeManager = themeManager,
-            isolationManager = isolationManager,
+            dataCleaner = dataCleaner,
             getWebApps = getWebApps,
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,
@@ -259,7 +259,7 @@ class GlobalSettingsViewModelTest {
         every { themeManager.globalNotificationsEnabled } returns flow
         val vm = GlobalSettingsViewModel(
             themeManager = themeManager,
-            isolationManager = isolationManager,
+            dataCleaner = dataCleaner,
             getWebApps = getWebApps,
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,
@@ -283,7 +283,7 @@ class GlobalSettingsViewModelTest {
         every { themeManager.defaultEngineType } returns MutableStateFlow(EngineType.GECKOVIEW)
         val vm = GlobalSettingsViewModel(
             themeManager = themeManager,
-            isolationManager = isolationManager,
+            dataCleaner = dataCleaner,
             getWebApps = getWebApps,
             saveWebApp = saveWebApp,
             passwordManager = passwordManager,
