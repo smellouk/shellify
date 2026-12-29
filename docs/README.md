@@ -1,6 +1,6 @@
 # docs
 
-> Static assets and legal documents — the demo animation for the store listing and the legally binding privacy policy and terms of service.
+> Static assets and legal documents: the demo animation for the store listing and the legally binding privacy policy and terms of service.
 
 ## Overview
 
@@ -8,15 +8,15 @@ The `docs/` directory holds non-code assets that are referenced from the root `R
 
 Key files:
 
-- `demo.gif` — Animated walkthrough of the Shellify UI; embedded in the root `README.md` as the hero image; used in store listings and marketing materials
-- `legal/privacy.md` — Privacy policy; describes Shellify's local-first data handling, lists every outbound network call, and declares that no personal data is collected or transmitted to Shellify-owned infrastructure
-- `legal/terms.md` — Terms of service; acceptable-use rules and liability disclaimers
+- `demo.gif`: Animated walkthrough of the Shellify UI; embedded in the root `README.md` as the hero image; used in store listings and marketing materials
+- `legal/privacy.md`: Privacy policy; describes Shellify's local-first data handling, lists every outbound network call, and declares that no personal data is collected or transmitted to Shellify-owned infrastructure
+- `legal/terms.md`: Terms of service; acceptable-use rules and liability disclaimers
 
 ## Purpose
 
 Keeping legal documents in version control alongside source code means:
 
-1. Every change to the privacy policy or terms is tracked in git with a commit message and author — providing an audit trail.
+1. Every change to the privacy policy or terms is tracked in git with a commit message and author, providing an audit trail.
 2. The documents are always in sync with the code that implements the described behaviour (e.g., when a new network call is added, the developer updates `privacy.md` in the same PR).
 3. The in-app `LicensesScreen` (Settings > About) deep-links to these files by their canonical URL, so the app never needs to bundle a copy separately.
 
@@ -33,7 +33,7 @@ Edit the relevant Markdown file directly:
 $EDITOR docs/legal/privacy.md
 ```
 
-Commit the change with a message that explains *what* changed and *why* (e.g., "privacy: add Simple Icons CDN to network request table"). The root `README.md` and the in-app About screen link to the canonical file on the default branch — no other files need updating.
+Commit the change with a message that explains *what* changed and *why* (e.g., "privacy: add Simple Icons CDN to network request table"). The root `README.md` and the in-app About screen link to the canonical file on the default branch. No other files need updating.
 
 ### Updating the demo GIF
 
@@ -41,7 +41,7 @@ Replace `docs/demo.gif` with the new recording. Keep the filename identical so a
 
 ### Referencing legal docs from code
 
-The `LicensesScreen` composable in `:feature:settings` opens these files via an in-app WebView pointed at their raw GitHub URL. If the repository URL changes, update that constant in the feature module — the files themselves do not need to move.
+The `LicensesScreen` composable in `:feature:settings` opens these files via an in-app WebView pointed at their raw GitHub URL. If the repository URL changes, update that constant in the feature module; the files themselves do not need to move.
 
 ## Dependencies
 

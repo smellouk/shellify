@@ -1,13 +1,13 @@
 # `feature:settings`
 
-> Fine-tune every PWA individually, or configure Shellify globally — two settings panels, one module.
+> Fine-tune every PWA individually, or configure Shellify globally: two settings panels, one module.
 
 ## Overview
 
 `feature:settings` contains two distinct but related settings surfaces:
 
-1. **App Settings** — per-PWA controls: category, fullscreen, ad-block, translation, lock, user-agent, isolated data, shortcut, delete.
-2. **Global Settings** — app-wide controls: theme, dynamic color, accent color, language, backup, GeckoView management, and a "wipe all data" option.
+1. **App Settings**: per-PWA controls: category, fullscreen, ad-block, translation, lock, user-agent, isolated data, shortcut, delete.
+2. **Global Settings**: app-wide controls: theme, dynamic color, accent color, language, backup, GeckoView management, and a "wipe all data" option.
 
 Both panels live in the same module because they share the same `core:*` dependencies and are typically navigated to from the same flows.
 
@@ -42,30 +42,28 @@ class AppSettingsViewModel(
 | Clear isolated data | `clearIsolatedData(webAppId)` |
 | Create shortcut | `createShortcut(webApp)` |
 | Delete | `deleteWebApp(webAppId)` → emit `NavigateToHome` |
-| **Stealth mode** | `update { it.copy(stealthMode = !it.stealthMode) }` — hides PWA identity in Android recents |
-| **Cookie auto-wipe** | `update { it.copy(cookieAutoWipe = !it.cookieAutoWipe) }` — triggers `IsolationManager.clearData` on `onStop` |
-| **Always incognito** | `update { it.copy(alwaysIncognito = !it.alwaysIncognito) }` — every launch uses an ephemeral session |
-| **Tracker blocking** | `update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }` — enables EasyPrivacy domain list in `AdBlocker` |
+| **Stealth mode** | `update { it.copy(stealthMode = !it.stealthMode) }`: hides PWA identity in Android recents |
+| **Always incognito** | `update { it.copy(alwaysIncognito = !it.alwaysIncognito) }`: every launch uses an ephemeral session |
+| **Tracker blocking** | `update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }`: enables EasyPrivacy domain list in `AdBlocker` |
 
 ### Privacy section in `AppSettingsScreen` (Phase 2)
 
-A new **Privacy** section was inserted between the **Control center** section and the **Browser Engine** section. It contains 4 toggle rows backed by the methods above:
+A new **Privacy** section was inserted between the **Control center** section and the **Browser Engine** section. It contains 3 toggle rows backed by the methods above:
 
-1. Stealth mode — `Icons.Default.VisibilityOff`
-2. Auto-wipe cookies — `Icons.Default.Delete` (CleaningServices fallback)
-3. Always incognito — `Icons.Default.VisibilityOff`
-4. Block trackers — `Icons.Default.Security` (TrackChanges fallback)
+1. Stealth mode: `Icons.Default.VisibilityOff`
+2. Always incognito: `Icons.Default.VisibilityOff`
+3. Block trackers: `Icons.Default.Security` (TrackChanges fallback)
 
 ### Tor section in `AppSettingsScreen` (Phase 2, Plan 05)
 
 A **Tor** section was inserted after the **Browser Engine** section. It contains:
 
-1. **Route through Tor** toggle (`settings_tor_enable`) — enabled only when `engineType == GECKOVIEW`.
+1. **Route through Tor** toggle (`settings_tor_enable`): enabled only when `engineType == GECKOVIEW`.
    Its description says that the other GeckoView apps then use Tor too until Shellify is closed
    (`settings_tor_enable_desc`), or, with `SystemWebView`, that Tor needs GeckoView (`settings_tor_requires_gecko`).
-2. **Preserve Tor identity** toggle (`settings_tor_preserve_identity`) — visible only when `useTor == true`.
+2. **Preserve Tor identity** toggle (`settings_tor_preserve_identity`): visible only when `useTor == true`.
    When off, the app gets new circuits when it is opened after all Tor apps were closed (see `core/engine/README.md`).
-3. **New Tor identity** clickable row (`settings_tor_new_identity`) — visible only when `useTor == true`.
+3. **New Tor identity** clickable row (`settings_tor_new_identity`): visible only when `useTor == true`.
    Clicking emits `AppSettingsCommand.NewTorIdentity`, which is forwarded by the NavHost caller to
    `ShellifyApplication.torManager.newIdentity()`. Activities and NavHost may access `core:*`
    infrastructure directly per CLAUDE.md §Known gap.
@@ -143,9 +141,9 @@ dependencies {
 
 Navigation targets (runtime):
 
-- `feature:add` — "Edit app" button in `AppSettingsScreen`
-- `feature:share` — "Share app" button in `AppSettingsScreen`
-- `feature:translate` — "Configure translation" in `AppSettingsScreen`
+- `feature:add`: "Edit app" button in `AppSettingsScreen`
+- `feature:share`: "Share app" button in `AppSettingsScreen`
+- `feature:translate`: "Configure translation" in `AppSettingsScreen`
 
 ## Usage / How to navigate here
 
@@ -207,5 +205,5 @@ graph LR
 
 - **aboutlibraries**: configured in the root `build.gradle.kts`. The generated `aboutlibraries.json` is bundled in `feature/settings/src/main/res/raw/`. Rebuild after adding new dependencies to refresh the list.
 - **GeckoView install UI**: the GeckoView install/uninstall buttons are only rendered when `GeckoEngineManager.isAvailable()` or the device supports it. Wrap in a feature flag if GeckoView is not shipped in the base APK.
-- **Wipe confirmation**: `WipeAllData` is guarded by a two-step confirmation dialog (first tap: show warning; second tap: execute). Do not skip this guard — it is irreversible.
+- **Wipe confirmation**: `WipeAllData` is guarded by a two-step confirmation dialog (first tap: show warning; second tap: execute). Do not skip this guard; it is irreversible.
 - **Backup storage**: configured via SAF (Storage Access Framework) `Uri` picker. The selected `Uri` is persisted in DataStore by `BackupManager`.

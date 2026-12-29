@@ -1,4 +1,4 @@
-# Terms of Service — Shellify
+# Shellify Terms of Service
 
 **Last updated: May 23, 2026**
 
@@ -75,7 +75,7 @@ You acknowledge that:
 
 - backups may contain cookies, session tokens, or other sensitive data you have chosen to save,
 - backups are encrypted with a password you set and are fully under your control,
-- loss of your backup password results in permanent, irreversible loss of access to that backup — Shellify cannot recover or access backup contents,
+- loss of your backup password results in permanent, irreversible loss of access to that backup. Shellify cannot recover or access backup contents,
 - you are solely responsible for storing backup files securely and understanding what they contain.
 
 ---
@@ -84,11 +84,11 @@ You acknowledge that:
 
 To provide certain in-app features, Shellify injects small JavaScript snippets ("bridges") into the web pages you open. These bridges run exclusively inside the isolated WebView container for the app you are using and serve only functional purposes:
 
-- **Notification bridge** — intercepts the browser's `Notification` API to route web push requests through Android's notification system, but only for apps where you have enabled notifications.
-- **Media and control bridge** — enables page-level controls (e.g. back navigation, display settings) to interact with the Android system.
-- **Translation bridge** — injects a Google-hosted translation script when you explicitly activate in-page translation for a specific app. This involves a network request to Google's servers; see Section 9 for details.
+- **Notification bridge**: intercepts the browser's `Notification` API to route web push requests through Android's notification system, but only for apps where you have enabled notifications.
+- **Media and control bridge**: enables page-level controls (e.g. back navigation, display settings) to interact with the Android system.
+- **Translation bridge**: injects a Google-hosted translation script when you explicitly activate in-page translation for a specific app. This involves a network request to Google's servers; see Section 9 for details.
 
-None of these bridges transmit data outside your device beyond what is necessary for the feature they enable. No script is injected silently — each bridge activates only when the corresponding feature is in use.
+None of these bridges transmit data outside your device beyond what is necessary for the feature they enable. No script is injected silently; each bridge activates only when the corresponding feature is in use.
 
 ---
 
@@ -103,7 +103,7 @@ To provide certain features, Shellify may interact with third-party services inc
 
 These services are governed exclusively by their own terms and privacy policies. Shellify is not responsible for their availability, accuracy, or data practices.
 
-**Brand Icons.** Brand logos and icons displayed within the App — including icons sourced from Simple Icons — are trademarks of their respective brand owners. Shellify uses them solely to identify web apps you choose to add, in a nominative and non-commercial context. This does not imply affiliation with, endorsement by, or sponsorship by any brand.
+**Brand Icons.** Brand logos and icons displayed within the App (including icons sourced from Simple Icons) are trademarks of their respective brand owners. Shellify uses them solely to identify web apps you choose to add, in a nominative and non-commercial context. This does not imply affiliation with, endorsement by, or sponsorship by any brand.
 
 ---
 

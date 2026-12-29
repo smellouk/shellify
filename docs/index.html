@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Shellify — Turn any website into your own app</title>
+<title>Shellify: Turn any website into your own app</title>
 <meta name="description" content="Shellify wraps websites in isolated WebView containers with per-app ad blocking, biometric lock, and encrypted backup. Local-first. No cloud. No tracking.">
-<meta property="og:title" content="Shellify — Turn any website into your own app">
+<meta property="og:title" content="Shellify: Turn any website into your own app">
 <meta property="og:description" content="Local-first Android PWA launcher. Per-app isolation, ad blocking, biometric lock, and AES-256 encrypted backup. No accounts, no cloud, no tracking.">
 <meta property="og:type" content="website">
 
@@ -135,6 +135,13 @@
   background: var(--secondary-dim); border-color: rgba(0,123,101,0.2);
 }
 
+.more-features { padding-top: 56px; }
+.more-features h3 { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 24px; text-align: center; }
+.more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+.more-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; }
+.more-card h4 { font-size: 1rem; font-weight: 700; margin-bottom: 8px; }
+.more-card p { color: var(--text-muted); font-size: 0.9375rem; line-height: 1.6; }
+
 /* ── Privacy section ─────────────────────────────────── */
 .privacy-section { padding: 80px 0; }
 .privacy-card {
@@ -239,7 +246,7 @@
     <div class="hero-text">
       <span class="badge"><span class="badge-dot"></span> Local-first · No cloud · No tracking</span>
       <h1>Turn any website into an <em>isolated app</em></h1>
-      <p>Shellify wraps websites in individual WebView containers with per-app ad blocking, biometric lock, and encrypted backup — all stored on your device. No account required.</p>
+      <p>Shellify wraps websites in individual WebView containers with per-app ad blocking, biometric lock, and encrypted backup, all stored on your device. No account required.</p>
       <div class="hero-actions">
         <a href="https://github.com/smellouk/shellify/releases/latest" class="btn-github-dl"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> Get it on GitHub</a>
         <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.shellify.app%22%2C%22url%22%3A%22https%3A//github.com/smellouk/shellify%22%2C%22author%22%3A%22smellouk%22%2C%22name%22%3A%22Shellify%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22appName%5C%22%3A%5C%22Shellify%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22smellouk%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D" class="btn-obtainium"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Get it on Obtainium</a>
@@ -252,7 +259,7 @@
         id="app-screenshot"
         class="app-screenshot"
         src="assets/app-screenshot-dark.png"
-        alt="Shellify home screen — app grid with lock and ad-block indicators"
+        alt="Shellify home screen: app grid with lock and ad-block indicators"
         width="1080" height="2340"
         loading="eager"
         decoding="async"
@@ -288,7 +295,7 @@
       </div>
       <div class="feature-text">
         <h3>Per-app isolation</h3>
-        <p>Each web app gets its own cookie jar, local storage, and dedicated WebView profile on Android 13+. No cross-site tracking between your apps — by design, not by accident.</p>
+        <p>Each web app gets its own cookie jar, local storage, and dedicated WebView profile on Android 13+. No cross-site tracking between your apps. That is by design, not by accident.</p>
         <span class="feature-pill">Android 13+ WebView profiles</span>
       </div>
     </div>
@@ -328,6 +335,36 @@
         <span class="feature-pill">Switch engines per app</span>
       </div>
     </div>
+
+    <div class="more-features">
+      <h3>And more</h3>
+      <div class="more-grid">
+        <div class="more-card">
+          <h4>Tor routing</h4>
+          <p>Send a web app through the Tor network with the GeckoView engine, including .onion sites.</p>
+        </div>
+        <div class="more-card">
+          <h4>App lock</h4>
+          <p>Lock a single app or all of Shellify with a password, fingerprint or face.</p>
+        </div>
+        <div class="more-card">
+          <h4>Private by choice</h4>
+          <p>Always-incognito apps, hidden names in recents, tracker blocking, and a panic button that wipes everything.</p>
+        </div>
+        <div class="more-card">
+          <h4>Reading mode</h4>
+          <p>Strip a page down to its article text, without ads or menus.</p>
+        </div>
+        <div class="more-card">
+          <h4>Page translation</h4>
+          <p>Translate pages in place, with languages set per app.</p>
+        </div>
+        <div class="more-card">
+          <h4>Notifications</h4>
+          <p>Web apps can notify you like native ones, with a history, daily limits and quiet hours.</p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -343,7 +380,7 @@
           <div class="privacy-item"><span class="privacy-check"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> No user accounts or identifiers created</div>
           <div class="privacy-item"><span class="privacy-check"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> No analytics or crash-reporting SDKs</div>
           <div class="privacy-item"><span class="privacy-check"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> All data encrypted at rest on your device</div>
-          <div class="privacy-item"><span class="privacy-check"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Open source — inspect every line yourself</div>
+          <div class="privacy-item"><span class="privacy-check"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span> Open source: inspect every line yourself</div>
         </div>
         <div style="margin-top:24px">
           <a href="privacy.html" class="btn-ghost" style="font-size:0.875rem; padding:8px 18px;">Read the Privacy Policy →</a>
