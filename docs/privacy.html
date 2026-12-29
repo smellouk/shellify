@@ -244,7 +244,7 @@ h3.release-category {
 <p>Shellify only communicates with external servers for specific functional purposes listed below. It never transmits your browsing history or personal data to Shellify-owned servers.</p>
 <table class="data-table">
 <thead><tr><th>Purpose</th><th>Destination</th><th>Data transmitted</th></tr></thead>
-<tbody><tr><td>Fetch app icon</td><td>Your chosen domain + <code>google.com/s2/favicons</code> (fallback only)</td><td>Domain name</td></tr><tr><td>Detect PWA manifest</td><td>Your chosen domain</td><td>HTTP GET request</td></tr><tr><td>Download icon library</td><td><code>cdn.jsdelivr.net</code></td><td>HTTP GET request</td></tr><tr><td>Download Gecko engine (optional, user-initiated)</td><td><code>maven.mozilla.org</code></td><td>HTTP GET request</td></tr><tr><td>In-page translation (if enabled)</td><td><code>translate.googleapis.com</code></td><td>Selected page text + target language</td></tr><tr><td>Tor routing (if enabled for a web app)</td><td>Tor network</td><td>Traffic of web apps opened with the GeckoView engine, encrypted between Tor relays</td></tr><tr><td>Web content</td><td>Any website you choose to open</td><td>Governed by that website, not by Shellify</td></tr></tbody>
+<tbody><tr><td>Fetch app icon</td><td>Your chosen domain + <code>google.com/s2/favicons</code> (fallback only)</td><td>Domain name</td></tr><tr><td>Detect PWA manifest</td><td>Your chosen domain</td><td>HTTP GET request</td></tr><tr><td>Download icon library</td><td><code>cdn.jsdelivr.net</code></td><td>HTTP GET request</td></tr><tr><td>Download Gecko engine (optional, user-initiated)</td><td><code>maven.mozilla.org</code></td><td>HTTP GET request</td></tr><tr><td>In-page translation (if enabled)</td><td><code>translate.googleapis.com</code></td><td>Text of the page + target language</td></tr><tr><td>Check for a newer Gecko engine (once installed, when you open the settings)</td><td><code>maven.mozilla.org</code></td><td>HTTP GET request</td></tr><tr><td>Safe Browsing for GeckoView (if enabled)</td><td>The Safe Browsing provider set up in GeckoView</td><td>Requests that check websites against lists of dangerous sites</td></tr><tr><td>Tor routing (if enabled for a web app)</td><td>Tor network</td><td>Traffic of web apps opened with the GeckoView engine, encrypted between Tor relays</td></tr><tr><td>Web content</td><td>Any website you choose to open</td><td>Governed by that website, not by Shellify</td></tr></tbody>
 </table>
 <p>Requests use HTTPS. The exceptions are localhost and <code>.onion</code> sites, which may use HTTP because Tor already encrypts that traffic.</p>
 <p>Tor hides your IP address from the websites you open. The website still sees what you do on it.</p>
@@ -253,7 +253,7 @@ h3.release-category {
     <div class="doc-section" id="s5">
       <h2><span class="sec-num">5</span> Translation</h2>
 <p>If you enable the translation feature for a web app, text from the page you are viewing may be sent to <strong>Google Translate</strong> (<code>translate.googleapis.com</code>).</p>
-<p>Translation is performed only on demand. Shellify does not store, log, or forward the text transmitted for translation.</p>
+<p>Translation is off by default. While it is on for a web app, the text of the pages you open in that app is sent for translation. Shellify does not store, log, or forward the text transmitted for translation.</p>
 <p>Text is processed by Google LLC under the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" rel="noopener">Google Terms of Service</a>.</p>
     </div>
 
@@ -261,8 +261,8 @@ h3.release-category {
       <h2><span class="sec-num">6</span> Backup Feature</h2>
 <p>Shellify optionally generates encrypted backup files (<code>.pwab</code>) stored in a folder you choose on your device.</p>
 <ul>
-<li>Backup files are encrypted using a password you define, via Argon2id key derivation and AES-256-GCM encryption.</li>
-<li>Shellify does not store your backup password and cannot access or recover backup contents.</li>
+<li>Backup files are encrypted using a password you define, via PBKDF2 key derivation and AES-256-GCM encryption.</li>
+<li>Your backup password is stored only if you set one for scheduled backups. It stays on your device, encrypted with a key from the Android Keystore, and backup files contain only this encrypted copy. We never receive it and cannot recover your backups.</li>
 <li>Backup files may include cookies and session data for the web apps you have saved.</li>
 <li>Backup files are never transmitted to Shellify servers.</li>
 <li>Scheduled backups (if enabled) run locally via Android WorkManager and write only to the folder you selected.</li>
@@ -321,7 +321,7 @@ h3.release-category {
 <ul>
 <li>Database: SQLCipher (AES-256)</li>
 <li>Cookies at rest: AES-256-GCM</li>
-<li>Backup files: Argon2id + AES-256-GCM</li>
+<li>Backup files: PBKDF2 + AES-256-GCM</li>
 <li>Cryptographic keys: Android Keystore (hardware-backed where available)</li>
 </ul>
 <p>No software system can guarantee absolute security. If you discover a security issue, please report it to <a href="mailto:contact@shellify.app" rel="noopener">contact@shellify.app</a>.</p>

@@ -84,7 +84,7 @@ Items marked **1.5.0** are not in version 1.4.3.
 
 - Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
 - Websites can't use the camera, the microphone or your location, so voice and video calls don't work.
-- Passkeys (**1.5.0**) need Android 14 and a password manager that accepts Shellify. They have not been confirmed on a real phone yet, and with GeckoView a sign-in without a usable passkey can stay pending.
+- Passkeys (**1.5.0**) need Android 14 and a password manager that accepts Shellify. Google Password Manager refuses it, because Shellify is not on Google's list of trusted browsers. No other password manager has been confirmed on a real phone yet. With GeckoView a sign-in without a usable passkey can stay pending.
 - Tor hides your IP address, not who you are on a site where you sign in.
 
 ## How it compares

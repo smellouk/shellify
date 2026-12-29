@@ -58,7 +58,9 @@ Shellify only communicates with external servers for specific functional purpose
 | Detect PWA manifest | Your chosen domain | HTTP GET request |
 | Download icon library | `cdn.jsdelivr.net` | HTTP GET request |
 | Download Gecko engine (optional, user-initiated) | `maven.mozilla.org` | HTTP GET request |
-| In-page translation (if enabled) | `translate.googleapis.com` | Selected page text + target language |
+| In-page translation (if enabled) | `translate.googleapis.com` | Text of the page + target language |
+| Check for a newer Gecko engine (once installed, when you open the settings) | `maven.mozilla.org` | HTTP GET request |
+| Safe Browsing for GeckoView (if enabled) | The Safe Browsing provider set up in GeckoView | Requests that check websites against lists of dangerous sites |
 | Tor routing (if enabled for a web app) | Tor network | Traffic of web apps opened with the GeckoView engine, encrypted between Tor relays |
 | Web content | Any website you choose to open | Governed by that website, not by Shellify |
 
@@ -72,7 +74,7 @@ Tor hides your IP address from the websites you open. The website still sees wha
 
 If you enable the translation feature for a web app, text from the page you are viewing may be sent to **Google Translate** (`translate.googleapis.com`).
 
-Translation is performed only on demand. Shellify does not store, log, or forward the text transmitted for translation.
+Translation is off by default. While it is on for a web app, the text of the pages you open in that app is sent for translation. Shellify does not store, log, or forward the text transmitted for translation.
 
 Text is processed by Google LLC under the [Google Privacy Policy](https://policies.google.com/privacy) and [Google Terms of Service](https://policies.google.com/terms).
 
@@ -82,8 +84,8 @@ Text is processed by Google LLC under the [Google Privacy Policy](https://polici
 
 Shellify optionally generates encrypted backup files (`.pwab`) stored in a folder you choose on your device.
 
-- Backup files are encrypted using a password you define, via Argon2id key derivation and AES-256-GCM encryption.
-- Shellify does not store your backup password and cannot access or recover backup contents.
+- Backup files are encrypted using a password you define, via PBKDF2 key derivation and AES-256-GCM encryption.
+- Your backup password is stored only if you set one for scheduled backups. It stays on your device, encrypted with a key from the Android Keystore, and backup files contain only this encrypted copy. We never receive it and cannot recover your backups.
 - Backup files may include cookies and session data for the web apps you have saved.
 - Backup files are never transmitted to Shellify servers.
 - Scheduled backups (if enabled) run locally via Android WorkManager and write only to the folder you selected.
@@ -150,7 +152,7 @@ Shellify applies modern cryptographic practices throughout:
 
 - Database: SQLCipher (AES-256)
 - Cookies at rest: AES-256-GCM
-- Backup files: Argon2id + AES-256-GCM
+- Backup files: PBKDF2 + AES-256-GCM
 - Cryptographic keys: Android Keystore (hardware-backed where available)
 
 No software system can guarantee absolute security. If you discover a security issue, please report it to [contact@shellify.app](mailto:contact@shellify.app).
