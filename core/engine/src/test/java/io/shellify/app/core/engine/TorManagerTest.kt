@@ -12,14 +12,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,11 +40,9 @@ class TorManagerTest {
     private val prefs = FakeGeckoPrefStore()
     private val routing = GeckoTorRouting(prefs, testScope)
 
-    private fun buildManager() = TorManager(
-        context = context,
-        testScope = testScope,
-        routing = routing,
-    )
+    private val daemon = FakeDaemon()
+
+    private fun buildManager() = TorManager(context, testScope, routing, daemon)
 
     private fun TestScope.startedManager(keepIdentity: Boolean = true): TorManager = buildManager().also {
         it.ensureStarted(session, keepIdentity)
@@ -62,6 +62,7 @@ class TorManagerTest {
     private fun TorManager.connect() {
         onStatus(TorService.STATUS_STARTING)
         onStatus(TorService.STATUS_ON)
+        testScope.runCurrent()
         assertEquals(TorState.Ready, torState.value)
     }
 
@@ -107,8 +108,131 @@ class TorManagerTest {
         assertEquals(TorState.Connecting, manager.torState.value)
         assertRouteIsTor()
         verify(exactly = 1) { context.unbindService(any()) }
+        runCurrent()
         verifyStarts(2)
         manager.connect()
+    }
+
+    @Test
+    fun `T4g - a new daemon starts only after the old one is gone, and Gecko is cut off before that`() = testScope.runTest {
+        val manager = startedManager()
+        assertTrue(routing.enter())
+        val ended = CompletableDeferred<Boolean>()
+        var portWhenEnding: Any? = null
+        daemon.onEnd = {
+            portWhenEnding = prefs.values[SOCKS_PORT]
+            ended.await()
+        }
+
+        manager.newIdentity()
+        advanceTimeBy(ONE_DAY_MS)
+        assertEquals(GeckoTorRouting.NO_PORT, portWhenEnding)
+        verifyStarts(1)
+
+        ended.complete(true)
+        runCurrent()
+        verifyStarts(2)
+        manager.connect()
+    }
+
+    @Test
+    fun `T4h - an old daemon that cannot be ended is reported instead of running a second one`() = testScope.runTest {
+        val manager = startedManager()
+        daemon.onEnd = { false }
+
+        manager.newIdentity()
+        runCurrent()
+
+        assertTrue(manager.torState.value is TorState.Error)
+        verifyStarts(1)
+    }
+
+    @Test
+    fun `T4i - many changes in a row end in one working daemon with all its restarts`() = testScope.runTest {
+        val manager = startedManager()
+        daemon.onEnd = {
+            delay(ENDING_MS)
+            true
+        }
+
+        repeat(5) {
+            manager.newIdentity()
+            manager.retry()
+            advanceTimeBy(ENDING_MS / 2)
+        }
+        advanceTimeBy(ENDING_MS * 10)
+        verifyStarts(2)
+        assertEquals("daemons ended at the same time", 1, daemon.mostAtOnce)
+        manager.connect()
+
+        daemon.onEnd = { true }
+        repeat(TorManager.MAX_RESTARTS) {
+            manager.torServiceConnection.onServiceDisconnected(torProcess)
+            assertEquals(TorState.Connecting, manager.torState.value)
+            advanceTimeBy(TorManager.RESTART_DELAY_MS * 10)
+        }
+        manager.connect()
+    }
+
+    @Test
+    fun `T19 - Gecko follows the port that our daemon reports`() = testScope.runTest {
+        daemon.port = 40_001
+        val manager = startedManager()
+        assertTrue(routing.enter())
+        assertEquals(40_001, prefs.values[SOCKS_PORT])
+
+        daemon.port = 40_002
+        manager.newIdentity()
+        runCurrent()
+        assertEquals(GeckoTorRouting.NO_PORT, prefs.values[SOCKS_PORT])
+        manager.connect()
+
+        assertEquals(40_002, prefs.values[SOCKS_PORT])
+    }
+
+    @Test
+    fun `T20 - a daemon that does not confirm its port is never reported as connected`() = testScope.runTest {
+        daemon.port = null
+        val manager = buildManager()
+        val states = mutableListOf<TorState>()
+        backgroundScope.launch { manager.torState.collect { states += it } }
+
+        manager.ensureStarted(session)
+        repeat(TorManager.MAX_RESTARTS + 1) {
+            runCurrent()
+            manager.onStatus(TorService.STATUS_STARTING)
+            manager.onStatus(TorService.STATUS_ON)
+            advanceTimeBy(TorManager.RESTART_DELAY_MS * 10)
+        }
+
+        assertTrue(manager.torState.value is TorState.Error)
+        assertFalse(TorState.Ready in states)
+    }
+
+    @Test
+    fun `T21 - whenever the daemon is lost for good, Gecko stays on Tor without a port`() = testScope.runTest {
+        val manager = managerAfterLastSession()
+
+        manager.forceStop()
+        runCurrent()
+
+        assertRouteIsTor()
+        assertEquals(GeckoTorRouting.NO_PORT, prefs.values[SOCKS_PORT])
+    }
+
+    @Test
+    fun `T22 - stopAndAwait returns only once the daemon is gone`() = testScope.runTest {
+        val manager = startedManager()
+        val ended = CompletableDeferred<Boolean>()
+        daemon.onEnd = { ended.await() }
+
+        val stopping = async { manager.stopAndAwait() }
+        runCurrent()
+        assertFalse(stopping.isCompleted)
+
+        ended.complete(true)
+        runCurrent()
+        assertTrue(stopping.isCompleted)
     }
 
     @Test
@@ -121,6 +245,7 @@ class TorManagerTest {
         manager.ensureStarted(session)
         runCurrent()
         manager.newIdentity()
+        runCurrent()
         verifyStarts(1)
     }
 
@@ -193,7 +318,7 @@ class TorManagerTest {
         val context = mockk<Context>(relaxed = true) {
             every { bindService(any(), any<ServiceConnection>(), any<Int>()) } returns false
         }
-        val manager = TorManager(context = context, testScope = testScope)
+        val manager = TorManager(context, testScope, routing, daemon)
 
         // Act
         manager.ensureStarted("session")
@@ -210,7 +335,7 @@ class TorManagerTest {
         prefs.beforeSet = { gate.await() }
         val manager = startedManager()
 
-        routing.enter(ProxyConfig.Socks5("127.0.0.1", 9050)) {}
+        routing.enter {}
         manager.release(session)
         runCurrent()
         gate.complete(Unit)
@@ -352,8 +477,8 @@ class TorManagerTest {
     @Test
     fun `T18 - a restart that is already waiting for the lock does not undo a stop`() {
         val scope = CoroutineScope(Dispatchers.IO)
-        val manager = TorManager(context = context, testScope = scope)
-        runBlocking { withTimeoutOrNull(REAL_TIMEOUT_MS) { manager.awaitReadyAfterStart() } }
+        val manager = TorManager(context, scope, GeckoTorRouting(prefs, scope), daemon)
+        runBlocking { withTimeout(REAL_TIMEOUT_MS) { manager.awaitReadyAfterStart() } }
         manager.torServiceConnection.onServiceDisconnected(torProcess)
 
         // Held past the delay, so the restart has woken up and stands in line behind the stop.
@@ -369,13 +494,33 @@ class TorManagerTest {
     }
 
     private suspend fun TorManager.awaitReadyAfterStart() {
+        val bound = CompletableDeferred<Unit>()
+        every { context.bindService(any(), any<ServiceConnection>(), any<Int>()) } answers { bound.complete(Unit) }
         ensureStarted(session)
-        torState.first { it == TorState.Connecting }
-        connect()
+        bound.await()
+        onStatus(TorService.STATUS_STARTING)
+        onStatus(TorService.STATUS_ON)
+        torState.first { it == TorState.Ready }
+    }
+
+    private class FakeDaemon : TorDaemonProcess {
+        var port: Int? = 9050
+        var onEnd: suspend () -> Boolean = { true }
+        var mostAtOnce = 0
+        private var ending = 0
+
+        override suspend fun end(): Boolean {
+            mostAtOnce = maxOf(mostAtOnce, ++ending)
+            return try { onEnd() } finally { ending-- }
+        }
+
+        override fun socksPort(): Int? = port
     }
 
     private companion object {
         const val REAL_TIMEOUT_MS = 5_000L
         const val ONE_DAY_MS = 86_400_000L
+        const val ENDING_MS = 400L
+        const val SOCKS_PORT = "network.proxy.socks_port"
     }
 }

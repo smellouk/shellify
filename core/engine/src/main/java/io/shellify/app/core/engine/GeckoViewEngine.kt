@@ -67,18 +67,10 @@ class GeckoViewEngine(
 
     companion object {
         private const val TAG = "GeckoViewEngine"
-        // Tor SOCKS5 proxy address. TorService binds on localhost:9050 by default.
-        internal const val TOR_PROXY_HOST = "127.0.0.1"
-        @Suppress("MagicNumber")
-        internal const val TOR_PROXY_PORT = 9050
 
         /** Reported when a page of a Tor app was not loaded because its traffic could not be sent through Tor. */
         const val ERROR_TOR_ROUTING = -10_001
     }
-
-    /** Returns the route [app] requires before any of its sessions may open. */
-    internal fun proxyConfigFor(app: WebApp): ProxyConfig =
-        if (app.useTor) ProxyConfig.Socks5(TOR_PROXY_HOST, TOR_PROXY_PORT) else ProxyConfig.None
 
     override val engineType = EngineType.GECKOVIEW
 
@@ -177,7 +169,7 @@ class GeckoViewEngine(
 
         // A Tor session stays closed until loadUrl() has the proxy confirmed: opening one is enough
         // for Gecko to start making connections.
-        if (torProxy() == null) s.open(engineManager.getRuntime())
+        if (!usesTor()) s.open(engineManager.getRuntime())
 
         s.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
@@ -402,12 +394,11 @@ class GeckoViewEngine(
 
     override fun loadUrl(url: String) {
         lastRequestedUrl = url
-        val proxy = torProxy()
-        if (proxy == null) {
+        if (!usesTor()) {
             session?.loadUri(url)
             return
         }
-        engineManager.torRouting.enter(proxy) { isRouted ->
+        engineManager.torRouting.enter { isRouted ->
             // The current session, not the one from the call: a crash may have replaced it.
             val target = session ?: return@enter
             if (isRouted) {
@@ -419,7 +410,7 @@ class GeckoViewEngine(
         }
     }
 
-    private fun torProxy(): ProxyConfig.Socks5? = lastApp?.let { proxyConfigFor(it) } as? ProxyConfig.Socks5
+    private fun usesTor(): Boolean = lastApp?.useTor == true
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {
         val s = session ?: run { resultCallback?.invoke(null); return }

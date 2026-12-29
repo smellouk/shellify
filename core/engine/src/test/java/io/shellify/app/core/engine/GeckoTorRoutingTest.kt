@@ -23,7 +23,11 @@ class GeckoTorRoutingTest {
 
     @Test
     fun `entering applies every Tor setting and switches the proxy on last`() = runTest {
-        assertTrue(routing().enter())
+        val routing = routing()
+        assertTrue(routing.connectTo(9050))
+        assertTrue(prefs.writes.isEmpty())
+
+        assertTrue(routing.enter())
 
         val wanted = GeckoTorRouting.geckoPrefsFor(ProxyConfig.Socks5("127.0.0.1", 9050))
         assertEquals(wanted, prefs.writes)
@@ -33,6 +37,32 @@ class GeckoTorRoutingTest {
         assertEquals(true, prefs.values["network.proxy.socks_remote_dns"])
         assertEquals(false, prefs.values["network.proxy.failover_direct"])
         assertEquals(false, prefs.values["media.peerconnection.enabled"])
+    }
+
+    @Test
+    fun `without a connected daemon Gecko is given a port that no app can open`() = runTest {
+        val routing = routing()
+        assertTrue(routing.enter())
+        assertEquals(1, prefs.values["network.proxy.socks_port"])
+
+        assertTrue(routing.connectTo(40_001))
+        assertEquals(40_001, prefs.values["network.proxy.socks_port"])
+
+        assertTrue(routing.disconnect())
+        assertEquals(1, prefs.values["network.proxy.socks_port"])
+        assertTrue(isOnTor())
+    }
+
+    @Test
+    fun `a port that Gecko does not accept is reported, and the route stays Tor`() = runTest {
+        val routing = routing()
+        assertTrue(routing.enter())
+        prefs.ignored = "network.proxy.socks_port"
+
+        assertFalse(routing.connectTo(40_001))
+
+        assertTrue(routing.isTor.value)
+        assertTrue(isOnTor())
     }
 
     @Test
@@ -71,7 +101,7 @@ class GeckoTorRoutingTest {
         val results = mutableListOf<Boolean>()
         val routing = routing()
 
-        routing.enter(ProxyConfig.Socks5("127.0.0.1", 9050)) { results += it }
+        routing.enter { results += it }
 
         assertTrue(routing.settledIsTor())
         assertEquals(listOf(true), results)

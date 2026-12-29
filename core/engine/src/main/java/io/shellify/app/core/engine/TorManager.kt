@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.torproject.jni.TorService
 import java.util.concurrent.ConcurrentHashMap
@@ -35,17 +38,22 @@ import java.util.concurrent.ConcurrentHashMap
  * A new identity is a new daemon: that ends every circuit and connection of the old one for certain,
  * while Tor's NEWNYM signal may be delayed and leaves open connections alone.
  *
+ * [TorState.Ready] means that our own daemon is connected and Gecko is pointed at the port it reported.
+ *
  * TorService is only bound, never started. A started service is sticky, so Android would bring the
  * daemon back after Shellify's process has ended, and refuses to start one from the background.
  *
- * @param testScope optional coroutine scope for unit tests; production uses an IO-dispatched scope.
+ * @param managerScope must not be confined to the main thread, because the daemon is asked with blocking calls.
  * @param routing decides whether plain apps depend on the daemon as well.
  */
-class TorManager(
+class TorManager internal constructor(
     private val context: Context,
-    testScope: CoroutineScope? = null,
-    private val routing: GeckoTorRouting = GeckoTorRouting(),
+    private val managerScope: CoroutineScope,
+    private val routing: GeckoTorRouting,
+    private val daemon: TorDaemonProcess,
 ) {
+    constructor(context: Context, routing: GeckoTorRouting) :
+        this(context, CoroutineScope(Dispatchers.IO + SupervisorJob()), routing, LocalTorDaemonProcess(context))
 
     companion object {
         private const val TAG = "TorManager"
@@ -56,9 +64,6 @@ class TorManager(
         /** A daemon that ran this long was healthy, so its next death starts the count again. */
         internal const val STABLE_AFTER_MS = 60_000L
     }
-
-    private val managerScope: CoroutineScope = testScope
-        ?: CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val _torState = MutableStateFlow<TorState>(TorState.Stopped)
     val torState: StateFlow<TorState> = _torState.asStateFlow()
@@ -79,10 +84,13 @@ class TorManager(
     private var isBound = false
     private var isIdentitySpent = false
     private var restarts = 0
-    private var restartJob: Job? = null
     private var stableJob: Job? = null
 
-    // The previous daemon may still announce its end after a new one was requested.
+    // Starting, confirming, restarting and ending a daemon, of which only the latest may go on.
+    private var transition: Job? = null
+    private val changing = Mutex()
+
+    // A daemon that has not reported anything yet has nothing to end.
     private var hasDaemonReported = false
 
     /**
@@ -136,7 +144,13 @@ class TorManager(
      * on Tor, so everything loses its connection rather than going out directly.
      */
     @Synchronized
-    fun forceStop() = stop()
+    fun forceStop() = stop(TorState.Stopped)
+
+    /** Like [forceStop], but returns only once the daemon is really gone. */
+    suspend fun stopAndAwait() {
+        forceStop()
+        transition?.join()
+    }
 
     /**
      * Replaces the circuits of all apps. Everything is without a connection until [torState] is
@@ -162,7 +176,7 @@ class TorManager(
 
     @Synchronized
     private fun stopIfUnused() {
-        if (sessions.isEmpty()) stop()
+        if (sessions.isEmpty()) stop(TorState.Stopped)
     }
 
     @Synchronized
@@ -184,37 +198,73 @@ class TorManager(
     private fun onDaemonLost() {
         // A daemon that nobody needs any more was stopped, and reports nothing.
         val canRestart = isBound && restarts < MAX_RESTARTS
-        stopDaemon()
         if (!canRestart) {
-            _torState.value = TorState.Error("Tor process terminated unexpectedly")
+            stop(TorState.Error("Tor process terminated unexpectedly"))
             return
         }
+        stopDaemon()
         val delayMs = RESTART_DELAY_MS shl restarts++
         Log.w(TAG, "Tor stopped unexpectedly, restart $restarts of $MAX_RESTARTS in $delayMs ms")
         _torState.value = TorState.Connecting
-        restartJob = managerScope.launch {
+        startDaemon(delayMs)
+    }
+
+    /**
+     * Requests a new daemon. It is bound only after the previous one is gone and Gecko was cut off from
+     * its port. As the receiver is registered even later, it hears nothing that the previous one had to say.
+     */
+    @Synchronized
+    private fun startDaemon(delayMs: Long = 0L) {
+        _torState.value = TorState.Connecting
+        change {
+            routing.disconnect()
+            val isGone = daemon.end()
             delay(delayMs)
-            restartIfWanted(coroutineContext.job)
+            ifCurrent { if (isGone) bindDaemon() else stop(TorState.Error("The previous Tor process did not end")) }
         }
     }
 
-    // The restart may have waited for the monitor while stopDaemon() ran, too late to be interrupted by its cancellation.
-    @Synchronized
-    private fun restartIfWanted(restart: Job) {
-        if (restart.isActive) startDaemon()
+    /**
+     * Replaces whatever is still under way with [step], which begins only once that has come to its end.
+     * Must be called with the monitor held.
+     */
+    private fun change(step: suspend () -> Unit) {
+        transition?.cancel()
+        transition = managerScope.launch { changing.withLock { step() } }
     }
 
-    @Synchronized
-    private fun startDaemon() {
-        _torState.value = TorState.Connecting
-        hasDaemonReported = false
-        registerStatusReceiver()
+    /** Runs [action] unless the calling [change] was replaced while it waited for the monitor. */
+    private suspend fun ifCurrent(action: () -> Unit) {
+        val job = currentCoroutineContext().job
+        synchronized(this) { if (job.isActive) action() }
+    }
+
+    private fun bindDaemon() {
         runCatching {
+            registerStatusReceiver()
             isBound = context.bindService(Intent(context, TorService::class.java), torServiceConnection, Context.BIND_AUTO_CREATE)
             check(isBound) { "TorService is not available" }
         }.onFailure {
             Log.e(TAG, "Failed to start TorService", it)
-            _torState.value = TorState.Error("Failed to start Tor: ${it.message}")
+            stop(TorState.Error("Failed to start Tor: ${it.message}"))
+        }
+    }
+
+    // TorService takes another port without a word if its usual one is in use, for example by Orbot.
+    private fun confirmDaemon() = change {
+        val port = daemon.socksPort()
+        val isConfirmed = port != null && routing.connectTo(port)
+        ifCurrent {
+            if (isConfirmed) {
+                _torState.value = TorState.Ready
+                stableJob = managerScope.launch {
+                    delay(STABLE_AFTER_MS)
+                    resetRestarts()
+                }
+            } else {
+                Log.w(TAG, "Tor is running, but its SOCKS port $port could not be used")
+                onDaemonLost()
+            }
         }
     }
 
@@ -228,12 +278,7 @@ class TorManager(
             }
             TorService.STATUS_ON -> {
                 hasDaemonReported = true
-                _torState.value = TorState.Ready
-                stableJob?.cancel()
-                stableJob = managerScope.launch {
-                    delay(STABLE_AFTER_MS)
-                    resetRestarts()
-                }
+                if (_torState.value != TorState.Ready) confirmDaemon()
             }
             // STOPPING is the last word of a daemon that ended by itself: being bound, it is never destroyed.
             TorService.STATUS_STOPPING, TorService.STATUS_OFF -> if (hasDaemonReported) onDaemonLost()
@@ -246,36 +291,31 @@ class TorManager(
     }
 
     private fun registerStatusReceiver() {
-        if (torReceiver != null) return
-
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context, intent: Intent) {
                 onStatus(intent.getStringExtra(TorService.EXTRA_STATUS) ?: return)
             }
         }
-        runCatching {
-            ContextCompat.registerReceiver(
-                context,
-                receiver,
-                IntentFilter(TorService.ACTION_STATUS),
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
-            // Assigned only on success, so the next start tries again instead of waiting for
-            // broadcasts that never come.
-            torReceiver = receiver
-        }.onFailure {
-            Log.e(TAG, "Failed to register TorService receiver", it)
-            _torState.value = TorState.Error("Failed to listen for Tor status: ${it.message}")
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(TorService.ACTION_STATUS),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        torReceiver = receiver
+    }
+
+    private fun stop(state: TorState) {
+        stopDaemon()
+        _torState.value = state
+        change {
+            routing.disconnect()
+            daemon.end()
         }
     }
 
-    private fun stop() {
-        stopDaemon()
-        _torState.value = TorState.Stopped
-    }
-
     private fun stopDaemon() {
-        restartJob?.cancel()
+        transition?.cancel()
         stableJob?.cancel()
         hasDaemonReported = false
         // The receiver goes first so that our own stop is not mistaken for a death.

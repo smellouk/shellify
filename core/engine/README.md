@@ -179,7 +179,7 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 `core:engine` now includes a full Tor daemon lifecycle stack backed by [Guardian Project](https://guardianproject.info) libraries:
 
 - `info.guardianproject:tor-android:0.4.9.8` — embeds the Tor binary as an Android Service
-- `info.guardianproject:jtorctl:0.4.5.7` — Java control connection for sending NEWNYM signals
+- `info.guardianproject:jtorctl:0.4.5.7` — Java control connection that TorService uses for its daemon
 
 ### ProxyConfig
 
@@ -188,7 +188,7 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 | Subtype | Description |
 |---------|-------------|
 | `ProxyConfig.None` | No proxy (default; data object singleton) |
-| `ProxyConfig.Socks5(host, port)` | SOCKS5 proxy — used for Tor (`host=127.0.0.1, port=9050`) |
+| `ProxyConfig.Socks5(host, port)` | SOCKS5 proxy — used for Tor on 127.0.0.1, with the port our daemon reports |
 | `ProxyConfig.Http(host, port)` | HTTP/HTTPS proxy (future use) |
 
 ### TorState
@@ -199,7 +199,7 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 |---------|-------------|
 | `TorState.Stopped` | Daemon not running (initial state) |
 | `TorState.Connecting` | Daemon starting, circuit not yet established |
-| `TorState.Ready` | Circuit established; `loadUrl()` is unblocked |
+| `TorState.Ready` | Circuit established and Gecko pointed at our daemon's port; `loadUrl()` is unblocked |
 | `TorState.Error(message)` | Tor could not be started, or died too often |
 
 ### TorManager
@@ -219,6 +219,7 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 | `isSharedByAllApps: StateFlow<Boolean>` | Whether plain Gecko apps depend on Tor too, because a Tor app was used in this process |
 | `newIdentity()` | Restarts the daemon, so that all apps get new circuits |
 | `forceStop()` | Stops the daemon at once (panic wipe) |
+| `stopAndAwait()` | Same, but returns only once the daemon is gone (`TorExit`) |
 | `torState: StateFlow<TorState>` | Observable daemon state; consumers gate `loadUrl()` until `TorState.Ready` |
 
 **Key design decisions:**
@@ -226,6 +227,8 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 - A new identity is a new daemon rather than a `NEWNYM` signal: Tor may delay the signal, and connections that Gecko still has open would keep their old circuit. The entry relay stays the same, as Tor intends.
 - Unless `WebApp.preserveTorIdentity` is set, a Tor session shares no circuit with sessions that were closed before it or are opened after it. The daemon is replaced when the next session opens, not when the last one closes, so that plain apps keep their connection. Tor apps that are open at the same time share the daemon, and a service worker that a closed app left behind may still use the new one.
 - `TorManager` does NOT create its own `OkHttpClient` (per CONCERNS.md — there are already 4 independent instances; this would be a 5th).
+- The port is not assumed. TorService silently takes another one if 9050 is in use, for example by Orbot, so `TorDaemonProcess` asks our daemon through its control socket, which other apps cannot open. A daemon that does not confirm its port is replaced and never reported as `Ready`.
+- One daemon at a time. TorService does not wait for its daemon to end, and its broadcasts do not say which daemon they are about. Before a new one is bound, the old one is asked to stop (it then saves its entry relay) and the `:tor` process is ended. The new status receiver is registered only after that, so it cannot hear the old daemon.
 - TorService is only bound, never started, and has no notification of its own. A started service is sticky: Android would bring the daemon back after the process has ended.
 
 ### GeckoTorRouting — one route for all Gecko apps
@@ -233,6 +236,7 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 GeckoView allows one `GeckoRuntime` per process and has no proxy setting per session, so all GeckoView apps share one route. The rule is fail closed: **once a Tor app was let in, every GeckoView app goes through Tor until the process ends**, plain apps included. A plain app may be slower, sites may block it, and it has no connection when Tor is down, but a Tor app never goes out directly.
 
 - `enter()` applies the proxy as Gecko preferences (`GeckoPreferenceController`), reads every value back, and only then returns true. Until then a Tor session is neither opened nor loaded; on false, the direct route is restored and `GeckoViewEngine` reports `ERROR_TOR_ROUTING`.
+- While no daemon of ours is connected, Gecko is pointed at port 1, which no Android app can open. Otherwise another app that took the old port would receive the traffic.
 - There is no way back after that: not when the last Tor app closes, not when Tor is switched off for it, not when the daemon fails. A closed app leaves service workers and unfinished requests behind (measured: up to a minute after closing), and Gecko sends those by whatever route is set at that moment.
 - The preferences go to Gecko's default branch, which is not saved in the profile: a process killed in Tor mode starts again with a direct route.
 - In Tor mode WebRTC, WebTransport and HTTP/3 are off, because they use UDP, which Tor cannot carry. This also applies to plain apps.

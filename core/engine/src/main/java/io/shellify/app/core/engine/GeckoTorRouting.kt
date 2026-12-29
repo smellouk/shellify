@@ -23,6 +23,9 @@ import kotlinx.coroutines.withTimeoutOrNull
  * share one route. It starts out direct, and once a Tor app has been let in it is Tor until the
  * process ends, for every app. There is deliberately no way back: a closed Tor app can leave a
  * service worker or an unfinished request behind, which would then go out directly.
+ *
+ * On Tor, Gecko is pointed at our daemon only while one is connected ([connectTo]). Otherwise another
+ * app that opened the same port in the meantime would receive everything.
  */
 class GeckoTorRouting internal constructor(
     private val prefs: GeckoPrefStore,
@@ -31,6 +34,9 @@ class GeckoTorRouting internal constructor(
     constructor() : this(GeckoRuntimePrefStore, CoroutineScope(Dispatchers.Main + SupervisorJob()))
 
     private val switching = Mutex()
+
+    // Written under the lock only.
+    private var torPort = NO_PORT
 
     private val _isTor = MutableStateFlow(false)
 
@@ -43,35 +49,50 @@ class GeckoTorRouting internal constructor(
     }
 
     /**
-     * Sends all Gecko traffic through [proxy] for the rest of the process. Returns true only once Gecko
+     * Names the [port] on which our daemon was found to listen. Returns false if Gecko, being on Tor
+     * already, did not accept it.
+     */
+    suspend fun connectTo(port: Int): Boolean = scope.async {
+        switching.withLock {
+            torPort = port
+            !isTor.value || apply(listOf(SOCKS_PORT to port))
+        }
+    }.await()
+
+    /** Leaves Gecko on Tor, but without a connection, because our daemon no longer holds its port. */
+    internal suspend fun disconnect(): Boolean = connectTo(NO_PORT)
+
+    /**
+     * Sends all Gecko traffic through Tor for the rest of the process. Returns true only once Gecko
      * has confirmed every setting; on false the caller must not open or load anything.
      */
     @MainThread
-    suspend fun enter(proxy: ProxyConfig.Socks5 = TOR_PROXY): Boolean =
+    suspend fun enter(): Boolean =
         // Not tied to the caller, whose cancellation would leave the settings half applied.
-        scope.async(start = CoroutineStart.UNDISPATCHED) { ensureTor(proxy) }.await()
+        scope.async(start = CoroutineStart.UNDISPATCHED) { ensureTor() }.await()
 
     /** Like [enter] for callers without a coroutine. [settledIsTor] already waits for its outcome when this returns. */
     @MainThread
-    fun enter(proxy: ProxyConfig.Socks5, onResult: (Boolean) -> Unit) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { onResult(ensureTor(proxy)) }
+    fun enter(onResult: (Boolean) -> Unit) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { onResult(ensureTor()) }
     }
 
     /** [isTor] once every switch that was requested so far has finished. */
     suspend fun settledIsTor(): Boolean = switching.withLock { isTor.value }
 
-    private suspend fun ensureTor(proxy: ProxyConfig.Socks5): Boolean = switching.withLock {
+    private suspend fun ensureTor(): Boolean = switching.withLock {
         if (!isTor.value) {
-            _isTor.value = switchTo(proxy)
+            _isTor.value = switchTo(ProxyConfig.Socks5(TOR_HOST, torPort))
             // No Tor app has sent anything yet, and half-applied settings would cut off plain apps.
             if (!isTor.value) switchTo(ProxyConfig.None)
         }
         isTor.value
     }
 
-    private suspend fun switchTo(proxy: ProxyConfig): Boolean {
-        val wanted = geckoPrefsFor(proxy)
-        return withTimeoutOrNull(SWITCH_TIMEOUT_MS) {
+    private suspend fun switchTo(proxy: ProxyConfig): Boolean = apply(geckoPrefsFor(proxy))
+
+    private suspend fun apply(wanted: List<Pair<String, Any>>): Boolean =
+        withTimeoutOrNull(SWITCH_TIMEOUT_MS) {
             try {
                 wanted.forEach { (name, value) -> prefs.set(name, value) }
                 // Setting a preference reports success even if Gecko ignored it, so read it back.
@@ -83,14 +104,16 @@ class GeckoTorRouting internal constructor(
                 false
             }
         } ?: false
-    }
 
     internal companion object {
         private const val TAG = "GeckoTorRouting"
         const val SWITCH_TIMEOUT_MS = 10_000L
 
-        private val TOR_PROXY = ProxyConfig.Socks5(GeckoViewEngine.TOR_PROXY_HOST, GeckoViewEngine.TOR_PROXY_PORT)
+        /** Android lets no app listen below 1024, so a connection to this port is always refused. */
+        const val NO_PORT = 1
 
+        private const val TOR_HOST = "127.0.0.1"
+        private const val SOCKS_PORT = "network.proxy.socks_port"
         private const val PROXY_TYPE = "network.proxy.type"
         private const val PROXY_TYPE_MANUAL = 1
         private const val PROXY_TYPE_SYSTEM = 5
@@ -100,7 +123,7 @@ class GeckoTorRouting internal constructor(
         fun geckoPrefsFor(proxy: ProxyConfig): List<Pair<String, Any>> = when (proxy) {
             is ProxyConfig.Socks5 -> listOf(
                 "network.proxy.socks" to proxy.host,
-                "network.proxy.socks_port" to proxy.port,
+                SOCKS_PORT to proxy.port,
                 "network.proxy.socks_version" to SOCKS_VERSION,
                 // With remote DNS on a manual proxy, Gecko also refuses every local lookup and prefetch.
                 "network.proxy.socks_remote_dns" to true,
@@ -114,7 +137,7 @@ class GeckoTorRouting internal constructor(
             else -> listOf(
                 PROXY_TYPE to PROXY_TYPE_SYSTEM,
                 "network.proxy.socks" to "",
-                "network.proxy.socks_port" to 0,
+                SOCKS_PORT to 0,
                 "network.proxy.socks_version" to SOCKS_VERSION,
                 "network.proxy.socks_remote_dns" to false,
                 "network.proxy.socks5_remote_dns" to true,

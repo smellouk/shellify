@@ -20,7 +20,7 @@ import kotlin.concurrent.thread
  * Stands in for Tor and for the internet, and records which way every request came.
  *
  * A web server listens on the device's own network address (Gecko never proxies loopback), and a SOCKS
- * proxy on Tor's port answers for that server itself. Whatever reaches the server's own socket has
+ * proxy on [torPort] answers for that server itself. Whatever reaches the server's own socket has
  * therefore bypassed the proxy. Connections stay open between requests, so reuse is visible as well.
  */
 class FakeTorNetwork(private val page: (path: String) -> String) : Closeable {
@@ -54,9 +54,10 @@ class FakeTorNetwork(private val page: (path: String) -> String) : Closeable {
         .flatMap { it.inetAddresses.toList() }
         .first { it is Inet4Address }.hostAddress.orEmpty()
     private val server = ServerSocket(0)
-    private val proxy = ServerSocket(TOR_PORT, BACKLOG, InetAddress.getByName("127.0.0.1"))
+    private val proxy = ServerSocket(0, BACKLOG, InetAddress.getByName("127.0.0.1"))
     private val received = CopyOnWriteArrayList<Request>()
 
+    val torPort: Int get() = proxy.localPort
     val baseUrl = "http://$address:${server.localPort}"
 
     init {
@@ -139,7 +140,6 @@ class FakeTorNetwork(private val page: (path: String) -> String) : Closeable {
     }
 
     private companion object {
-        const val TOR_PORT = 9050
         const val BACKLOG = 50
         const val PACKET_SIZE = 1500
     }

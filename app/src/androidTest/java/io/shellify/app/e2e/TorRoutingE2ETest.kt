@@ -10,6 +10,7 @@ import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.util.FakeTorNetwork
 import io.shellify.app.util.FakeTorNetwork.Route
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -44,6 +45,7 @@ class TorRoutingE2ETest {
     fun setUp() {
         assumeTrue("GeckoView runtime not installed", app.geckoEngineManager.isInstalled())
         app.injectAndLoadGeckoView()
+        runBlocking { assertTrue(app.geckoEngineManager.torRouting.connectTo(network.torPort)) }
     }
 
     @After
