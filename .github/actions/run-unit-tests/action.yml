@@ -3,7 +3,7 @@ description: Run Gradle unit tests, publish JUnit report to summary, and upload 
 
 inputs:
   gradle-task:
-    description: Gradle task to run (e.g. testDebugUnitTest or testReleaseUnitTest)
+    description: Gradle task or tasks to run, separated by spaces (e.g. testDebugUnitTest :core:domain:test)
     required: true
 
 runs:

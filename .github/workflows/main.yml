@@ -85,7 +85,7 @@ jobs:
       - uses: ./.github/actions/setup-android
       - uses: ./.github/actions/run-unit-tests
         with:
-          gradle-task: testReleaseUnitTest
+          gradle-task: testReleaseUnitTest :core:domain:test
 
   screenshot-tests:
     name: Screenshot Tests (Release)
