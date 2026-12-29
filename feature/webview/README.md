@@ -55,6 +55,10 @@ When a page calls `window.open()` (e.g. the Google sign-in consent popup), the e
 
 The window is edge-to-edge, so the Activity pads `container` with the system bar, cutout and keyboard insets. The keyboard inset is consumed there; views inside the container must not apply it again.
 
+**File uploads**
+
+`FileChooserLauncher` owns the system file picker for `<input type="file">` on both engines. It accepts only `content://` URIs that do not belong to Shellify itself, so another app cannot trick a page into receiving Shellify's private files. Cancelling, a device without a picker and Activity teardown all answer the page, so it can ask again.
+
 **Feature toggles applied in `onCreate`**
 
 | Feature | Condition | Call |

@@ -29,6 +29,9 @@
 | `ResizedGeckoView` | GeckoView that drops the library's own keyboard listener. The host already shrinks the view for the keyboard; counting it twice hides bottom-pinned content. |
 | `GeckoEngineManager` | Downloads GeckoView 128.0.20240704121409 from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
 | `WebViewManager` | Factory that creates and configures `WebView` instances: applies ad-block injection, sets the custom user-agent, and wires the `BrowserEngineCallback`. |
+| `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
+| `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
+| `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |
 | `AdBlocker` | EasyList-based blocker. Core API: `block(url: String, contentType: String): Boolean`. Supports per-app custom rules. |
 | `AdBlockFilterCache` | Two-tier cache: in-memory LRU + disk persistence. Reduces filter list parse overhead on cold start. |
 
@@ -127,6 +130,15 @@ OAuth and SSO flows open their consent screen in a popup via `window.open()` / `
 - **GeckoView** — `GeckoViewEngine.onNewSession` returns a new **unopened** child `GeckoSession` built from the parent's settings (per the GeckoView contract; GeckoView opens it). The child inherits the parent `contextId`, so cookies/storage are shared automatically. `ContentDelegate.onCloseRequest` dismisses the popup.
 
 The engine creates the popup view and asks the host to display it via `BrowserEngineCallback.onShowPopup(view)` / `onClosePopup(view)`. `BrowserEngine.closeTopPopup()` lets the host (e.g. back-press) dismiss the topmost popup, tearing down its session. Popups are also destroyed with the engine. The shared `isExternalScheme(url)` guard keeps http(s) navigation (including `accounts.google.com` redirects) inside the popup and hands non-http schemes to the host.
+
+## File Uploads (`<input type="file">`)
+
+Both engines turn a page's file request into a `FileChooserRequest` and hand it to `BrowserEngineCallback.onShowFileChooser`. The host shows the picker and answers with `resolve(uris)` or `cancel()`. The default implementation cancels, so a host without UI never leaves the page waiting. Popup windows use the same path.
+
+- **System WebView** — `WebChromeClient.onShowFileChooser`. The page receives the picked `content://` URIs directly. This works with `allowContentAccess = false`, which only stops *pages* from loading `content://` URLs, so that setting stays off.
+- **GeckoView** — `PromptDelegate.onFilePrompt`. Gecko needs real file paths, so the picked files are copied to `cacheDir/webview_uploads/` first. Copies are deleted when the engine is destroyed; leftovers from a killed process are deleted at the next upload.
+
+Not supported: camera capture (`capture`) and folder upload (`webkitdirectory`).
 
 ## Tracker Blocking (Phase 2 additions)
 

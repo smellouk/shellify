@@ -99,6 +99,9 @@ class GeckoViewEngine(
     private class PopupHandle(val session: GeckoSession, val view: GeckoView)
     private val popups = mutableListOf<PopupHandle>()
 
+    // Shared by the main session and its popups; owns the copies of the files they upload.
+    private var filePrompts: GeckoFilePromptDelegate? = null
+
     @androidx.annotation.MainThread
     fun reattachNotificationDelegate() {
         val cb = callback ?: return
@@ -128,6 +131,7 @@ class GeckoViewEngine(
         }
         lastUaOverride = uaOverride
 
+        filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback)
         val session = buildSession(uaMode, uaOverride, callback)
         this.session = session
 
@@ -194,6 +198,8 @@ class GeckoViewEngine(
                 recoverFromCrash()
             }
         }
+
+        s.promptDelegate = filePrompts
 
         // ScrollDelegate is the correct GeckoView 140 API for tracking scroll position.
         // ContentDelegate.onScrollChanged does not exist in this API level.
@@ -312,6 +318,7 @@ class GeckoViewEngine(
                 cb?.onTitleChanged(title)
             }
         }
+        popupSession.promptDelegate = filePrompts
         popupSession.navigationDelegate = object : GeckoSession.NavigationDelegate {
             override fun onLoadRequest(
                 session: GeckoSession,
@@ -437,6 +444,8 @@ class GeckoViewEngine(
             Log.e(TAG, "Error closing session", e)
         }
         session = null
+        filePrompts?.release()
+        filePrompts = null
         geckoView = null
         callback = null
         lastApp = null

@@ -236,7 +236,7 @@
   transition: color 0.15s;
 }
 .log-clear:hover { color: var(--text); }
-#log, #popup-log {
+#log, #popup-log, #files-log {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -252,9 +252,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
 }
-#log .log-ts, #popup-log .log-ts { color: var(--text-subtle); }
-#log .log-ok,  #popup-log .log-ok  { color: var(--secondary); }
-#log .log-err, #popup-log .log-err { color: #FF6B6B; }
+#log .log-ts, #popup-log .log-ts, #files-log .log-ts { color: var(--text-subtle); }
+#log .log-ok, #popup-log .log-ok, #files-log .log-ok { color: var(--secondary); }
+#log .log-err, #popup-log .log-err, #files-log .log-err { color: #FF6B6B; }
 
 /* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
 .scroll-fixture {
@@ -337,6 +337,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="7 16 12 21 17 16"/></svg>
       </span>
       Scrolling
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-files" data-tab="files" onclick="switchTab('files')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </span>
+      Files
     </button>
   </div>
 
@@ -487,6 +493,40 @@
     </div>
 
   </div><!-- /#panel-scrolling -->
+
+  <!-- ── Files panel ──────────────────────────────────── -->
+  <div class="tab-panel" id="panel-files" role="tabpanel">
+
+    <div class="tool-grid">
+
+      <!-- Upload -->
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </span>
+          <h3>File upload</h3>
+        </div>
+        <p>Taps <code>&lt;input type="file"&gt;</code>. The system picker must open, and the page must be able to read what was picked (name, type, size and SHA-256 are logged). Cancel the picker and tap again: it must open a second time.</p>
+        <button class="btn-tool primary"   onclick="pickFiles({})">Choose one file</button>
+        <button class="btn-tool secondary" onclick="pickFiles({ multiple: true })">Choose several files</button>
+        <button class="btn-tool secondary" onclick="pickFiles({ accept: 'image/*' })">Images only</button>
+        <button class="btn-tool secondary" onclick="pickFiles({ accept: '.pdf,.txt' })">.pdf or .txt only</button>
+        <button class="btn-tool accent"    onclick="openUploadPopup()">Choose from a popup window</button>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
+    <!-- Log console -->
+    <div class="log-section">
+      <div class="log-header">
+        <span class="log-label">Console</span>
+        <button class="log-clear" onclick="clearFilesLog()">Clear</button>
+      </div>
+      <div id="files-log">Ready. Tap a button above to test files.</div>
+    </div>
+
+  </div><!-- /#panel-files -->
 
 </div><!-- /.wrap -->
 </main>
@@ -887,6 +927,63 @@ function closeFixture() {
   const match = location.hash.match(/^#scrolling-(chat|iframe|drag)$/);
   if (match) { switchTab('scrolling', false); openFixture(match[1]); }
 })();
+
+// ── Files ──────────────────────────────────────────────
+// Uses textContent: file names come from the device and must never be parsed as HTML.
+function flog(msg, type) {
+  const el = document.getElementById('files-log');
+  const line = document.createElement('div');
+  const ts = document.createElement('span');
+  ts.className = 'log-ts';
+  ts.textContent = '[' + new Date().toLocaleTimeString() + '] ';
+  const text = document.createElement('span');
+  text.className = type === 'ok' ? 'log-ok' : type === 'err' ? 'log-err' : '';
+  text.textContent = msg;
+  line.append(ts, text);
+  el.insertBefore(line, el.firstChild);
+}
+function clearFilesLog() {
+  document.getElementById('files-log').textContent = '';
+}
+
+async function describeFile(file) {
+  const bytes = await file.arrayBuffer();
+  let hash = 'n/a';
+  if (window.crypto && crypto.subtle) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    hash = Array.from(digest.slice(0, 6), b => b.toString(16).padStart(2, '0')).join('');
+  }
+  return file.name + ' · ' + (file.type || 'no type') + ' · ' + bytes.byteLength + ' bytes · sha256 ' + hash;
+}
+
+async function reportFiles(files, source) {
+  flog('✓ ' + source + ': page received ' + files.length + ' file(s)', 'ok');
+  for (const file of files) {
+    try { flog('  ' + await describeFile(file), 'ok'); }
+    catch (e) { flog('✗ ' + file.name + ' could not be read: ' + e.message, 'err'); }
+  }
+}
+
+function pickFiles(options) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.multiple = !!options.multiple;
+  if (options.accept) input.accept = options.accept;
+  input.addEventListener('change', () => reportFiles(input.files, 'Picker'));
+  input.addEventListener('cancel', () => flog('Picker cancelled — tap again, it must reopen'));
+  flog('Opening picker (multiple=' + input.multiple + ', accept=' + (input.accept || 'any') + ')…');
+  input.click();
+}
+
+function openUploadPopup() {
+  window.reportPopupFiles = files => reportFiles(files, 'Popup');
+  const body = '<body style="font-family:sans-serif;padding:24px;text-align:center"><h2>Upload popup</h2>'
+    + '<input type="file" style="font-size:1.2rem" onchange="window.opener.reportPopupFiles(this.files);'
+    + 'document.getElementById(\'r\').textContent = this.files[0].name + \' (\' + this.files[0].size + \' bytes)\'">'
+    + '<p id="r">No file yet</p><p>Press Back to return.</p></body>';
+  const w = openWrittenPopup(body, 'width=360,height=480');
+  flog(w ? 'Upload popup opened' : '✗ window.open() returned null — popup dropped', w ? '' : 'err');
+}
 </script>
 </body>
 </html>

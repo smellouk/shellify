@@ -19,6 +19,7 @@ import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ProgressBar
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,6 +70,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
+import io.shellify.app.core.engine.FileChooserRequest
 import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.SystemWebViewEngine
 import io.shellify.app.core.isolation.IsolationManager
@@ -192,6 +194,10 @@ class WebViewActivity : FragmentActivity() {
                 ).show()
             }
         }
+    }
+
+    private val fileChooser = FileChooserLauncher(this) {
+        Toast.makeText(this, R.string.webview_file_chooser_unavailable, Toast.LENGTH_LONG).show()
     }
 
     @VisibleForTesting
@@ -988,6 +994,8 @@ class WebViewActivity : FragmentActivity() {
                 (view.parent as? ViewGroup)?.removeView(view)
             }
 
+            override fun onShowFileChooser(request: FileChooserRequest) = fileChooser.launch(request)
+
             override fun onDownloadStart(
                 url: String, userAgent: String, contentDisposition: String,
                 mimeType: String, contentLength: Long,
@@ -1222,6 +1230,7 @@ class WebViewActivity : FragmentActivity() {
         // Cancel the logger scope before engine destroy — prevents orphaned IO coroutines.
         networkRequestLogger?.cancel()
         // unregisterActiveApp was already called in onStop(); engine.destroy() closes the session.
+        fileChooser.cancelPending()
         if (::engine.isInitialized) engine.destroy()
         super.onDestroy()
     }

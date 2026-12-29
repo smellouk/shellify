@@ -41,4 +41,11 @@ interface BrowserEngineCallback {
      * finished and called `window.close()`). The host must detach [view] from its overlay.
      */
     fun onClosePopup(view: View) {}
+
+    /**
+     * The page or one of its popups wants the user to pick files. The host must answer [request]
+     * with resolve() or cancel(), otherwise the page's file input stays blocked. The default
+     * cancels, for hosts that cannot show a picker.
+     */
+    fun onShowFileChooser(request: FileChooserRequest) = request.cancel()
 }

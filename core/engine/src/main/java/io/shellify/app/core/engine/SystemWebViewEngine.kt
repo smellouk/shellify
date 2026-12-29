@@ -2,11 +2,13 @@ package io.shellify.app.core.engine
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Message
 import android.view.View
 import android.view.ViewConfiguration
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -37,6 +39,20 @@ private val INTERNAL_SCHEMES = listOf("http://", "https://", "data:", "blob:", "
 // custom app schemes) are handed to the host; web-content schemes stay inside the WebView/popup.
 internal fun isExternalScheme(url: String): Boolean =
     INTERNAL_SCHEMES.none { url.startsWith(it, ignoreCase = true) }
+
+// WebView expects null, not an empty array, when the user picked nothing.
+private fun requestFiles(
+    filePathCallback: ValueCallback<Array<Uri>>,
+    params: WebChromeClient.FileChooserParams,
+    callback: BrowserEngineCallback,
+): Boolean {
+    val request = FileChooserRequest(
+        mimeTypes = acceptToMimeTypes(params.acceptTypes?.toList().orEmpty()),
+        isMultiple = params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE,
+    ) { uris -> filePathCallback.onReceiveValue(uris.toTypedArray().takeIf { it.isNotEmpty() }) }
+    callback.onShowFileChooser(request)
+    return true
+}
 
 class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
 
@@ -125,6 +141,12 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 isUserGesture: Boolean,
                 resultMsg: Message,
             ): Boolean = handleCreateWindow(view.context, app, callback, resultMsg)
+
+            override fun onShowFileChooser(
+                view: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams,
+            ): Boolean = requestFiles(filePathCallback, params, callback)
         }
 
         webView = wv
@@ -177,6 +199,12 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 isUserGesture: Boolean,
                 resultMsg: Message,
             ): Boolean = handleCreateWindow(view.context, app, callback, resultMsg)
+
+            override fun onShowFileChooser(
+                view: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                params: FileChooserParams,
+            ): Boolean = requestFiles(filePathCallback, params, callback)
 
             override fun onCloseWindow(window: WebView) = closePopup(window, callback)
         }

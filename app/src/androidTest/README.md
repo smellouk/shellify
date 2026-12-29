@@ -17,6 +17,7 @@ androidTest/
     screen/   Composable screen tests (mocked ViewModels)
   util/
     FakeData.kt   centralised domain-object builders — use these, never construct manually
+    LocalTestServer.kt  loopback HTTP server for WebView tests that must not depend on the network
 ```
 
 ---
