@@ -23,6 +23,7 @@
 | `PwaAnalyzer` | Main entry point. Orchestrates the full fetch-parse-select pipeline. Uses the Mozilla user-agent string for compatibility with sites that serve richer manifests to non-Chrome browsers. |
 | `PwaManifest` | Data class holding the parsed manifest fields: `name`, `shortName`, `startUrl`, `icons: List<PwaIcon>`, `themeColor`, `backgroundColor`, `display`. Includes `bestIconUrl()`. |
 | `FaviconFetcher` | Downloads the site favicon as a `Bitmap` and runs dynamic color extraction (via Material You's `Palette`) to propose a `themeColor` when none is declared in the manifest. |
+| `OnionGuard` | Keeps `.onion` addresses off the direct route. |
 | `SiteRouter` | Chooses between a direct request and one through Tor, depending on the app the site belongs to. |
 
 ### `PwaManifest.bestIconUrl()` selection algorithm
@@ -128,7 +129,10 @@ Requests about the site of a saved app take the route that `SiteRouter.route(app
 Pass the route to `PwaAnalyzer.analyze` and `FaviconFetcher.fetch`. Both derive their client from the existing one with
 `newBuilder()`. Cancelling the calling coroutine ends a request that is under way.
 
-An `.onion` address in the form for a **new** app is requested directly and fails, because that app has no Tor setting yet.
+On the direct route, `.onion` hosts are never looked up or contacted (`OnionGuard.kt`). This also covers redirects, icon
+addresses from a manifest and a proxy set in the network settings. Google's favicon service is not asked about them on
+any route. An `.onion` address in the form for a **new** app therefore gives no preview, because that app has no Tor
+setting yet. It can still be saved.
 
 Two protocol-resolution fixes were applied so that onion-service HTML that uses protocol-relative
 URLs (`//host.onion/...`) is not silently upgraded to `https://`:

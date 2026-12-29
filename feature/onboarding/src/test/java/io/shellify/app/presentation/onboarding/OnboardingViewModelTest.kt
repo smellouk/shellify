@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.onboarding
 
+import android.content.Context
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -11,21 +12,30 @@ import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.core.theme.ThemeMode
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.Dns
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.InetAddress
+import java.net.UnknownHostException
+import java.util.concurrent.CopyOnWriteArrayList
+
+private const val SAVE_TIMEOUT_MS = 10_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class OnboardingViewModelTest {
@@ -152,4 +162,32 @@ class OnboardingViewModelTest {
         assertTrue(finishedCalled)
         coVerify(exactly = 1) { themeManager.setOnboardingDone() }
     }
+
+    @Test
+    fun `addPickedApps saves an onion app without asking anyone about its address`() = runTest {
+        val lookups = CopyOnWriteArrayList<String>()
+        val client = recordingClient(lookups)
+        every { themeManager.defaultUaMode } returns flowOf(UserAgentMode.CHROME_MOBILE)
+        val viewModel = OnboardingViewModel(
+            themeManager, passwordManager, backupSettings, saveWebApp,
+            PwaAnalyzer(client), FaviconFetcher(mockk<Context>(), themeManager, client),
+            onFinished = {},
+        )
+
+        viewModel.addPickedApps(listOf("Hidden" to "hidden.onion"))
+        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.url == "https://hidden.onion" }) }
+        assertEquals(emptyList<String>(), lookups)
+
+        viewModel.addPickedApps(listOf("Site" to "site.test"))
+        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.url == "https://site.test" }) }
+        assertTrue(lookups.containsAll(listOf("site.test", "www.google.com")))
+    }
+
+    /** The real classes on a client that records every host name it is asked for, and finds none. */
+    private fun recordingClient(lookups: MutableList<String>) = OkHttpClient.Builder().dns(object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            lookups += hostname
+            throw UnknownHostException(hostname)
+        }
+    }).build()
 }

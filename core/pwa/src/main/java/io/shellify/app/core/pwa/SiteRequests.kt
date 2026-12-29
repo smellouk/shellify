@@ -15,10 +15,11 @@ private const val TOR_TIMEOUT_SECONDS = 30L
 
 /**
  * This client on [route]. The proxy also applies to redirects. OkHttp hands host names to a SOCKS proxy
- * unresolved, and has no direct fallback for a proxy that was set explicitly.
+ * unresolved, and has no direct fallback for a proxy that was set explicitly. Onion addresses fail on the direct
+ * route without leaving the device.
  */
 internal fun OkHttpClient.on(route: SiteRoute): OkHttpClient = when (route) {
-    SiteRoute.Direct -> this
+    SiteRoute.Direct -> withoutOnions()
     is SiteRoute.Tor -> newBuilder()
         .proxy(route.proxy)
         .connectTimeout(TOR_TIMEOUT_SECONDS, TimeUnit.SECONDS)

@@ -40,7 +40,7 @@ class FaviconFetcher(
                 add("$origin/apple-touch-icon-precomposed.png")
                 // Google favicon service always returns a valid PNG — reliable last resort.
                 // It would learn which sites are used through Tor, so those go without an icon instead.
-                if (route == SiteRoute.Direct) add("https://www.google.com/s2/favicons?domain=$host&sz=128")
+                if (route == SiteRoute.Direct && !isOnionUrl(origin)) add("https://www.google.com/s2/favicons?domain=$host&sz=128")
             }
 
             val routed = client.on(route)

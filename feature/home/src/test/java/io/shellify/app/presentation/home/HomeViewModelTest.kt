@@ -12,8 +12,10 @@ import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
+import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.PwaManifest
+import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
@@ -29,6 +31,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import okhttp3.Dns
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,6 +40,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.net.InetAddress
+import java.net.UnknownHostException
+import java.util.concurrent.CopyOnWriteArrayList
+
+private const val SAVE_TIMEOUT_MS = 10_000L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -188,4 +197,31 @@ class HomeViewModelTest {
 
         coVerify(atLeast = 1) { saveWebApp(any()) }
     }
+
+    @Test
+    fun `quickAdd saves an onion app without asking anyone about its address`() = runTest {
+        val lookups = CopyOnWriteArrayList<String>()
+        val client = recordingClient(lookups)
+        val themeManager = mockk<ThemeManager> { every { defaultUaMode } returns flowOf(UserAgentMode.CHROME_MOBILE) }
+        val viewModel = HomeViewModel(
+            getWebApps, deleteAllAppsUseCase, deleteWebApp, getCategories, saveWebApp,
+            dataCleaner, context, PwaAnalyzer(client), FaviconFetcher(context, themeManager, client)
+        )
+
+        viewModel.quickAdd("Hidden", "hidden.onion")
+        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.url == "https://hidden.onion" }) }
+        assertEquals(emptyList<String>(), lookups)
+
+        viewModel.quickAdd("Site", "site.test")
+        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.url == "https://site.test" }) }
+        assertTrue(lookups.containsAll(listOf("site.test", "www.google.com")))
+    }
+
+    /** The real classes on a client that records every host name it is asked for, and finds none. */
+    private fun recordingClient(lookups: MutableList<String>) = OkHttpClient.Builder().dns(object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            lookups += hostname
+            throw UnknownHostException(hostname)
+        }
+    }).build()
 }
