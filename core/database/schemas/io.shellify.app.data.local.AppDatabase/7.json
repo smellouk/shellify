@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "29eb394e7f3a3a6229623aba839ca3e1",
+    "identityHash": "6de9fcad8a8d151d51aaaa7129ae13cf",
     "entities": [
       {
         "tableName": "web_apps",
@@ -308,7 +308,7 @@
       },
       {
         "tableName": "categories",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `sortIndex` INTEGER NOT NULL, `icon` TEXT NOT NULL, `color` TEXT NOT NULL, `sharedSpace` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `sortIndex` INTEGER NOT NULL, `icon` TEXT NOT NULL, `color` TEXT NOT NULL, `sharedSpace` INTEGER NOT NULL DEFAULT 0)",
         "fields": [
           {
             "fieldPath": "id",
@@ -344,7 +344,8 @@
             "fieldPath": "sharedSpace",
             "columnName": "sharedSpace",
             "affinity": "INTEGER",
-            "notNull": true
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -538,7 +539,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '29eb394e7f3a3a6229623aba839ca3e1')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6de9fcad8a8d151d51aaaa7129ae13cf')"
     ]
   }
 }
