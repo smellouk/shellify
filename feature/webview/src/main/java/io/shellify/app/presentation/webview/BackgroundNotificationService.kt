@@ -96,6 +96,8 @@ class BackgroundNotificationService : Service() {
 
         if (intent?.action == ACTION_EXIT) {
             closeBackgroundSession()
+            // Android would deliver earlier commands again if the process ended too soon.
+            stopSelf(startId - 1)
             (application as WebViewServiceProvider).torExit.exitNow(onStopping = ::stopSelf)
             return START_NOT_STICKY
         }

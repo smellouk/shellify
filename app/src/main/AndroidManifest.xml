@@ -73,6 +73,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Opens again what the user opened while the process was ending to leave Tor, hence its own process. -->
+        <activity
+            android:name=".presentation.ReopenActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:process=":reopen"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- WebViewActivity, ShortcutActivity, and LinkDispatcherActivity are declared in their respective feature module manifests -->
 
         <!-- BackgroundNotificationService: keeps GeckoRuntime alive for background push notifications.

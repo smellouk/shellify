@@ -6,6 +6,7 @@ import android.app.Application
 import android.os.Bundle
 import android.os.Process
 import io.shellify.app.core.engine.GeckoInstallState
+import io.shellify.app.presentation.ReopenActivity
 import io.shellify.app.presentation.webview.TorExit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,12 +18,20 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Must be created in [Application.onCreate], before the first activity. */
 internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host {
 
-    private val openActivities = MutableStateFlow(0)
+    private val openActivities = MutableStateFlow<List<Activity>>(emptyList())
+    private val closedTasks = mutableSetOf<Int>()
+
+    // Main thread only.
+    private var isQuitting = false
 
     init {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = openActivities.update { it + 1 }
-            override fun onActivityDestroyed(activity: Activity) = openActivities.update { it - 1 }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                openActivities.update { it + activity }
+                if (isQuitting) reopenLater(activity)
+            }
+
+            override fun onActivityDestroyed(activity: Activity) = openActivities.update { it - activity }
             override fun onActivityStarted(activity: Activity) = Unit
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
@@ -33,9 +42,16 @@ internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host 
 
     private val tasks get() = app.getSystemService(ActivityManager::class.java).appTasks
 
-    override fun hasOpenTasks(): Boolean = tasks.isNotEmpty()
+    override fun hasOpenTasks(): Boolean = tasks.any { it.id !in closedTasks }
 
-    override fun closeTasks() = tasks.forEach { it.finishAndRemoveTask() }
+    override fun closeTasks() = tasks.forEach {
+        closedTasks += it.id
+        it.finishAndRemoveTask()
+    }
+
+    // Closed tasks are listed until their activities are gone. The newer taskId needs Android 10.
+    @Suppress("DEPRECATION")
+    private val ActivityManager.AppTask.id get() = taskInfo.persistentId
 
     override suspend fun awaitWork() {
         app.backupManager.awaitIdle()
@@ -43,7 +59,7 @@ internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host 
     }
 
     override suspend fun awaitActivitiesClosed() {
-        withTimeoutOrNull(CLOSE_TIMEOUT_MS) { openActivities.first { it == 0 } }
+        withTimeoutOrNull(CLOSE_TIMEOUT_MS) { openActivities.first { it.isEmpty() } }
     }
 
     override suspend fun awaitSaved() {
@@ -51,7 +67,17 @@ internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host 
         app.awaitDatabaseWrites()
     }
 
-    override suspend fun quitGecko() = withContext(Dispatchers.Main) { app.geckoEngineManager.shutdown() }
+    override suspend fun quitGecko() = withContext(Dispatchers.Main) {
+        isQuitting = true
+        openActivities.value.forEach(::reopenLater)
+        app.geckoEngineManager.shutdown()
+    }
+
+    // Android drops an activity whose process ends while it is in front.
+    private fun reopenLater(activity: Activity) {
+        activity.startActivity(ReopenActivity.intent(activity, activity.intent))
+        activity.finish()
+    }
 
     override fun killProcess() = Process.killProcess(Process.myPid())
 

@@ -19,7 +19,7 @@ class TorExit(
 ) {
     /** What only the application can see or do. */
     interface Host {
-        /** Whether Shellify is open or still listed in the recent apps. */
+        /** Whether Shellify is open or still listed in the recent apps. Tasks closed by [closeTasks] do not count. */
         fun hasOpenTasks(): Boolean
         fun closeTasks()
 
@@ -31,6 +31,8 @@ class TorExit(
 
         /** Waits for what the activities wrote to reach the disk. */
         suspend fun awaitSaved()
+
+        /** From here on there is no way back, so whatever is opened now must open again in the new process. */
         suspend fun quitGecko()
         fun killProcess()
     }
@@ -55,7 +57,10 @@ class TorExit(
         }
     }
 
-    /** Closes everything and ends the process because the user asked for it. [onStopping] runs just before the end. */
+    /**
+     * Closes everything and ends the process because the user asked for it, unless the user opens Shellify
+     * again meanwhile. [onStopping] runs in both cases, just before the end.
+     */
     fun exitNow(onStopping: () -> Unit) {
         if (!startExiting()) return
         scope.launch {
@@ -73,12 +78,28 @@ class TorExit(
 
     private suspend fun end(onStopping: () -> Unit = {}) {
         attempt(SAVE_TIMEOUT_MS) { host.awaitSaved() }
-        torManager.forceStop()
+        if (host.hasOpenTasks()) {
+            onStopping()
+            stay()
+            return
+        }
+        torManager.stopAndAwait()
         onStopping()
+        if (host.hasOpenTasks()) {
+            // All apps still depend on Tor, which has just been stopped.
+            torManager.retry()
+            stay()
+            return
+        }
         // Gecko may end the process by itself at this point, so nothing may be left to do.
         attempt(GECKO_TIMEOUT_MS) { host.quitGecko() }
         Log.i(TAG, "Ending the process to leave Tor")
         host.killProcess()
+    }
+
+    private fun stay() {
+        Log.i(TAG, "Shellify was opened again, so the process stays on Tor")
+        isExiting = false
     }
 
     private suspend fun attempt(timeoutMs: Long, step: suspend () -> Unit) {

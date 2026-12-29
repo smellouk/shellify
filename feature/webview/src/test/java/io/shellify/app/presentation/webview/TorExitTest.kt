@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.webview
 
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.shellify.app.core.engine.TorManager
@@ -29,7 +30,11 @@ class TorExitTest {
     private val torManager = mockk<TorManager> {
         every { isSharedByAllApps } returns isOnTor
         every { hasOpenSessions } answers { hasTorSession }
-        every { forceStop() } answers { host.steps += "stopTor" }
+        coEvery { stopAndAwait() } answers {
+            host.steps += "stopTor"
+            host.onTorStopped()
+        }
+        every { retry() } answers { host.steps += "restartTor" }
     }
 
     private fun TestScope.torExit() = TorExit(torManager, host, this)
@@ -128,6 +133,48 @@ class TorExitTest {
     }
 
     @Test
+    fun `the process stays when the user comes back while data is being saved`() = runTest {
+        host.onSaved = { host.hasTasks = true }
+        val exit = torExit()
+
+        exit.exitIfUnused()
+        advanceUntilIdle()
+
+        assertEquals(listOf("activitiesClosed", "work", "saved"), host.steps)
+        assertFalse(exit.isExiting)
+    }
+
+    @Test
+    fun `the process stays and Tor starts again when the user comes back while Tor is stopping`() = runTest {
+        host.onTorStopped = { host.hasTasks = true }
+        val exit = torExit()
+
+        exit.exitIfUnused()
+        advanceUntilIdle()
+
+        assertEquals(listOf("activitiesClosed", "work", "saved", "stopTor", "restartTor"), host.steps)
+        assertFalse(exit.isExiting)
+    }
+
+    @Test
+    fun `an app opened after the request keeps the process, but not the background notifications`() = runTest {
+        host.hasTasks = true
+        host.onSaved = { host.hasTasks = true }
+        val exit = torExit()
+
+        exit.exitNow { host.steps += "stopService" }
+        advanceUntilIdle()
+
+        assertEquals(listOf("work", "closeTasks", "activitiesClosed", "saved", "stopService"), host.steps)
+        assertFalse(exit.isExiting)
+
+        host.onSaved = {}
+        exit.exitNow {}
+        advanceUntilIdle()
+        assertEquals("kill", host.steps.last())
+    }
+
+    @Test
     fun `a second request changes nothing`() = runTest {
         val exit = torExit()
 
@@ -145,12 +192,14 @@ class TorExitTest {
         var work = CompletableDeferred(Unit)
         var onActivitiesClosed: () -> Unit = {}
         var onSaved: () -> Unit = {}
+        var onTorStopped: () -> Unit = {}
         var onQuitGecko: suspend () -> Unit = {}
 
         override fun hasOpenTasks() = hasTasks
 
         override fun closeTasks() {
             steps += "closeTasks"
+            hasTasks = false
         }
 
         override suspend fun awaitActivitiesClosed() {
