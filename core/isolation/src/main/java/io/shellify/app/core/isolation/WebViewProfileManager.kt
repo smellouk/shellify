@@ -4,6 +4,7 @@ import android.os.Build
 import android.util.Log
 import android.webkit.WebView
 import androidx.annotation.RequiresApi
+import androidx.annotation.VisibleForTesting
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebViewCompat
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ object WebViewProfileManager {
     fun applyProfile(webView: WebView, isolationId: String) {
         runCatching {
             val store = ProfileStore.getInstance()
+            deleteLeftoverIncognitoProfiles(store)
             val name = profileName(isolationId)
             val profile = store.getOrCreateProfile(name)
             WebViewCompat.setProfile(webView, name)
@@ -64,6 +66,23 @@ object WebViewProfileManager {
         }
         Unit
     }
+
+    /**
+     * A closed incognito session is emptied, but its directory (HTTP cache included) cannot be
+     * deleted while the process lives, and a killed process never got to empty it. Both are removed
+     * here, once per process and before any new incognito profile is loaded.
+     */
+    private fun deleteLeftoverIncognitoProfiles(store: ProfileStore) {
+        if (hasDeletedLeftovers) return
+        hasDeletedLeftovers = true
+        store.allProfileNames.filter { it.startsWith(profileName(IsolationManager.INCOGNITO_PREFIX)) }.forEach { name ->
+            runCatching { store.deleteProfile(name) }
+                .onFailure { Log.w(TAG, "Could not delete a leftover incognito profile", it) }
+        }
+    }
+
+    @VisibleForTesting
+    internal var hasDeletedLeftovers = false
 
     private fun profileName(isolationId: String) = "pwa_$isolationId"
 

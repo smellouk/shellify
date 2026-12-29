@@ -172,7 +172,7 @@ sequenceDiagram
 
 ### alwaysIncognito — `initWithApp`
 
-When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_INCOGNITO = true`, `initWithApp` sets `isIncognitoSession = true` and passes a fresh ephemeral partition id to the ViewModel before the WebView is constructed. `onSessionEnd` then discards that partition.
+When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_INCOGNITO = true`, `initWithApp` sets `isIncognitoSession = true` and passes a fresh ephemeral partition id to the ViewModel before the WebView is constructed. `onSessionEnd` then discards that partition. `BackgroundNotificationService` is not started for such an app: it would reopen the site in the persistent partition.
 
 ### Session partition — `sessionIsolationId`
 

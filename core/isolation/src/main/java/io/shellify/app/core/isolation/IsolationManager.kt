@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /**
  * Single entry-point for all PWA isolation logic.
@@ -91,7 +92,13 @@ class IsolationManager(
             cm.flush()
             cookieJarManager.deleteFor(isolationId)
         }
-        geckoEngineManager?.clearDataForContext(isolationId)
+        withContext(Dispatchers.Main) { geckoEngineManager?.clearDataForContext(isolationId) }
     }
 
+    companion object {
+        /** Marks partitions that must not outlive their session, so leftovers can be recognised. */
+        internal const val INCOGNITO_PREFIX = "incognito_"
+
+        fun newIncognitoId(): String = INCOGNITO_PREFIX + UUID.randomUUID()
+    }
 }

@@ -25,7 +25,7 @@
 | `CookieJarManager` | API 23–32 fallback. Encrypts cookies using `CryptoManager` (from `core:crypto`) and persists them to a per-`isolationId` SQLite table. Restores cookies before each page load and saves them after each session end. |
 | `IsolatedDataCleaner` | Decides which partitions a "remove data" action clears: the app's private one, its category's shared space, or all of them. Clear/delete/wipe actions outside the running session go through it, not through `IsolationManager.clearData` directly. |
 
-`ProfileStore` is `@UiThread`: `WebViewProfileManager` always calls it on `Dispatchers.Main`. Called elsewhere it throws, and the data would silently stay on disk. A profile already loaded in the process cannot be deleted, so it is emptied in place and its directory remains.
+`ProfileStore` is `@UiThread`: `WebViewProfileManager` always calls it on `Dispatchers.Main`. Called elsewhere it throws, and the data would silently stay on disk. A profile already loaded in the process cannot be deleted, so it is emptied in place and its directory remains. Incognito partitions carry the `incognito_` prefix (`IsolationManager.newIncognitoId()`), so the first profile attached in the next process deletes whatever an earlier incognito session left, including after a killed process.
 
 ### IsolationManager API
 

@@ -141,6 +141,12 @@ Both engines turn a page's file request into a `FileChooserRequest` and hand it 
 
 Not supported: camera capture (`capture`) and folder upload (`webkitdirectory`).
 
+## Clearing GeckoView data
+
+`GeckoEngineManager.clearDataForContext(isolationId)` clears one app's (or shared space's) `contextId`. Only a running Gecko can do that, so the runtime is started when this process has not used it yet, unless Gecko never stored anything (`filesDir/mozilla` missing) or is not installed. Must be called on the main thread.
+
+`alwaysIncognito` apps open in a private-mode `GeckoSession`: their data stays in memory and is gone with the session or the process.
+
 ## Tracker Blocking (Phase 2 additions)
 
 `AdBlockFilterCache` now carries a **parallel tracker rule set** alongside the existing ad-block rule set. The tracker set is loaded at application startup from the bundled `assets/easyprivacy_domains.txt` asset and is independent from the ad-block rules.

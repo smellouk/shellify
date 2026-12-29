@@ -106,7 +106,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 class WebViewActivity : FragmentActivity() {
 
@@ -266,7 +265,7 @@ class WebViewActivity : FragmentActivity() {
         } else initialPwaApp
 
         // alwaysIncognito: run in an ephemeral partition that onDestroy discards (per D-04 / T-02-07).
-        val requestedIsolationId = if (pwaApp.alwaysIncognito) UUID.randomUUID().toString() else resolvedIsolationId
+        val requestedIsolationId = if (pwaApp.alwaysIncognito) IsolationManager.newIncognitoId() else resolvedIsolationId
 
         // Override the visual theme with incognito purple when alwaysIncognito is on so every
         // UI surface (status bar, container, splash, progress bar, swipe indicator) signals
@@ -1211,7 +1210,10 @@ class WebViewActivity : FragmentActivity() {
         // dedup guard prevents creating multiple sessions if onStartCommand fires repeatedly.
         if (::engine.isInitialized && engine is GeckoViewEngine &&
             ::viewModel.isInitialized &&
-            viewModel.uiState.value.app?.notificationPermission == NotificationPermission.GRANTED
+            viewModel.uiState.value.app?.let {
+                // Never for incognito: the service would reopen the site in the app's persistent partition.
+                it.notificationPermission == NotificationPermission.GRANTED && !it.alwaysIncognito
+            } == true
         ) {
             val svcIntent = android.content.Intent(this, BackgroundNotificationService::class.java)
                 .apply { putExtra(BackgroundNotificationService.EXTRA_APP_ID, appId) }

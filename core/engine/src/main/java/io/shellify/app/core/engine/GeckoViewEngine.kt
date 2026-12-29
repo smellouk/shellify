@@ -162,7 +162,9 @@ class GeckoViewEngine(
         cb: BrowserEngineCallback,
     ): GeckoSession {
         val settings = GeckoSessionSettings.Builder()
-            .usePrivateMode(false)
+            // Private mode keeps an incognito session in memory only, so not even a killed process
+            // leaves it on disk. Popups inherit it through the parent's settings.
+            .usePrivateMode(lastApp?.alwaysIncognito == true)
             .useTrackingProtection(true)
             .userAgentMode(uaMode)
             .contextId(contextId)
