@@ -454,8 +454,10 @@ class GeckoViewEngine(
 
     override fun reload() {
         val target = session ?: return
-        // A Tor session that was refused never opened, so there is no page to reload yet.
-        if (target.isOpen) target.reload() else lastRequestedUrl?.let { loadUrl(it) }
+        // A Tor session that was refused never opened, and one whose first load never got through still
+        // shows Gecko's initial blank page. Reloading either would lose the page that was asked for.
+        val hasPage = target.isOpen && !currentUrl.isNullOrBlank() && currentUrl != "about:blank"
+        if (hasPage) target.reload() else lastRequestedUrl?.let { loadUrl(it) }
     }
 
     override fun stopLoading() {
