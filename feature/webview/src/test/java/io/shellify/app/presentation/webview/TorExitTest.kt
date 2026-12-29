@@ -175,6 +175,23 @@ class TorExitTest {
     }
 
     @Test
+    fun `an app opened while the exit waits for a backup is not closed`() = runTest {
+        host.hasTasks = true
+        host.work = CompletableDeferred()
+        val exit = torExit()
+
+        exit.exitNow { host.steps += "stopService" }
+        advanceUntilIdle()
+        host.hasNewTask = true
+        host.work.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(host.hasOpenTasks())
+        assertEquals(listOf("work", "closeTasks", "activitiesClosed", "saved", "stopService"), host.steps)
+        assertFalse(exit.isExiting)
+    }
+
+    @Test
     fun `a second request changes nothing`() = runTest {
         val exit = torExit()
 
@@ -189,17 +206,23 @@ class TorExitTest {
     private class FakeHost : TorExit.Host {
         val steps = mutableListOf<String>()
         var hasTasks = false
+        var hasNewTask = false
+        private var hasSelectedTasks = false
         var work = CompletableDeferred(Unit)
         var onActivitiesClosed: () -> Unit = {}
         var onSaved: () -> Unit = {}
         var onTorStopped: () -> Unit = {}
         var onQuitGecko: suspend () -> Unit = {}
 
-        override fun hasOpenTasks() = hasTasks
+        override fun hasOpenTasks() = hasTasks || hasNewTask
+
+        override fun selectTasksToClose() {
+            hasSelectedTasks = hasTasks
+        }
 
         override fun closeTasks() {
             steps += "closeTasks"
-            hasTasks = false
+            if (hasSelectedTasks) hasTasks = false
         }
 
         override suspend fun awaitActivitiesClosed() {

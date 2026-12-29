@@ -263,6 +263,6 @@ An engine keeps the partition it was created with, and reopening an app only bri
 - Shellify was closed in the recent apps and no Tor app is left, but `BackgroundNotificationService` still serves a plain app. Android then starts the service again for that app (`START_REDELIVER_INTENT`), in a new process with a direct route. Without the service, Android ends the process itself.
 - The user taps "Stop Tor and close Shellify" in the service notification, which is offered while the process is on Tor. This also ends the background notifications, of Tor apps too, until an app is opened again.
 
-If the user opens Shellify again before Gecko quits, the exit is called off and Tor is started again if it was already stopped. Later than that it cannot be called off: `TorExitHost` (module `app`) then hands the new activity to `ReopenActivity`, which opens it again in the new process.
+If the user opens Shellify again before Gecko quits, also while the exit still waits for a backup, the exit is called off and Tor is started again if it was already stopped. Later than that it cannot be called off: `TorExitHost` (module `app`) then hands the new activity to `ReopenActivity`, which opens it again in the new process.
 
 **Retry:** The connecting overlay's Retry button calls `viewModel.onTorRetry()`, which replaces the daemon.

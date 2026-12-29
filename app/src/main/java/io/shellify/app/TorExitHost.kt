@@ -11,6 +11,7 @@ import io.shellify.app.presentation.webview.TorExit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host {
 
     private val openActivities = MutableStateFlow<List<Activity>>(emptyList())
+    private val tasksToClose = MutableStateFlow<Set<Int>>(emptySet())
     private val closedTasks = mutableSetOf<Int>()
 
     // Main thread only.
@@ -32,7 +34,8 @@ internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host 
             }
 
             override fun onActivityDestroyed(activity: Activity) = openActivities.update { it - activity }
-            override fun onActivityStarted(activity: Activity) = Unit
+            // Also runs when a rotation or theme change recreates a visible activity. Shellify then stays open, on Tor.
+            override fun onActivityStarted(activity: Activity) = tasksToClose.update { it - activity.taskId }
             override fun onActivityResumed(activity: Activity) = Unit
             override fun onActivityPaused(activity: Activity) = Unit
             override fun onActivityStopped(activity: Activity) = Unit
@@ -44,9 +47,16 @@ internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host 
 
     override fun hasOpenTasks(): Boolean = tasks.any { it.id !in closedTasks }
 
-    override fun closeTasks() = tasks.forEach {
-        closedTasks += it.id
-        it.finishAndRemoveTask()
+    override fun selectTasksToClose() {
+        tasksToClose.value = tasks.map { it.id }.toSet()
+    }
+
+    override fun closeTasks() {
+        val selected = tasksToClose.getAndUpdate { emptySet() }
+        tasks.filter { it.id in selected }.forEach {
+            closedTasks += it.id
+            it.finishAndRemoveTask()
+        }
     }
 
     // Closed tasks are listed until their activities are gone. The newer taskId needs Android 10.

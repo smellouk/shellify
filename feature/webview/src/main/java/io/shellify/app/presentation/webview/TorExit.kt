@@ -21,6 +21,9 @@ class TorExit(
     interface Host {
         /** Whether Shellify is open or still listed in the recent apps. Tasks closed by [closeTasks] do not count. */
         fun hasOpenTasks(): Boolean
+
+        /** Remembers the open tasks for [closeTasks]. A task the user returns to afterwards is left out again. */
+        fun selectTasksToClose()
         fun closeTasks()
 
         /** Waits a moment for closing activities, which still hold their Tor sessions. */
@@ -63,6 +66,8 @@ class TorExit(
      */
     fun exitNow(onStopping: () -> Unit) {
         if (!startExiting()) return
+        // The work can take minutes, and what the user opens meanwhile must stay open.
+        host.selectTasksToClose()
         scope.launch {
             host.awaitWork()
             host.closeTasks()
