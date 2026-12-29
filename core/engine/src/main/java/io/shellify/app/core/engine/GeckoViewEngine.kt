@@ -393,7 +393,8 @@ class GeckoViewEngine(
 
             if (!urlToRestore.isNullOrBlank() && urlToRestore != "about:blank") {
                 newSession.loadUri(urlToRestore)
-                Log.i(TAG, "Crash recovery: restoring $urlToRestore")
+                // No address in the log: it may belong to an incognito or Tor app.
+                Log.i(TAG, "Crash recovery: restoring the last page")
             }
         } catch (e: Exception) {
             Log.e(TAG, "Crash recovery failed", e)

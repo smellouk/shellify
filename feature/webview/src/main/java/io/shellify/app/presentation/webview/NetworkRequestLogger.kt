@@ -15,10 +15,17 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+/**
+ * Records the requests of one browsing session.
+ *
+ * With [isPersistent] false the entries stay in memory: incognito and Tor apps must not leave the
+ * addresses they visited in the database.
+ */
 class NetworkRequestLogger(
     private val appId: Long,
     private val logNetworkRequest: LogNetworkRequestUseCase,
     private val clearNetworkLogs: ClearNetworkLogsUseCase,
+    private val isPersistent: Boolean = true,
 ) {
 
     val sessionId: String = UUID.randomUUID().toString()
@@ -41,7 +48,7 @@ class NetworkRequestLogger(
             timestamp = System.currentTimeMillis(),
         )
         _sessionLog.update { it + entry }
-        scope.launch { logNetworkRequest(entry) }
+        if (isPersistent) scope.launch { logNetworkRequest(entry) }
     }
 
     fun clearSession() {

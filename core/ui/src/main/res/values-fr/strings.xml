@@ -515,6 +515,17 @@
     <string name="test_url_example">https://example.com</string>
     <string name="webview_file_chooser_unavailable">Aucune application de cet appareil ne permet de choisir des fichiers.</string>
     <string name="webview_app_missing">Cette application n\'est plus dans Shellify.</string>
+    <string name="webview_link_copy">Copier le lien</string>
+    <string name="webview_link_open">Ouvrir un lien</string>
+    <string name="webview_link_clip_label">Lien</string>
+    <string name="webview_link_copied">Lien copié</string>
+    <string name="webview_link_none">Cette page n\'a pas de lien à partager.</string>
+    <string name="webview_link_failed">Échec de l\'opération. Le lien est peut-être trop long.</string>
+    <string name="webview_link_dialog_title">Ouvrir un lien</string>
+    <string name="webview_link_dialog_label">Adresse web</string>
+    <string name="webview_link_dialog_confirm">Ouvrir</string>
+    <string name="webview_link_error_scheme">Seuls les liens http:// et https:// peuvent être ouverts ici.</string>
+    <string name="webview_link_error_tor">Tor n\'est pas encore connecté. Réessayez une fois la connexion établie.</string>
     <string name="webview_control_network_log">Journal réseau</string>
     <string name="webview_control_reading_mode">Mode lecture</string>
     <string name="webview_control_reading_mode_exit">Quitter le mode lecture</string>

@@ -356,6 +356,12 @@
       </span>
       Cookie Sharing
     </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-links" data-tab="links" onclick="switchTab('links')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      </span>
+      Links
+    </button>
   </div>
 
   <!-- ── Notifications panel ──────────────────────────── -->
@@ -615,6 +621,44 @@
     </div>
 
   </div><!-- /#panel-cookies -->
+
+  <!-- ── Links panel ──────────────────────────────────── -->
+  <div class="tab-panel" id="panel-links" role="tabpanel">
+
+    <div class="status-pill ok">
+      <span class="status-dot"></span>
+      <span style="overflow-wrap:anywhere;">Current address: <strong id="links-address"></strong></span>
+    </div>
+
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </span>
+          <h3>Share &amp; copy</h3>
+        </div>
+        <p>Change the address the way a single-page app does, without a page load. Then use <strong>Share</strong> or <strong>Copy link</strong> in the control center: the result must be the address shown above.</p>
+        <button class="btn-tool primary"   onclick="changeAddress('push')">pushState → ?view=N</button>
+        <button class="btn-tool secondary" onclick="changeAddress('replace')">replaceState → ?view=N</button>
+        <button class="btn-tool secondary" onclick="changeAddress('hash')">Hash → #links-N</button>
+        <button class="btn-tool accent"    onclick="history.back()">Back</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          </span>
+          <h3>Open link</h3>
+        </div>
+        <p>Paste these into <strong>Open link</strong> in the control center. <code>example.com</code> must load over HTTPS in this app. <code>javascript:alert(1)</code>, <code>file:///sdcard/</code>, <code>intent://x#Intent;end</code> and <code>data:text/html,x</code> must be refused with a message.</p>
+        <button class="btn-tool secondary" onclick="copySample('example.com')">Copy <code>example.com</code></button>
+        <button class="btn-tool secondary" onclick="copySample('javascript:alert(1)')">Copy <code>javascript:</code> sample</button>
+      </div>
+    </div>
+
+  </div><!-- /#panel-links -->
 
 </div><!-- /.wrap -->
 </main>
@@ -1031,6 +1075,33 @@ function closeFixture() {
   const match = location.hash.match(/^#scrolling-(chat|iframe|drag)$/);
   if (match) { switchTab('scrolling', false); openFixture(match[1]); }
 })();
+
+// ── Links ──────────────────────────────────────────────
+let addressStep = 0;
+
+function showAddress() { document.getElementById('links-address').textContent = location.href; }
+
+function changeAddress(how) {
+  const step = ++addressStep;
+  if (how === 'push') history.pushState(null, '', '?view=' + step + '#links');
+  else if (how === 'replace') history.replaceState(null, '', '?view=' + step + '#links');
+  else location.hash = 'links-' + step;
+  showAddress();
+}
+
+// execCommand instead of navigator.clipboard: it also works where the page is not a secure context.
+function copySample(text) {
+  const field = document.createElement('textarea');
+  field.value = text;
+  document.body.appendChild(field);
+  field.select();
+  document.execCommand('copy');
+  field.remove();
+}
+
+window.addEventListener('popstate', showAddress);
+document.querySelector('.tab-btn[data-tab="links"]').addEventListener('click', showAddress);
+showAddress();
 
 // ── Files ──────────────────────────────────────────────
 // Uses textContent: file names come from the device and must never be parsed as HTML.

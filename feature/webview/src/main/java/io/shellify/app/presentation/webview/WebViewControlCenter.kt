@@ -32,7 +32,9 @@ import androidx.compose.material.icons.filled.VpnKeyOff
 import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,6 +83,9 @@ fun WebViewControlCenter(
     onPanic: () -> Unit = {},
     isReadingModeActive: Boolean = false,
     onReadingModeToggled: () -> Unit = {},
+    onShareLink: () -> Unit = {},
+    onCopyLink: () -> Unit = {},
+    onOpenLink: () -> Unit = {},
 ) {
     var showSheet by remember { mutableStateOf(false) }
 
@@ -119,6 +124,9 @@ fun WebViewControlCenter(
                 onPanic = { showSheet = false; onPanic() },
                 isReadingModeActive = isReadingModeActive,
                 onReadingModeToggled = { onReadingModeToggled(); showSheet = false },
+                onShareLink = { showSheet = false; onShareLink() },
+                onCopyLink = { showSheet = false; onCopyLink() },
+                onOpenLink = { showSheet = false; onOpenLink() },
             )
         }
     }
@@ -139,11 +147,14 @@ fun WebViewControlCenterSheet(
     onPanic: () -> Unit = {},
     isReadingModeActive: Boolean = false,
     onReadingModeToggled: () -> Unit = {},
+    onShareLink: () -> Unit = {},
+    onCopyLink: () -> Unit = {},
+    onOpenLink: () -> Unit = {},
 ) {
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showPanicDialog by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
     // Header: sheet title on the left; Tor state icons on the right (only for Tor apps).
     Row(
         modifier = Modifier
@@ -224,6 +235,8 @@ fun WebViewControlCenterSheet(
             }
         }
     }
+    HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg, vertical = Dimens.spaceSm))
+    LinkActionsRow(onShareLink = onShareLink, onCopyLink = onCopyLink, onOpenLink = onOpenLink)
     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg, vertical = Dimens.spaceSm))
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

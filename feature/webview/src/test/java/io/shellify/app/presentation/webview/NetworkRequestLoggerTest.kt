@@ -22,10 +22,11 @@ class NetworkRequestLoggerTest {
     private val logNetworkRequest = mockk<LogNetworkRequestUseCase>(relaxed = true)
     private val clearNetworkLogs = mockk<ClearNetworkLogsUseCase>(relaxed = true)
 
-    private fun buildLogger() = NetworkRequestLogger(
+    private fun buildLogger(isPersistent: Boolean = true) = NetworkRequestLogger(
         appId = appId,
         logNetworkRequest = logNetworkRequest,
         clearNetworkLogs = clearNetworkLogs,
+        isPersistent = isPersistent,
     )
 
     @Test
@@ -103,5 +104,23 @@ class NetworkRequestLoggerTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { clearNetworkLogs(appId) }
+    }
+
+    @Test
+    fun `requests are stored unless the session is private`() {
+        val logger = buildLogger()
+        logger.onRequestIntercepted("https://example.com/", blocked = false)
+        coVerify(exactly = 1, timeout = 2_000) { logNetworkRequest(any()) }
+    }
+
+    @Test
+    fun `a private session keeps its requests in memory only`() {
+        val logger = buildLogger(isPersistent = false)
+        logger.onRequestIntercepted("https://example.com/secret", blocked = false)
+
+        assertEquals("https://example.com/secret", logger.sessionLog.value.single().url)
+        // The write is launched on another thread, so give a wrong one the time to show up.
+        Thread.sleep(200)
+        coVerify(exactly = 0) { logNetworkRequest(any()) }
     }
 }

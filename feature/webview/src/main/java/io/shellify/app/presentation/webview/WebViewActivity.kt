@@ -329,13 +329,14 @@ class WebViewActivity : FragmentActivity() {
             torPreserveIdentity = pwaApp.preserveTorIdentity
         }
         // Logger is only created for real app sessions (appId != -1L).
-        // Preview and incognito sessions have no persistent app identity, so network
-        // logging is skipped entirely — the null check in the engine callback is the guard.
+        // Preview sessions have no app identity, so network logging is skipped entirely — the null
+        // check in the engine callback is the guard. Incognito and Tor apps log in memory only.
         networkRequestLogger = if (appId != -1L) {
             NetworkRequestLogger(
                 appId = appId,
                 logNetworkRequest = app.logNetworkRequest,
                 clearNetworkLogs = app.clearNetworkLogs,
+                isPersistent = !pwaApp.alwaysIncognito && !pwaApp.useTor,
             )
         } else null
 
@@ -861,6 +862,8 @@ class WebViewActivity : FragmentActivity() {
     }
 
     private fun addControlsOverlay(app: WebViewServiceProvider) {
+        val linkActions = WebViewLinkActions(this, viewModel, app.themeManager) { engine.getCurrentUrl() }
+        linkActions.attach(container)
         val overlay = ComposeView(this).apply {
             setContent {
                 val themeMode by app.themeManager.themeMode.collectAsState(ThemeMode.SYSTEM)
@@ -868,6 +871,8 @@ class WebViewActivity : FragmentActivity() {
                 val state by viewModel.uiState.collectAsState()
                 val pwaApp = state.app ?: return@setContent
                 if (!pwaApp.showControlCenter || !state.isPageLoaded) return@setContent
+                // The sheet can share the page address, which a locked app must not reveal.
+                if (state.authState != AuthState.Authenticated) return@setContent
                 val passwordHash by app.passwordManager.passwordHash.collectAsState(initial = null)
 
                 ShellifyTheme(
@@ -893,6 +898,9 @@ class WebViewActivity : FragmentActivity() {
                         onPanic = { viewModel.executePanicWipe() },
                         isReadingModeActive = state.isReadingModeActive,
                         onReadingModeToggled = { viewModel.toggleReadingMode() },
+                        onShareLink = linkActions::share,
+                        onCopyLink = linkActions::copy,
+                        onOpenLink = viewModel::onOpenLinkClicked,
                     )
                 }
             }
@@ -1060,7 +1068,7 @@ class WebViewActivity : FragmentActivity() {
             }
 
             override fun onRequestIntercepted(url: String, blocked: Boolean) {
-                // logger is null for preview/incognito sessions — safe no-op.
+                // logger is null for preview sessions — safe no-op.
                 networkRequestLogger?.onRequestIntercepted(url, blocked)
             }
         }

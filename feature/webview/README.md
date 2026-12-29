@@ -72,6 +72,21 @@ The window is edge-to-edge, so the Activity pads `container` with the system bar
 
 `FileChooserLauncher` owns the system file picker for `<input type="file">` on both engines. It accepts only `content://` URIs that do not belong to Shellify itself, so another app cannot trick a page into receiving Shellify's private files. Cancelling, a device without a picker and Activity teardown all answer the page, so it can ask again.
 
+**Links**
+
+The control center shares, copies and opens links. `WebViewLinkActions` owns the system UI (share sheet, clipboard, dialog); `WebViewViewModel` decides what may happen.
+
+- The address is read from `engine.getCurrentUrl()` at the moment of the tap, so it is right after in-page navigation (`pushState`).
+- All three actions do nothing until the app is unlocked, and the control center is not shown before that.
+- `linkEvents` has no replay, so an address is not kept in memory for a later collector.
+- A typed link goes through `ParseWebLinkUseCase`: http and https only, https when no scheme is given. It then loads like any other navigation in the app, including links to other domains. A Tor app accepts links only once Tor is ready.
+- After `onPartitionLeft()` all three do nothing, because the control center can still be open over the hidden page. A typed link moves to the new session by the same rules as a shared one.
+- Copied links are marked sensitive for incognito and Tor apps only, because the clipboard preview and keyboards would otherwise show them.
+
+**Network log**
+
+`NetworkRequestLogger` keeps the requests of the current session in memory and also stores them for the history screen. For always-incognito and Tor apps it stores nothing.
+
 **Feature toggles applied in `onCreate`**
 
 | Feature | Condition | Call |

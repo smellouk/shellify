@@ -53,6 +53,7 @@ SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
 - **Translation** — In-page translation via Google Translate; configurable per app
 - **App lock** — Optional password or biometric lock per app or globally
 - **Privacy controls** — Always-incognito mode, cookie auto-wipe on exit, stealth recents, HTTPS enforcement per app
+- **Share and open links** — Share or copy the current page's address, or open a typed link in the same app, from the control center
 - **Panic button** — Long-press wipe in the control center: clears all sessions and deletes all apps
 - **Two browser engines** — Android System WebView (default) or Mozilla GeckoView (optional download)
 - **User-agent switching** — Chrome, Firefox, Safari, Edge, or custom user-agent per app
@@ -156,7 +157,7 @@ Dependency direction: `feature → core:domain`, `core:* → core:domain`. Featu
 | Reading mode | Strip any article to clean text via the control center; Readability.js powered, sanitized before injection |
 | HTTPS enforcement | Force secure connections per app; rejects mixed-content upgrades |
 | Swipe to refresh | Pull-to-refresh with a per-app enable/disable toggle |
-| Control center | Floating toolbar: reload, translate, reading mode, ad blocking, Tor identity, panic wipe, and settings |
+| Control center | Floating toolbar: share, copy or open a link, reload, translate, reading mode, ad blocking, Tor identity, panic wipe, and settings |
 
 ### Browser Engines
 | Engine | Notes |
@@ -318,6 +319,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Scrolling** | Inner scroll container, iframe and touch-drag fixtures with a page-load counter — scrolling must never trigger pull-to-refresh; a message field checks the keyboard inset |
 | **Page State** | Text, counter and page ID that must survive fold/unfold, rotation, split screen, resizing and dark mode; shows the live viewport and colour scheme |
 | **Cookie Sharing** | Per-category shared-space storage — writes a tagged cookie + localStorage + IndexedDB marker in one app, then verifies another app in the same shared category sees it (renders a **SHARED ✓ / NOT SHARED ✗** verdict) |
+| **Links** | Address changes without a page load (`pushState`, `replaceState`, hash) for Share / Copy link, and samples that Open link must accept or refuse |
 
 ---
 

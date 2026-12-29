@@ -87,6 +87,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_withPwaTheme() {
         composeTestRule.setContent {
             ShellifyTheme(accentColor = AndroidColor.parseColor("#1DB954")) {
@@ -110,6 +111,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_withoutPwaTheme() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -133,6 +135,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_torConnecting() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -158,6 +161,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_torReady() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -183,6 +187,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_torError() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -208,6 +213,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_readingModeInactive() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -231,6 +237,7 @@ class WebViewControlCenterScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = TALL_SCREEN)
     fun sheet_readingModeActive() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -251,5 +258,10 @@ class WebViewControlCenterScreenshotTest {
             }
         }
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    private companion object {
+        // Tall enough for every row of the sheet, which scrolls on a small screen.
+        const val TALL_SCREEN = "+h1000dp"
     }
 }

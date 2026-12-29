@@ -515,6 +515,17 @@
     <string name="test_url_example">https://example.com</string>
     <string name="webview_file_chooser_unavailable">لا يوجد تطبيق على هذا الجهاز يمكنه اختيار الملفات.</string>
     <string name="webview_app_missing">لم يعد هذا التطبيق موجودًا في Shellify.</string>
+    <string name="webview_link_copy">نسخ الرابط</string>
+    <string name="webview_link_open">فتح رابط</string>
+    <string name="webview_link_clip_label">رابط</string>
+    <string name="webview_link_copied">تم نسخ الرابط</string>
+    <string name="webview_link_none">لا يوجد في هذه الصفحة رابط لمشاركته.</string>
+    <string name="webview_link_failed">تعذَّر تنفيذ ذلك. قد يكون الرابط طويلاً جداً.</string>
+    <string name="webview_link_dialog_title">فتح رابط</string>
+    <string name="webview_link_dialog_label">عنوان الويب</string>
+    <string name="webview_link_dialog_confirm">فتح</string>
+    <string name="webview_link_error_scheme">يمكن فتح روابط http و https فقط هنا.</string>
+    <string name="webview_link_error_tor">لم يتصل Tor بعد. أعد المحاولة بعد اكتمال الاتصال.</string>
     <string name="webview_control_network_log">سجل الشبكة</string>
     <string name="webview_control_reading_mode">وضع القراءة</string>
     <string name="webview_control_reading_mode_exit">الخروج من وضع القراءة</string>

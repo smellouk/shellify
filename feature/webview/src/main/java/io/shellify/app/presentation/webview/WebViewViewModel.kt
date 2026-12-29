@@ -61,6 +61,10 @@ class WebViewViewModel(
     private val _commands = MutableSharedFlow<WebViewCommand>(replay = 1, extraBufferCapacity = 16)
     val commands: SharedFlow<WebViewCommand> = _commands.asSharedFlow()
 
+    // No replay: returning from the share sheet restarts the collector and would share again.
+    private val _linkEvents = MutableSharedFlow<WebViewLinkEvent>(extraBufferCapacity = 1)
+    val linkEvents: SharedFlow<WebViewLinkEvent> = _linkEvents.asSharedFlow()
+
     private val _permissionDialog = MutableStateFlow<PermissionDialogState>(PermissionDialogState.Hidden)
     val permissionDialog: StateFlow<PermissionDialogState> = _permissionDialog.asStateFlow()
 
@@ -312,6 +316,7 @@ class WebViewViewModel(
         readyApp = null
         firstLoadJob?.cancel()
         dropReplayed { it is WebViewCommand.LoadUrl }
+        onOpenLinkDismissed()
     }
 
     private fun storeLink(link: String?): Boolean {
@@ -502,6 +507,57 @@ class WebViewViewModel(
             }
         }
     }
+
+    fun onShareLink(currentUrl: String?) = emitLinkEvent(currentUrl) { WebViewLinkEvent.Share(it) }
+
+    fun onCopyLink(currentUrl: String?) = emitLinkEvent(currentUrl) { url ->
+        val app = currentApp()
+        // Keeps the address out of clipboard previews and keyboard history. Other apps' links are
+        // ordinary text, and hiding them would only make a paste harder to recognise.
+        WebViewLinkEvent.Copy(url, isSensitive = app.alwaysIncognito || app.useTor)
+    }
+
+    private fun emitLinkEvent(currentUrl: String?, event: (String) -> WebViewLinkEvent) {
+        if (!canUseLinks()) return
+        // about:blank, data: and engine-internal pages have no address that works elsewhere.
+        val url = (currentUrl?.let(parseWebLink::invoke) as? WebLinkResult.Valid)?.url
+        _linkEvents.tryEmit(url?.let(event) ?: WebViewLinkEvent.NothingToShare)
+    }
+
+    fun onOpenLinkClicked() {
+        if (canUseLinks()) _uiState.update { it.copy(showOpenLinkDialog = true, openLinkError = null) }
+    }
+
+    fun onOpenLinkTextChanged() = _uiState.update { it.copy(openLinkError = null) }
+
+    fun onOpenLinkDismissed() = _uiState.update { it.copy(showOpenLinkDialog = false, openLinkError = null) }
+
+    /**
+     * Loads [input] in the current web app. Another domain opens in place, exactly like a link the
+     * user taps in the page, so this gives no access that the page itself would not have.
+     */
+    fun onOpenLinkSubmitted(input: String) {
+        if (!canUseLinks()) return
+        // Same gate as onAppReady: nothing may load before the Tor circuit exists.
+        if (currentApp().useTor && _uiState.value.torState !is TorState.Ready) {
+            _uiState.update { it.copy(openLinkError = OpenLinkError.TOR_NOT_READY) }
+            return
+        }
+        when (val result = parseWebLink(input)) {
+            is WebLinkResult.Valid -> {
+                onOpenLinkDismissed()
+                pendingLink = result.url
+                firstLoadJob?.cancel()
+                firstLoadJob = viewModelScope.launch { emitFirstLoad(currentApp()) }
+            }
+            WebLinkResult.UnsupportedScheme ->
+                _uiState.update { it.copy(openLinkError = OpenLinkError.UNSUPPORTED_SCHEME) }
+            WebLinkResult.Invalid -> _uiState.update { it.copy(openLinkError = OpenLinkError.INVALID) }
+        }
+    }
+
+    // The control center can still be open over the hidden page of a partition the app has left.
+    private fun canUseLinks(): Boolean = !isPartitionLeft && _uiState.value.authState == AuthState.Authenticated
 
     private fun currentApp(): WebApp = _uiState.value.app ?: initialApp
 

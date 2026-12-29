@@ -565,6 +565,17 @@
     <!-- Network Request Log -->
     <string name="webview_file_chooser_unavailable">No app on this device can pick files.</string>
     <string name="webview_app_missing">This app is no longer in Shellify.</string>
+    <string name="webview_link_copy">Copy link</string>
+    <string name="webview_link_open">Open link</string>
+    <string name="webview_link_clip_label">Link</string>
+    <string name="webview_link_copied">Link copied</string>
+    <string name="webview_link_none">This page has no link to share.</string>
+    <string name="webview_link_failed">That didn\'t work. The link may be too long.</string>
+    <string name="webview_link_dialog_title">Open a link</string>
+    <string name="webview_link_dialog_label">Web address</string>
+    <string name="webview_link_dialog_confirm">Open</string>
+    <string name="webview_link_error_scheme">Only http:// and https:// links can be opened here.</string>
+    <string name="webview_link_error_tor">Tor isn\'t connected yet. Try again once it is.</string>
     <string name="webview_control_network_log">Network log</string>
     <string name="webview_control_reading_mode">Reading mode</string>
     <string name="webview_control_reading_mode_exit">Exit reading mode</string>

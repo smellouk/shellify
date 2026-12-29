@@ -12,7 +12,11 @@ data class WebViewUiState(
     val showPanicConfirm: Boolean = false,
     val torState: TorState = TorState.Stopped,
     val isReadingModeActive: Boolean = false,
+    val showOpenLinkDialog: Boolean = false,
+    val openLinkError: OpenLinkError? = null,
 )
+
+enum class OpenLinkError { INVALID, UNSUPPORTED_SCHEME, TOR_NOT_READY }
 
 sealed interface AuthState {
     data object Loading : AuthState
@@ -23,6 +27,13 @@ sealed interface AuthState {
         val wipeEnabled: Boolean,
     ) : AuthState
     data object SystemLockRequired : AuthState
+}
+
+/** One-shot link actions. Never replayed, unlike [WebViewCommand]: a page address must not be sent twice. */
+sealed interface WebViewLinkEvent {
+    data class Share(val url: String) : WebViewLinkEvent
+    data class Copy(val url: String, val isSensitive: Boolean) : WebViewLinkEvent
+    data object NothingToShare : WebViewLinkEvent
 }
 
 sealed interface WebViewCommand {
