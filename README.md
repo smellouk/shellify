@@ -27,13 +27,9 @@ You want Reddit, Discord or Mastodon on your phone, but not their apps. Shellify
 
 No account, no cloud, no analytics. Free and open source, for Android 8.0 and later.
 
-<table>
-<tr>
-<td align="center" width="33%"><img src="docs/demo.gif" alt="Adding a website to Shellify and opening it from the home screen" width="240"></td>
-<td align="center" width="33%"><img src="docs/assets/app-screenshot-light.png" alt="Shellify home screen with six web apps, light theme" width="240"></td>
-<td align="center" width="33%"><img src="docs/assets/app-screenshot-dark.png" alt="Shellify home screen with six web apps, dark theme" width="240"></td>
-</tr>
-</table>
+<p align="center">
+  <img src="docs/demo.gif" alt="Adding a website to Shellify and opening it from the home screen" width="240">
+</p>
 
 ## How it works
 
