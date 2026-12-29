@@ -314,6 +314,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 |---|---|
 | **Chrome Tools** | `ShellifyBridge` Java interface — direct notification dispatch, rate limit, and truncation via the Chromium WebView |
 | **GeckoView Tools** | Web `Notification` API via Gecko — permission flow, foreground fire, and 10-second background timer |
+| **Scrolling** | Inner scroll container, iframe and touch-drag fixtures with a page-load counter — scrolling must never trigger pull-to-refresh; a message field checks the keyboard inset |
 
 ---
 

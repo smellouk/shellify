@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import android.view.View
+import android.view.ViewConfiguration
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -85,6 +86,7 @@ class GeckoViewEngine(
     private var currentTitle: String? = null
     private var canGoBackFlag = false
     private var geckoScrollY: Int = 0
+    private var pullGate: PullToRefreshGate? = null
 
     // For crash recovery
     private var lastUaMode = GeckoSessionSettings.USER_AGENT_MODE_MOBILE
@@ -142,7 +144,9 @@ class GeckoViewEngine(
             }
         })
 
-        val view = GeckoView(context)
+        val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+        pullGate = gate
+        val view = PullAwareGeckoView(context, gate)
         view.setSession(session)
         geckoView = view
         return view
@@ -300,7 +304,7 @@ class GeckoViewEngine(
     private fun openPopupSession(parent: GeckoSession): GeckoSession {
         val cb = callback
         val popupSession = GeckoSession(parent.settings)
-        val popupView = GeckoView(context)
+        val popupView = ResizedGeckoView(context)
 
         popupSession.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onCloseRequest(session: GeckoSession) = closePopup(session)
@@ -408,7 +412,7 @@ class GeckoViewEngine(
 
     override fun canGoBack() = canGoBackFlag
 
-    fun canScrollUp(): Boolean = geckoScrollY > 0
+    override fun canScrollUp(): Boolean = pullGate?.isHeldByPage == true || geckoScrollY > 0
 
     override fun goBack() {
         session?.goBack()

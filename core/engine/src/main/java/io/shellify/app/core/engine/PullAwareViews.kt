@@ -1,0 +1,84 @@
+package io.shellify.app.core.engine
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.webkit.WebView
+import androidx.core.view.ViewCompat
+import org.mozilla.geckoview.GeckoView
+import org.mozilla.geckoview.PanZoomController
+
+/**
+ * WebView that tells [gate] when the page had nothing left to scroll.
+ *
+ * Chromium calls [overScrollBy] only with the part of a drag that no scroller consumed, wherever
+ * that scroller lives: inner container, cross-origin iframe or shadow root. Drags the page handles
+ * itself (preventDefault, touch-action) are never reported, so they stay with the page.
+ */
+@SuppressLint("ViewConstructor")
+internal class PullAwareWebView(context: Context, private val gate: PullToRefreshGate) : WebView(context) {
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        gate.onTouchEvent(event)
+        return super.onTouchEvent(event)
+    }
+
+    @Suppress("LongParameterList") // framework signature
+    override fun overScrollBy(
+        deltaX: Int,
+        deltaY: Int,
+        scrollX: Int,
+        scrollY: Int,
+        scrollRangeX: Int,
+        scrollRangeY: Int,
+        maxOverScrollX: Int,
+        maxOverScrollY: Int,
+        isTouchEvent: Boolean,
+    ): Boolean {
+        if (deltaY < 0) gate.onTopOverscroll(-deltaY, SystemClock.uptimeMillis())
+        return super.overScrollBy(
+            deltaX, deltaY, scrollX, scrollY, scrollRangeX, scrollRangeY, maxOverScrollX, maxOverScrollY, isTouchEvent,
+        )
+    }
+}
+
+/**
+ * GeckoView for a container that already shrinks for the keyboard.
+ *
+ * On attach, GeckoView installs its own listener on the window root, out of reach of the container's inset
+ * handling, and reports the keyboard height to the page. On top of the smaller view that counts the
+ * keyboard twice and pushes whatever a site pins to the bottom out of sight.
+ */
+internal open class ResizedGeckoView(context: Context) : GeckoView(context) {
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ViewCompat.setOnApplyWindowInsetsListener(rootView, null)
+    }
+}
+
+/** GeckoView that asks APZ, for each new gesture, whether the page can scroll up or wants the touch. */
+@SuppressLint("ViewConstructor")
+internal class PullAwareGeckoView(context: Context, private val gate: PullToRefreshGate) : ResizedGeckoView(context) {
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        gate.onTouchEvent(event)
+        if (event.actionMasked != MotionEvent.ACTION_DOWN) return super.onTouchEvent(event)
+        val gestureId = gate.gestureId
+        // Forwards the event to the session exactly like super.onTouchEvent(), plus a result.
+        onTouchEventForDetailResult(event).accept { detail ->
+            if (detail != null && detail.leavesTopOverscroll()) gate.allowRefresh(gestureId)
+        }
+        return true
+    }
+}
+
+private fun PanZoomController.InputResultDetail.leavesTopOverscroll(): Boolean =
+    leavesTopOverscroll(handledResult(), scrollableDirections(), overscrollDirections())
+
+internal fun leavesTopOverscroll(handledResult: Int, scrollableDirections: Int, overscrollDirections: Int): Boolean =
+    handledResult != PanZoomController.INPUT_RESULT_HANDLED_CONTENT &&
+        scrollableDirections and PanZoomController.SCROLLABLE_FLAG_TOP == 0 &&
+        overscrollDirections and PanZoomController.OVERSCROLL_FLAG_VERTICAL != 0

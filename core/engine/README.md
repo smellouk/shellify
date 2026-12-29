@@ -24,6 +24,9 @@
 | `BrowserEngineCallback` | Callback interface for page load progress, network errors, DOM change events, and network request interception (`onRequestIntercepted(url, blocked)`). |
 | `GeckoViewEngine` | `BrowserEngine` implementation backed by Mozilla GeckoView. |
 | `SystemWebViewEngine` | `BrowserEngine` implementation backed by `android.webkit.WebView`. |
+| `PullToRefreshGate` | Decides per touch gesture whether pull-to-refresh may start. The gesture belongs to the page until the engine reports that nothing under the finger could scroll up. |
+| `PullAwareWebView` / `PullAwareGeckoView` | Engine views that feed the gate: Chromium's leftover overscroll (`overScrollBy`) and GeckoView's `InputResultDetail`. Exposed to the host through `BrowserEngine.canScrollUp()`. |
+| `ResizedGeckoView` | GeckoView that drops the library's own keyboard listener. The host already shrinks the view for the keyboard; counting it twice hides bottom-pinned content. |
 | `GeckoEngineManager` | Downloads GeckoView 128.0.20240704121409 from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
 | `WebViewManager` | Factory that creates and configures `WebView` instances: applies ad-block injection, sets the custom user-agent, and wires the `BrowserEngineCallback`. |
 | `AdBlocker` | EasyList-based blocker. Core API: `block(url: String, contentType: String): Boolean`. Supports per-app custom rules. |

@@ -16,6 +16,13 @@ interface BrowserEngine {
     fun stopLoading()
     fun getCurrentUrl(): String?
     fun getView(): View?
+
+    /**
+     * Whether a downward drag belongs to the page: something under the finger can still scroll up,
+     * or the page handles the touch itself. The host must not start pull-to-refresh while true.
+     */
+    fun canScrollUp(): Boolean = getView()?.canScrollVertically(-1) ?: false
+
     fun destroy()
     fun clearCache(includeDiskFiles: Boolean = true)
 

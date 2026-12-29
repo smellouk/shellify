@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Message
 import android.view.View
+import android.view.ViewConfiguration
 import android.net.http.SslError
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -42,6 +43,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     override val engineType = EngineType.SYSTEM_WEBVIEW
     private var webView: WebView? = null
     private var storedCallback: BrowserEngineCallback? = null
+    private var pullGate: PullToRefreshGate? = null
 
     // Popup WebViews created for window.open() / OAuth flows. Tracked so they can be destroyed
     // with the engine even if the page never fires onCloseWindow.
@@ -49,7 +51,9 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
 
     override fun createView(context: Context, app: WebApp, callback: BrowserEngineCallback): View {
         storedCallback = callback
-        val wv = WebView(context)
+        val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
+        pullGate = gate
+        val wv = PullAwareWebView(context, gate)
         WebViewManager.configure(wv, app)
 
         wv.webViewClient = object : WebViewClient() {
@@ -219,6 +223,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
 
     override fun getCurrentUrl() = webView?.url
     override fun getView(): View? = webView
+    override fun canScrollUp(): Boolean = pullGate?.isHeldByPage == true || super.canScrollUp()
 
     override fun destroy() {
         popups.toList().forEach { it.stopLoading(); it.removeAllViews(); it.destroy() }

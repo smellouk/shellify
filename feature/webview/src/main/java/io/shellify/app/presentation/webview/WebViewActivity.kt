@@ -92,6 +92,7 @@ import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.app.presentation.theme.incognitoModeBadge
 import io.shellify.app.presentation.webview.WebViewViewModel.PermissionDialogState
 import io.shellify.core.ui.R
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import android.util.Log
 import androidx.core.view.WindowCompat
@@ -329,10 +330,8 @@ class WebViewActivity : FragmentActivity() {
             setColorSchemeColors(tintColor)
             isEnabled = pwaApp.swipeToRefreshEnabled
             setOnChildScrollUpCallback { _, _ ->
-                when (val e = engine) {
-                    is GeckoViewEngine -> e.canScrollUp()
-                    else -> e.getView()?.canScrollVertically(-1) ?: false
-                }
+                // Popups cover the page: pulling inside one must not reload the page behind it.
+                popupOverlays.isNotEmpty() || engine.canScrollUp()
             }
             setOnRefreshListener { engine.reload() }
         }
@@ -400,8 +399,17 @@ class WebViewActivity : FragmentActivity() {
             @Suppress("MagicNumber")
             val spinnerEndPx = topInset + (64 * resources.displayMetrics.density).toInt()
             swipeRefreshLayout.setProgressViewOffset(false, topInset, spinnerEndPx)
-            container.setPadding(0, topInset, 0, navBars.bottom)
-            insets
+            // The window draws edge-to-edge, so adjustResize no longer shrinks the page. Without the
+            // keyboard inset, the keyboard covers whatever a site pins to the bottom of its viewport.
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            container.setPadding(
+                maxOf(navBars.left, displayCutout.left),
+                topInset,
+                maxOf(navBars.right, displayCutout.right),
+                maxOf(navBars.bottom, ime.bottom),
+            )
+            // Already applied: engines and overlays inside the container must not add it again.
+            WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()
         }
         setContentView(swipeRefreshLayout)
 

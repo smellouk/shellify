@@ -255,6 +255,33 @@
 #log .log-ts, #popup-log .log-ts { color: var(--text-subtle); }
 #log .log-ok,  #popup-log .log-ok  { color: var(--secondary); }
 #log .log-err, #popup-log .log-err { color: #FF6B6B; }
+
+/* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
+.scroll-fixture {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--text);
+}
+.scroll-fixture[hidden] { display: none; }
+.fixture-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 14px; border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 0.75rem;
+}
+.fixture-stage { flex: 1; min-height: 0; position: relative; }
+.fixture-scroller, .fixture-stage iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; overflow-y: auto;
+}
+.fixture-row { padding: 18px 14px; border-bottom: 1px solid var(--border); }
+.fixture-pad { position: absolute; inset: 0; touch-action: none; background: var(--surface); }
+.fixture-knob {
+  position: absolute; left: 50%; top: 20px; width: 72px; height: 72px; margin-left: -36px;
+  border-radius: 50%; background: var(--primary);
+}
+.fixture-input {
+  padding: 14px; border: 0; border-top: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 1rem;
+}
 </style>
 </head>
 <body>
@@ -304,6 +331,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
       </span>
       Popups
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-scrolling" data-tab="scrolling" onclick="switchTab('scrolling')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="7 16 12 21 17 16"/></svg>
+      </span>
+      Scrolling
     </button>
   </div>
 
@@ -420,8 +453,53 @@
 
   </div><!-- /#panel-popups -->
 
+  <!-- ── Scrolling panel ──────────────────────────────── -->
+  <div class="tab-panel" id="panel-scrolling" role="tabpanel">
+
+    <div class="status-pill ok">
+      <span class="status-dot"></span>
+      <span>Page loads this session: <strong id="load-count">1</strong> — every pull-to-refresh adds one</span>
+    </div>
+
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="7 16 12 21 17 16"/></svg>
+          </span>
+          <h3>Inner scrolling</h3>
+        </div>
+        <p>Chat-style layouts keep the document still and scroll an inner container. Each fixture opens mid-way: drag down to scroll up. The content must follow the finger and the load counter must <strong>not</strong> change. The text box at the bottom must stay visible above the keyboard.</p>
+        <button class="btn-tool primary"   onclick="openFixture('chat')">Chat layout (overflow container)</button>
+        <button class="btn-tool secondary" onclick="openFixture('iframe')">Same, inside an iframe</button>
+        <button class="btn-tool accent"    onclick="openFixture('drag')">Script-driven drag (map / custom scrollbar)</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          </span>
+          <h3>Pull to refresh</h3>
+        </div>
+        <p>With this page scrolled to the very top, pull down: the spinner appears and the load counter goes up by one. Starting the same gesture further down the page must only scroll.</p>
+      </div>
+    </div>
+
+  </div><!-- /#panel-scrolling -->
+
 </div><!-- /.wrap -->
 </main>
+
+<!-- Full-screen scrolling fixture, filled by openFixture() -->
+<div class="scroll-fixture" id="scroll-fixture" hidden>
+  <div class="fixture-bar">
+    <span id="fixture-readout"></span>
+    <button class="log-clear" onclick="closeFixture()">Close</button>
+  </div>
+  <div class="fixture-stage" id="fixture-stage"></div>
+  <input class="fixture-input" id="fixture-input" placeholder="Message">
+</div>
 
 <!-- Footer -->
 <footer class="site-footer">
@@ -741,6 +819,74 @@ function oauthRoundTrip() {
     if (!received) plog('⚠ No message after 5s — opener channel may be broken or popup still open', 'err');
   }, 5000);
 }
+
+// ── Scrolling ──────────────────────────────────────────
+// Counted per session so an unwanted pull-to-refresh is visible even after the page reloads.
+const loadCount = (() => {
+  try {
+    const n = Number(sessionStorage.getItem('shellify-tools-loads') || 0) + 1;
+    sessionStorage.setItem('shellify-tools-loads', n);
+    return n;
+  } catch (e) { return 1; }
+})();
+document.getElementById('load-count').textContent = loadCount;
+
+const FIXTURE_ROWS = Array.from({ length: 200 }, (_, i) => '<div class="fixture-row">Message ' + (i + 1) + '</div>').join('');
+
+function fixtureReadout(kind, position) {
+  document.getElementById('fixture-readout').textContent = kind + ' · position ' + Math.round(position) + ' · loads ' + loadCount;
+}
+
+function openFixture(kind) {
+  const stage = document.getElementById('fixture-stage');
+  window.scrollTo(0, 0);
+  document.body.style.overflow = 'hidden';
+  document.getElementById('scroll-fixture').hidden = false;
+  history.replaceState(null, '', '#scrolling-' + kind);
+
+  if (kind === 'drag') {
+    stage.innerHTML = '<div class="fixture-pad"><div class="fixture-knob"></div></div>';
+    const pad = stage.firstChild, knob = pad.firstChild;
+    pad.addEventListener('pointermove', e => {
+      const y = e.clientY - pad.getBoundingClientRect().top;
+      knob.style.top = (y - 36) + 'px';
+      fixtureReadout(kind, y);
+    });
+    fixtureReadout(kind, 20);
+    return;
+  }
+
+  const track = el => {
+    el.scrollTop = 3000;
+    fixtureReadout(kind, el.scrollTop);
+    return () => fixtureReadout(kind, el.scrollTop);
+  };
+  if (kind === 'iframe') {
+    stage.innerHTML = '<iframe title="Scrolling fixture"></iframe>';
+    const frame = stage.firstChild;
+    frame.onload = () => {
+      const doc = frame.contentDocument;
+      doc.addEventListener('scroll', track(doc.scrollingElement));
+    };
+    frame.srcdoc = '<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#fff;font-family:sans-serif}.fixture-row{padding:18px 14px;border-bottom:1px solid #ccc}</style>' + FIXTURE_ROWS;
+  } else {
+    stage.innerHTML = '<div class="fixture-scroller">' + FIXTURE_ROWS + '</div>';
+    stage.firstChild.addEventListener('scroll', track(stage.firstChild));
+  }
+}
+
+function closeFixture() {
+  document.getElementById('scroll-fixture').hidden = true;
+  document.getElementById('fixture-stage').innerHTML = '';
+  document.body.style.overflow = '';
+  history.replaceState(null, '', '#scrolling');
+}
+
+// tools.html#scrolling-chat (or -iframe / -drag) opens a fixture directly, and survives a reload.
+(function restoreFixture() {
+  const match = location.hash.match(/^#scrolling-(chat|iframe|drag)$/);
+  if (match) { switchTab('scrolling', false); openFixture(match[1]); }
+})();
 </script>
 </body>
 </html>

@@ -47,6 +47,14 @@ context.startActivity(intent)
 
 When a page calls `window.open()` (e.g. the Google sign-in consent popup), the engine creates a popup view and the Activity displays it as a full-bleed overlay in `container` via `BrowserEngineCallback.onShowPopup` / `onClosePopup`, tracked in `popupOverlays`. For System WebView popups the Activity re-applies the per-app isolation profile (`isolationManager.attachProfile`) so sign-in cookies share the app's store; GeckoView popups inherit the parent `contextId` and need no extra wiring. Back-press dismisses the topmost popup before navigating the main page.
 
+**Pull-to-refresh and page scrolling**
+
+`SwipeRefreshLayout` asks `engine.canScrollUp()`, which covers inner scroll containers, iframes and pages that handle touches themselves, not only the document's scroll position. It is off while a popup overlay is shown.
+
+**Insets**
+
+The window is edge-to-edge, so the Activity pads `container` with the system bar, cutout and keyboard insets. The keyboard inset is consumed there; views inside the container must not apply it again.
+
 **Feature toggles applied in `onCreate`**
 
 | Feature | Condition | Call |
