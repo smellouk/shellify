@@ -23,14 +23,14 @@
 
 </div>
 
-### Signing Certificate Fingerprints
-
-Use these to verify the APK signature.
+**Signing certificate fingerprints**, to verify the APK signature:
 
 ```
 SHA-256: EF:A3:C6:37:40:77:87:EE:97:18:58:7C:DE:FE:3F:86:02:E2:41:05:49:BE:DE:71:8F:4E:4D:74:EB:0C:23:21
 SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
 ```
+
+---
 
 You want Reddit, Discord or Mastodon on your phone, but not their apps. Shellify puts the website on your home screen as an app instead. Each one keeps its own logins, away from your browser and from your other web apps. You can block common ads, ask for a fingerprint before it opens, or send it through Tor.
 
@@ -40,61 +40,80 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
   <img src="docs/demo.gif" alt="Adding a website to Shellify and opening it from the home screen" width="240">
 </p>
 
-## How it works
+## Get started
 
-1. Install Shellify and tap **+**.
-2. Enter the address of a website. Shellify looks up its name, icon and color.
+1. Install Shellify from [GitHub](https://github.com/smellouk/shellify/releases/latest), or with Obtainium to receive updates too.
+2. Tap **+** and enter the address of a website. Shellify looks up its name, icon and color.
 3. Choose what you need: ad blocking, lock, incognito, Tor and more.
 4. Add it to your home screen and open it like any other app.
 
 ## Features
 
-Items marked **1.5.0** are not in version 1.4.3.
+### Keep it private
 
-### Keep sites apart
-
-- **Isolation**: every web app has its own cookies, so you can use the same site with two accounts. On Android 13 or later, or with the GeckoView engine, storage and cache are separate too
-- **Shared sign-in per category** (**1.5.0**): let the apps of one category share their logins, for example several sites that use the same account
+- **Separate logins**: every web app has its own cookies, so you can use the same site with two accounts
+- **Shared sign-in**: or let the apps of one category share their logins
+- **Ad and tracker blocking**, on or off per app
 - **Always incognito**: forget the site's data when the app is closed
-- **Tor**: send a web app through Tor, `.onion` sites included. Needs GeckoView. Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely
+- **Tor**: send a web app through Tor, `.onion` sites included
+- **Network log**: see which addresses a web app contacted
 
-### Block and protect
+### Keep it safe
 
-- **Ad blocking**: with the System WebView engine, a small built-in list of common ad and tracking hosts, on or off per app, and an optional second list of trackers. GeckoView uses Mozilla's own tracking protection instead
-- **App lock**: password, fingerprint or face, chosen per app. Shellify can clear an app's site data after 3 wrong passwords; this also removes the lock of that app
+- **App lock**: password, fingerprint or face, chosen per app
+- **Passkeys** with [a password manager that accepts Shellify](#passkeys)
 - **HTTPS only**: plain HTTP is refused, except on localhost and `.onion` sites
-- **Screenshot protection**: optional, also hides Shellify's content in the recent apps screen
-- **Network log**: see which addresses a web app contacted, and export the list
-- **Emergency wipe**: delete all web apps and their data from the control center
+- **Screenshot protection**: optional, also hides Shellify in the recent apps screen
+- **Emergency wipe**: delete all web apps and their data at once
 
-### Use the web like an app
+### Everyday use
 
-- **Home-screen shortcuts** with the site's icon, a brand icon or your own image. Your launcher's own shortcut menu offers them too (**1.5.0**)
-- **Downloads** to the phone's Download folder and **file uploads** (**1.5.0**)
-- **Share, copy or open a link** from the control center (**1.5.0**)
-- **Links from other apps**: share a link to Shellify and it opens in the matching web app
-- **Notifications** per app, with quiet hours and a history. Background notifications need GeckoView and a permanent notification
-- **Reading mode**, **fullscreen**, **pull to refresh** and **user agent** (Chrome mobile, Chrome desktop, Safari or default)
+- **Home-screen shortcuts** with the site's icon, a brand icon or your own image
+- **Notifications** per app, with quiet hours and a history
+- **Downloads and file uploads**
+- **Links**: share, copy or open one, or send a link from another app to the matching web app
+- **Reading mode, fullscreen and pull to refresh**
 - **Translation** into 18 languages with Google Translate. Off by default, because the text of the page is sent to Google
+- **User agent** per app: Chrome mobile, Chrome desktop, Safari or default
+
+### Make it yours
+
 - **Two engines**: Android System WebView, or Mozilla GeckoView as an optional download
-
-### Keep your setup
-
-- **Encrypted backup**: one `.pwab` file, protected with your password, made by hand, weekly or monthly
+- **Encrypted backup**: one file, protected with your password, made by hand, weekly or monthly
 - **Share a web app** as a link or QR code
 - **Categories, search and themes** (light, dark, Material You)
 - **English, French and Arabic**
 
-### Known limits
+## Good to know
 
-- Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
-- Websites can't use the camera, the microphone or your location, so voice and video calls don't work.
-- Passkeys (**1.5.0**) don't work with Google Password Manager. Use another password manager instead, see [Passkeys](#passkeys).
-- Tor hides your IP address, not who you are on a site where you sign in.
+- **Ad blocking is basic.** System WebView uses a small built-in list, GeckoView uses Mozilla's tracking protection. Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
+- **No camera, microphone or location** for websites, so voice and video calls don't work.
+- **Isolation depends on your phone.** On Android 8 to 12 with System WebView, only cookies are separate. On Android 13 or later, or with GeckoView, storage and cache are separate too.
+- **Tor needs GeckoView.** Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely. Tor hides your IP address, not who you are on a site where you sign in.
+- **Background notifications need GeckoView** and a permanent notification.
+- **Clearing data after 3 wrong passwords** is optional, and also removes the lock of that app.
+
+## Privacy
+
+Shellify is local-first. No account, no cloud sync, no analytics, no crash reporting. The app only connects to:
+
+| When | Where |
+|---|---|
+| You open a web app | The website, and whatever it loads |
+| You add a web app | The website, for its name, icon and color; `www.google.com/s2/favicons` as a fallback for the icon (never for Tor apps or `.onion` sites) |
+| You download the brand icons or pick one | `cdn.jsdelivr.net` |
+| You install GeckoView, or open the settings while it is installed (version check) | `maven.mozilla.org` |
+| Translation is on for an app | `translate.googleapis.com` |
+| You use a Tor app | The Tor network |
+| You turn on Safe Browsing for GeckoView (off by default) | The Safe Browsing service GeckoView is set up with |
+
+Your data stays on the phone, in a database encrypted with SQLCipher (AES-256).
+
+Full details: [`docs/legal/privacy.md`](docs/legal/privacy.md)
 
 ## Passkeys
 
-From version **1.5.0**, websites can ask for a passkey. You need Android 14 or later, and a password manager that accepts Shellify. Each password manager decides that itself:
+Websites can ask for a passkey. You need Android 14 or later, and a password manager that accepts Shellify. Each password manager decides that itself:
 
 | Password manager | Works with Shellify? |
 |---|---|
@@ -135,37 +154,23 @@ A dash means that we found no clear statement, not that the feature is missing.
 
 **Choose something else if** you want ad blocking with your own filter lists or camera and location access (Native Alpha), user scripts, printing and feed notifications (Hermit), or just a quick link to a site you trust (your browser).
 
-## Install
+## Help and contact
 
-Get the APK from [GitHub Releases](https://github.com/smellouk/shellify/releases/latest), or use the Obtainium button at the top to receive updates too.
+Found a bug or missing a feature? [Open an issue](https://github.com/smellouk/shellify/issues), or write to [contact@shellify.app](mailto:contact@shellify.app). For security problems see [`SECURITY.md`](SECURITY.md).
 
-## Privacy
+## Legal
 
-Shellify is local-first. No account, no cloud sync, no analytics, no crash reporting. The app only connects to:
-
-| When | Where |
-|---|---|
-| You open a web app | The website, and whatever it loads |
-| You add a web app | The website, for its name, icon and color; `www.google.com/s2/favicons` as a fallback for the icon (never for Tor apps or `.onion` sites) |
-| You download the brand icons or pick one | `cdn.jsdelivr.net` |
-| You install GeckoView, or open the settings while it is installed (version check) | `maven.mozilla.org` |
-| Translation is on for an app | `translate.googleapis.com` |
-| You use a Tor app | The Tor network |
-| You turn on Safe Browsing for GeckoView (off by default) | The Safe Browsing service GeckoView is set up with |
-
-Your data stays on the phone, in a database encrypted with SQLCipher (AES-256).
-
-Full details: [`docs/legal/privacy.md`](docs/legal/privacy.md)
-
-## Contributing and help
-
-Found a bug or missing a feature? [Open an issue](https://github.com/smellouk/shellify/issues). Pull requests are welcome, see [`CONTRIBUTING.md`](CONTRIBUTING.md). For security problems see [`SECURITY.md`](SECURITY.md).
+- **Terms of Service:** [`docs/legal/terms.md`](docs/legal/terms.md)
+- **Privacy Policy:** [`docs/legal/privacy.md`](docs/legal/privacy.md)
+- **Branding:** The "Shellify" name, logo, and project branding are identifiers of the official project and are not granted under the open-source license. See [`NOTICE`](NOTICE).
 
 ---
 
-# For developers
+## For developers
 
-## Requirements
+Pull requests are welcome, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+### Requirements
 
 | Tool | Version |
 |---|---|
@@ -177,7 +182,7 @@ Found a bug or missing a feature? [Open an issue](https://github.com/smellouk/sh
 Minimum device: **Android 8.0 (API 26)**
 Target: **Android 16 (API 36)**
 
-## Getting Started
+### Build and install
 
 ```bash
 # Clone
@@ -196,7 +201,7 @@ cd shellify
 
 The project uses **convention plugins** defined in `build-logic/`. No manual SDK path configuration is required beyond a standard Android Studio setup.
 
-## Architecture
+### Architecture
 
 Shellify follows **Clean Architecture** with strict layer separation enforced by Konsist at compile time.
 
@@ -224,60 +229,26 @@ graph TB
 
 Dependency direction: `feature:* → core:* → core:domain`. Feature modules never depend on each other or on `core:database`.
 
-## Navigation
+### Tech Stack
 
-Navigation uses **Jetpack Compose Navigation**. All routes are defined in `Screen.kt`; the graph is assembled in `AppNavigation.kt`.
-
-**Start destination logic:**
-
-```
-consent not given           →  ConsentScreen
-onboarding not done         →  OnboardingScreen
-whatsNewVersion outdated    →  WhatsNewScreen
-otherwise                   →  HomeScreen
-```
-
-Bottom navigation (Home, Categories, Shortcuts, Settings) is only visible on top-level routes.
-
-## Deep Linking
-
-Two URI schemes are registered for importing app configurations:
-
-| Scheme | Example |
+| Component | Library |
 |---|---|
-| Custom | `shellify://add?url=<base64url-encoded-https-url>&name=<app-name>` |
-| HTTPS | `https://shellify.app/add?url=<base64url-encoded-https-url>&name=<app-name>` |
+| Language | Kotlin |
+| UI | Jetpack Compose + Material 3 |
+| Navigation | Navigation Compose |
+| Database | Room + SQLCipher |
+| Preferences | DataStore |
+| Networking | OkHttp |
+| Image loading | Coil (+ SVG) |
+| Browser engine | System WebView + GeckoView (optional) |
+| Tor | Guardian Project `tor-android` + `jtorctl` |
+| QR codes | ZXing Core |
+| Biometrics | AndroidX Biometric |
+| Background work | WorkManager |
+| DI | Manual (ViewModel factories, no framework) |
+| Build | AGP + KSP |
 
-The URL parameter must be **Base64url-encoded** (no padding) and must decode to an `https://` URL: HTTP is rejected.
-
-A confirmation dialog showing the destination host is displayed before any app is added.
-
-**Test with ADB:**
-
-```bash
-# Encode a URL
-ENCODED=$(printf '%s' "https://youtube.com" | base64 | tr '+/' '-_' | tr -d '=')
-
-# Fire the deep link
-adb shell am start -a android.intent.action.VIEW \
-  -d "shellify://add?url=${ENCODED}&name=YouTube" \
-  io.shellify.app
-```
-
-## Backup format
-
-A `.pwab` file is a ZIP archive that is encrypted as a whole.
-
-- **Encryption:** PBKDF2-HMAC-SHA256 (100,000 iterations, random salt) and AES-256-GCM
-- **Contents:** database dump, icons, settings including the hash of the app password, cookies, WebView profiles (Android 13+)
-- **Not included:** the database passphrase, which each device creates itself
-- **Storage:** user-selected folder via Android Storage Access Framework (SAF)
-- **Schedule:** manual, weekly, or monthly via WorkManager
-- **Cross-device:** restore on any device using the same password
-
-Details: [`core/backup/README.md`](core/backup/README.md)
-
-## Testing
+### Testing
 
 ```bash
 # Unit tests: includes Konsist architecture checks
@@ -303,7 +274,7 @@ Details: [`core/backup/README.md`](core/backup/README.md)
 
 Instrumented smoke tests cover navigation, consent gate, deep-link dialogs, and key screens end-to-end.
 
-### Developer Tools
+#### Developer Tools
 
 `docs/tools.html` is a single-page in-app test harness for manual feature testing. Serve it locally and load it inside Shellify:
 
@@ -330,7 +301,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Links** | Address changes without a page load (`pushState`, `replaceState`, hash) for Share / Copy link, and samples that Open link must accept or refuse |
 | **User Agent** | `navigator.userAgent`, platform and client hints as the page sees them, in the page, an iframe and a popup |
 
-## Code Quality
+### Code Quality
 
 | Tool | Purpose |
 |---|---|
@@ -346,34 +317,60 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 ./gradlew lintDebug
 ```
 
-## Tech Stack
+### Navigation
 
-| Component | Library |
+Navigation uses **Jetpack Compose Navigation**. All routes are defined in `Screen.kt`; the graph is assembled in `AppNavigation.kt`.
+
+**Start destination logic:**
+
+```
+consent not given           →  ConsentScreen
+onboarding not done         →  OnboardingScreen
+whatsNewVersion outdated    →  WhatsNewScreen
+otherwise                   →  HomeScreen
+```
+
+Bottom navigation (Home, Categories, Shortcuts, Settings) is only visible on top-level routes.
+
+### Deep Linking
+
+Two URI schemes are registered for importing app configurations:
+
+| Scheme | Example |
 |---|---|
-| Language | Kotlin |
-| UI | Jetpack Compose + Material 3 |
-| Navigation | Navigation Compose |
-| Database | Room + SQLCipher |
-| Preferences | DataStore |
-| Networking | OkHttp |
-| Image loading | Coil (+ SVG) |
-| Browser engine | System WebView + GeckoView (optional) |
-| Tor | Guardian Project `tor-android` + `jtorctl` |
-| QR codes | ZXing Core |
-| Biometrics | AndroidX Biometric |
-| Background work | WorkManager |
-| DI | Manual (ViewModel factories, no framework) |
-| Build | AGP + KSP |
+| Custom | `shellify://add?url=<base64url-encoded-https-url>&name=<app-name>` |
+| HTTPS | `https://shellify.app/add?url=<base64url-encoded-https-url>&name=<app-name>` |
 
-## Store listing
+The URL parameter must be **Base64url-encoded** (no padding) and must decode to an `https://` URL: HTTP is rejected.
 
-Texts and images for app stores that read the repository live in [`fastlane/`](fastlane/README.md).
+A confirmation dialog showing the destination host is displayed before any app is added.
 
-## Roadmap
+**Test with ADB:**
 
-See [`.planning/ROADMAP.md`](.planning/ROADMAP.md) for the full phase breakdown. Active milestone: **v2, Privacy-First Feature Parity**.
+```bash
+# Encode a URL
+ENCODED=$(printf '%s' "https://youtube.com" | base64 | tr '+/' '-_' | tr -d '=')
 
-## Localization
+# Fire the deep link
+adb shell am start -a android.intent.action.VIEW \
+  -d "shellify://add?url=${ENCODED}&name=YouTube" \
+  io.shellify.app
+```
+
+### Backup format
+
+A `.pwab` file is a ZIP archive that is encrypted as a whole.
+
+- **Encryption:** PBKDF2-HMAC-SHA256 (100,000 iterations, random salt) and AES-256-GCM
+- **Contents:** database dump, icons, settings including the hash of the app password, cookies, WebView profiles (Android 13+)
+- **Not included:** the database passphrase, which each device creates itself
+- **Storage:** user-selected folder via Android Storage Access Framework (SAF)
+- **Schedule:** manual, weekly, or monthly via WorkManager
+- **Cross-device:** restore on any device using the same password
+
+Details: [`core/backup/README.md`](core/backup/README.md)
+
+### Localization
 
 Three languages are supported at runtime, switchable from the onboarding screen or settings:
 
@@ -385,16 +382,10 @@ Three languages are supported at runtime, switchable from the onboarding screen 
 
 English is in `values/strings.xml`, with `values-fr/` and `values-ar/` next to it, in three modules: `core/ui` (most texts), `app` and `feature/add`.
 
----
+### Store listing
 
-## Legal
+Texts and images for app stores that read the repository live in [`fastlane/`](fastlane/README.md).
 
-- **Terms of Service:** [`docs/legal/terms.md`](docs/legal/terms.md)
-- **Privacy Policy:** [`docs/legal/privacy.md`](docs/legal/privacy.md)
-- **Branding:** The "Shellify" name, logo, and project branding are identifiers of the official project and are not granted under the open-source license. See [`NOTICE`](NOTICE).
+### Roadmap
 
----
-
-## Contact
-
-[contact@shellify.app](mailto:contact@shellify.app)
+See [`.planning/ROADMAP.md`](.planning/ROADMAP.md) for the full phase breakdown. Active milestone: **v2, Privacy-First Feature Parity**.
