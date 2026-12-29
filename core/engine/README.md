@@ -169,6 +169,7 @@ Both engines send passkey requests to Android's Credential Manager (Android 14+)
 
 - **System WebView** — off by default. `WebViewManager` calls `PasskeySupport.configure`, which selects `WEB_AUTHENTICATION_SUPPORT_FOR_BROWSER`. `FOR_APP` is no use here: it only serves sites that list Shellify in their Digital Asset Links file. Passkey autofill (`mediation: "conditional"`) is not supported by WebView.
 - **GeckoView** — on by default. `GeckoEngineManager` turns it off where Credential Manager is missing, because the Play services fallback only serves browsers allowlisted by Google and leaves a refused sign-in pending forever.
+  **Known limit:** GeckoView 140 also takes that fallback when Credential Manager returns no passkey, for example because no provider has a matching one or Google refused Shellify. On an emulator with only Google Play services, the sign-in was still pending after 90 seconds. Registration ended with an error at once.
 
 Each provider decides whether it trusts Shellify as a browser. Bitwarden asks the user once; Google Password Manager needs an approval from Google for the package name and signing certificate. Passkeys belong to the provider, not to a Shellify app: two isolated apps on the same site can use the same passkey.
 
