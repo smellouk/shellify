@@ -173,9 +173,13 @@ class SharedSpaceWhileOpenE2ETest {
         launch(saved).use { scenario ->
             assertNull(scenario.awaitLogin(category.sharedIsolationId))
 
+            val before = scenario.instanceId()
+
             scenario.moveToState(Lifecycle.State.CREATED)
             runBlocking { app.saveCategory(category.copy(sharedSpace = false)) }
-            scenario.recreate()
+            // Not scenario.recreate(): it brings the app to the front first, where it restarts by itself.
+            scenario.onActivity { it.recreate() }
+            waitUntil("must be recreated in the background") { scenario.instanceId() != before }
             scenario.moveToState(Lifecycle.State.RESUMED)
             assertNull("The shared login must not follow the app", scenario.awaitLogin(saved.isolationId))
         }
