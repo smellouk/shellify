@@ -59,7 +59,7 @@ SHA-1: 75:F2:73:AF:01:93:EF:08:F3:F2:2F:8C:B2:EA:FE:8B:BC:A0:27:73
 - **User-agent switching** — Chrome, Firefox, Safari, Edge, or custom user-agent per app
 - **Swipe to refresh** — Pull-to-refresh with a per-app toggle
 - **Encrypted backup** — AES-256-GCM backup files protected with a user-chosen password (Argon2id key derivation); manual or scheduled
-- **Home-screen shortcuts** — Android launcher shortcuts for individual web apps
+- **Home-screen shortcuts** — Android launcher shortcuts for individual web apps, added from Shellify or from the launcher's own menu
 - **Icon packs** — Simple Icons integration for brand logos; custom icon selection
 - **Material You** — Dynamic theming, dark/light/system mode, custom accent colors
 - **Deep linking** — Share app configurations via QR code, link, or `shellify://` URI
@@ -207,7 +207,7 @@ Dependency direction: `feature → core:domain`, `core:* → core:domain`. Featu
 | Icon packs | Simple Icons integration — 3 000+ brand SVG logos rendered to PNG |
 | Custom icons | Pick any image from storage |
 | Material You | Dynamic color from wallpaper; light / dark / system mode |
-| Home-screen shortcuts | Android launcher shortcuts with the app's icon and theme color |
+| Home-screen shortcuts | Android launcher shortcuts with the app's icon and theme color; also offered in the launcher's own widget or shortcut menu |
 | Categories | Group apps into named categories; filter the home grid |
 | Deep linking | Import apps via `shellify://` URI, HTTPS link, or QR code scan |
 | Multilingual | English, French, Arabic (runtime switchable) |

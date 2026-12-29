@@ -589,4 +589,9 @@
     <string name="shortcuts_delete_all_cd">Supprimer tous les raccourcis</string>
     <string name="shortcuts_delete_all_confirm_title">Supprimer tous les raccourcis ?</string>
     <string name="shortcuts_delete_all_confirm_body">Tous les raccourcis du lanceur seront supprimés de votre écran d\'accueil.</string>
+    <string name="create_shortcut_label">Application web</string>
+    <string name="create_shortcut_title">Choisir une application</string>
+    <string name="create_shortcut_failed">Impossible de créer le raccourci. Réessayez.</string>
+    <string name="create_shortcut_empty_title">Aucune application</string>
+    <string name="create_shortcut_empty_desc">Ajoutez d\'abord un site dans Shellify, puis ajoutez son raccourci ici.</string>
 </resources>

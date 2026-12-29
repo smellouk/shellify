@@ -8,5 +8,18 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:theme="@style/Theme.Shellify.Transparent" />
+
+        <!-- Exported because launchers start it. It ignores the caller's extras and returns only the
+             shortcut the user picks. -->
+        <activity
+            android:name="io.shellify.app.presentation.shortcut.CreateShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/create_shortcut_label">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

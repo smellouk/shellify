@@ -79,6 +79,18 @@ object PwaShortcutManager {
         }
     }.getOrDefault(false)
 
+    /**
+     * The answer to a launcher's `ACTION_CREATE_SHORTCUT` request, or null when it cannot be made.
+     * Draws the icon, so call it off the main thread.
+     */
+    fun createShortcutResultIntent(context: Context, app: WebApp): Intent? = runCatching {
+        val info = buildInfo(context, app, app.name)
+        // The system refuses an id that was disabled when its shortcut was removed. An existing shortcut is
+        // not updated here, because that would reset a name the user gave it.
+        ShortcutManagerCompat.enableShortcuts(context, listOf(info))
+        ShortcutManagerCompat.createShortcutResultIntent(context, info)
+    }.getOrNull()
+
     fun rename(context: Context, app: WebApp, newLabel: String): Boolean = runCatching {
         ShortcutManagerCompat.updateShortcuts(context, listOf(buildInfo(context, app, newLabel)))
     }.getOrDefault(false)

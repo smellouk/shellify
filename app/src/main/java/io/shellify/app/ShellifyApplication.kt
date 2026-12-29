@@ -48,6 +48,7 @@ import io.shellify.app.domain.usecase.SaveCategoryUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
+import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher
 import io.shellify.app.presentation.webview.WebViewIntentFactoryImpl
@@ -63,7 +64,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-class ShellifyApplication : Application(), WebViewServiceProvider, LinkDispatcherServiceProvider {
+class ShellifyApplication :
+    Application(),
+    WebViewServiceProvider,
+    LinkDispatcherServiceProvider,
+    CreateShortcutServiceProvider {
     val pendingDeepLink = MutableSharedFlow<Pair<String, String>>(replay = 1)
 
     private val applicationScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -76,7 +81,7 @@ class ShellifyApplication : Application(), WebViewServiceProvider, LinkDispatche
     val webAppRepository by lazy { WebAppRepositoryImpl(database.webAppDao()) }
     val categoryRepository by lazy { CategoryRepositoryImpl(database.categoryDao()) }
 
-    val getWebApps by lazy { GetWebAppsUseCase(webAppRepository) }
+    override val getWebApps by lazy { GetWebAppsUseCase(webAppRepository) }
     override val saveWebApp by lazy { SaveWebAppUseCase(webAppRepository) }
     val deleteWebApp by lazy { DeleteWebAppUseCase(webAppRepository) }
     override val deleteAllApps by lazy { DeleteAllAppsUseCase(webAppRepository) }

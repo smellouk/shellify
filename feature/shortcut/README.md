@@ -1,10 +1,10 @@
 # `feature:shortcut`
 
-> A transparent trampoline activity that routes launcher shortcut taps directly into a PWA session.
+> Launcher entry points: a transparent trampoline for shortcut taps, and the picker a launcher opens to create a shortcut.
 
 ## Overview
 
-`feature:shortcut` is a minimal, UI-less module that exists for one reason: Android requires that pinned launcher shortcuts target a concrete `Activity` class registered in the manifest. `ShortcutActivity` fulfils this contract without introducing any coupling between the shortcut infrastructure and `WebViewActivity` itself.
+`feature:shortcut` is a small module for what the launcher starts directly. Android requires that pinned launcher shortcuts target a concrete `Activity` class registered in the manifest. `ShortcutActivity` fulfils this contract without introducing any coupling between the shortcut infrastructure and `WebViewActivity` itself.
 
 ## Purpose
 
@@ -33,17 +33,33 @@ class ShortcutActivity : AppCompatActivity() {
 - `android:theme="@android:style/Theme.NoDisplay"` prevents any window flash.
 - Calls `finish()` immediately after forwarding, so it never appears in the back stack.
 
+### `CreateShortcutActivity`
+
+Answers `android.intent.action.CREATE_SHORTCUT`, so launchers list "Web app" in their own widget or shortcut menu. The user picks a web app and the launcher places its shortcut.
+
+- The result comes from `PwaShortcutManager.createShortcutResultIntent`, which uses the same builder and icon code as an in-app shortcut. The shortcut opens `ShortcutActivity`, so the lock and isolation of the web app apply.
+- It is exported, so any app can start it. It reads nothing but the action, never the caller's extras, and returns only the picked shortcut: name, icon and web app id. Closing it returns `RESULT_CANCELED` without data.
+- The list has no lock of its own, because Shellify's home list has none either: locks are per web app. If a lock for the whole of Shellify is added, this screen must ask for it too.
+- `FLAG_SECURE` follows the screenshot protection setting and is on until the setting is known.
+
+Files: `CreateShortcutViewModel` (with `CreateShortcutUiState` and `CreateShortcutCommand`), `CreateShortcutScreen`, and `CreateShortcutServiceProvider`, which `ShellifyApplication` implements.
+
 ## Dependencies
 
 ```kotlin
 // feature/shortcut/build.gradle.kts
 plugins {
-    alias(libs.plugins.shellify.android.library)
-    // No Compose — this module has zero UI
+    id("shellify.android.library")
+    id("shellify.compose")
 }
 
 dependencies {
+    implementation(project(":core:domain"))
+    implementation(project(":core:locale"))
+    implementation(project(":core:security"))
     implementation(project(":core:shortcut"))
+    implementation(project(":core:theme"))
+    implementation(project(":core:ui"))
     implementation(project(":feature:webview"))
 }
 ```

@@ -426,6 +426,11 @@
     <string name="shortcuts_delete_all_cd">Delete all shortcuts</string>
     <string name="shortcuts_delete_all_confirm_title">Delete all shortcuts?</string>
     <string name="shortcuts_delete_all_confirm_body">All launcher shortcuts will be removed from your home screen.</string>
+    <string name="create_shortcut_label">Web app</string>
+    <string name="create_shortcut_title">Choose an app</string>
+    <string name="create_shortcut_failed">The shortcut could not be created. Try again.</string>
+    <string name="create_shortcut_empty_title">No apps yet</string>
+    <string name="create_shortcut_empty_desc">Add a website in Shellify first, then add its shortcut here.</string>
 
     <!-- Translate -->
     <string name="translate_title">Translation settings</string>

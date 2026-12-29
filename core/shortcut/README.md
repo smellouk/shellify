@@ -20,7 +20,7 @@
 
 | Class | Description |
 |---|---|
-| `PwaShortcutManager` | Central coordinator. Must be initialised with `init(ShortcutActivity::class.java)` before use. `createShortcut(webApp, bitmap)` calls `ShortcutManager.requestPinShortcut()` and passes the app's `id` as the shortcut intent extra. `removeShortcut(appId)` disables the pinned shortcut via `ShortcutManager.disableShortcuts()`. |
+| `PwaShortcutManager` | Central coordinator. Must be initialised with `init(ShortcutActivity::class.java)` before use. `createShortcut(webApp, bitmap)` calls `ShortcutManager.requestPinShortcut()` and passes the app's `id` as the shortcut intent extra. `removeShortcut(appId)` disables the pinned shortcut via `ShortcutManager.disableShortcuts()`. `createShortcutResultIntent(context, app)` builds the same shortcut as the answer to a launcher's `ACTION_CREATE_SHORTCUT` request, and enables its id first because the system refuses a disabled one. |
 | `ShortcutIconBuilder` | Composites the final launcher icon. Takes either an SVG string or a downloaded bitmap, renders it centred on a rounded-square canvas, adds a configurable drop shadow, and optionally draws a border ring. Returns a `Bitmap` sized for the current display density. |
 | `SvgIconRenderer` | Converts a raw SVG string to a `Bitmap` using Android's `Canvas` + `Picture` APIs via a `WebView` offscreen render pass. Returns a hardware-accelerated `Bitmap`. |
 | `ShortcutActivity` | Declared in the app manifest. Receives the launcher tap intent, reads the `appId` extra, and starts `WebViewActivity` with the correct app. Finishes immediately — no UI is shown. |
@@ -126,4 +126,4 @@ sequenceDiagram
 | SVG rendering | Offscreen WebView pass via `SvgIconRenderer`; result is hardware bitmap |
 | Launcher support | Any launcher supporting pinned shortcuts (API 26+ standard) |
 
-**Consumers:** `feature:settings` (shortcut creation button), `feature:shortcuts` (manage pinned shortcuts list).
+**Consumers:** `feature:settings` (shortcut creation button), `feature:shortcuts` (manage pinned shortcuts list), `feature:shortcut` (picker opened by the launcher).

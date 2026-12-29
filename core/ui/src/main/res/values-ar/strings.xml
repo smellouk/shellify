@@ -589,4 +589,9 @@
     <string name="shortcuts_delete_all_cd">حذف جميع الاختصارات</string>
     <string name="shortcuts_delete_all_confirm_title">حذف جميع الاختصارات؟</string>
     <string name="shortcuts_delete_all_confirm_body">ستُزال جميع اختصارات المشغّل من شاشتك الرئيسية.</string>
+    <string name="create_shortcut_label">تطبيق ويب</string>
+    <string name="create_shortcut_title">اختر تطبيقًا</string>
+    <string name="create_shortcut_failed">تعذّر إنشاء الاختصار. حاول مرة أخرى.</string>
+    <string name="create_shortcut_empty_title">لا توجد تطبيقات بعد</string>
+    <string name="create_shortcut_empty_desc">أضف موقعًا في Shellify أولًا، ثم أضف اختصاره هنا.</string>
 </resources>
