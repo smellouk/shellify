@@ -457,6 +457,10 @@
     <string name="webview_error_shared_tor_body">استُخدم تطبيق عبر Tor سابقًا، لذا تشارك تطبيقات GeckoView الأخرى اتصاله. أعد المحاولة، أو عُد إلى الاتصال المباشر: أغلق جميع نوافذ Shellify من التطبيقات الأخيرة، أو انقر على «إيقاف Tor وإغلاق Shellify» في إشعار Shellify إن كان ظاهرًا.</string>
     <string name="webview_error_generic_title">فشل تحميل الصفحة</string>
     <string name="webview_error_generic_body">حدث خطأ ما. أعد المحاولة.</string>
+    <string name="webview_download_started">جارٍ تنزيل %1$s…</string>
+    <string name="webview_download_saved">تم حفظ %1$s في التنزيلات</string>
+    <string name="webview_download_failed">تعذّر تنزيل %1$s</string>
+    <string name="webview_download_permission_denied">لم يتم حفظ %1$s. اسمح بالوصول إلى التخزين لتنزيل الملفات.</string>
     <!-- What's New screen -->
     <string name="whats_new_title">الجديد في Shellify</string>
     <string name="whats_new_subtitle">إليك ما أضفناه منذ آخر تحديث لك.</string>

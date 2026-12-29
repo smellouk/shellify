@@ -42,6 +42,7 @@ class TorExitHostTest {
             every { appTasks } answers { openTasks.map(::task) }
         }
         coEvery { backupManager.awaitIdle() } coAnswers { backup.await() }
+        every { downloads.isIdle } returns true
         every { geckoEngineManager.installState } returns MutableStateFlow(GeckoInstallState.NotInstalled)
     }
     private val torManager = mockk<TorManager> {

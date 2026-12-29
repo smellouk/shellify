@@ -2,6 +2,7 @@ package io.shellify.app.core.engine
 
 import android.graphics.Bitmap
 import android.view.View
+import io.shellify.app.core.download.DownloadRequest
 
 interface BrowserEngineCallback {
     fun onPageStarted(url: String?)
@@ -14,13 +15,9 @@ interface BrowserEngineCallback {
     fun onExternalLink(url: String)
     fun onShowCustomView(view: View?, callback: Any?)
     fun onHideCustomView()
-    fun onDownloadStart(
-        url: String,
-        userAgent: String,
-        contentDisposition: String,
-        mimeType: String,
-        contentLength: Long,
-    )
+
+    /** The page or one of its popups offers a file. Default: drop it, for hosts without a user watching. */
+    fun onDownload(request: DownloadRequest) = request.discard()
 
     fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?)
 

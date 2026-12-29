@@ -6,6 +6,7 @@ import android.net.Uri
 import android.util.Log
 import android.view.View
 import android.view.ViewConfiguration
+import io.shellify.app.core.download.toDownloadRequest
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -92,7 +93,9 @@ class GeckoViewEngine(
 
     // Open popup windows (window.open() / OAuth). Each holds its child session and the GeckoView
     // hosting it so both can be torn down on close or engine destroy.
-    private class PopupHandle(val session: GeckoSession, val view: GeckoView)
+    private class PopupHandle(val session: GeckoSession, val view: GeckoView) {
+        var hasShownPage = false
+    }
     private val popups = mutableListOf<PopupHandle>()
 
     // Shared by the main session and its popups; owns the copies of the files they upload.
@@ -182,12 +185,8 @@ class GeckoViewEngine(
                 else cb.onHideCustomView()
             }
 
-            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
-                val contentType = response.headers["Content-Type"] ?: "application/octet-stream"
-                val contentDisposition = response.headers["Content-Disposition"] ?: ""
-                val contentLength = response.headers["Content-Length"]?.toLongOrNull() ?: -1L
-                cb.onDownloadStart(response.uri, "", contentDisposition, contentType, contentLength)
-            }
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) =
+                cb.onDownload(response.toDownloadRequest())
 
             override fun onCrash(session: GeckoSession) {
                 Log.e(TAG, "GeckoSession crashed — attempting recovery")
@@ -303,15 +302,42 @@ class GeckoViewEngine(
         val cb = callback
         val popupSession = GeckoSession(parent.settings)
         val popupView = ResizedGeckoView(context)
+        val handle = PopupHandle(popupSession, popupView)
 
         popupSession.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onCloseRequest(session: GeckoSession) = closePopup(session)
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 cb?.onTitleChanged(title)
             }
+
+            override fun onExternalResponse(session: GeckoSession, response: WebResponse) {
+                val request = response.toDownloadRequest()
+                cb?.onDownload(request) ?: request.discard()
+                // A window opened only to start this download would stay blank.
+                if (!handle.hasShownPage) closePopup(session)
+            }
         }
         popupSession.promptDelegate = filePrompts
         popupSession.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onLocationChange(
+                session: GeckoSession,
+                url: String?,
+                perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>,
+                hasUserGesture: Boolean,
+            ) {
+                if (url != null && url != "about:blank") handle.hasShownPage = true
+            }
+
+            override fun onLoadError(
+                session: GeckoSession,
+                uri: String?,
+                error: WebRequestError,
+            ): GeckoResult<String>? {
+                // Gecko opens a window for a download link that the server refuses; it would stay blank.
+                if (!handle.hasShownPage) popupView.post { closePopup(session) }
+                return null
+            }
+
             override fun onLoadRequest(
                 session: GeckoSession,
                 request: GeckoSession.NavigationDelegate.LoadRequest,
@@ -331,7 +357,7 @@ class GeckoViewEngine(
         // GeckoView accepts an unopened session and renders it once GeckoView core opens the
         // returned session (bug 1510314). Do NOT call open() here — that violates the contract.
         popupView.setSession(popupSession)
-        popups.add(PopupHandle(popupSession, popupView))
+        popups.add(handle)
         cb?.onShowPopup(popupView)
         return popupSession
     }

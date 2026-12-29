@@ -3,6 +3,8 @@ package io.shellify.app.presentation.webview
 import android.util.Log
 import io.shellify.app.core.engine.TorManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -32,6 +34,14 @@ class TorExit(
         /** Waits for work that must not be cut off, such as a backup. */
         suspend fun awaitWork()
 
+        fun hasDownloads(): Boolean
+
+        /**
+         * Waits for downloads that go on without their page. Call it after the activities are closed: that
+         * ends the downloads of Tor apps, so a request to stop Tor does not have to wait for them.
+         */
+        suspend fun awaitDownloads()
+
         /** Waits for what the activities wrote to reach the disk. */
         suspend fun awaitSaved()
 
@@ -41,9 +51,8 @@ class TorExit(
     }
 
     /** From now on nothing may be started any more, not even to keep notifications coming. */
-    @Volatile
-    var isExiting = false
-        private set
+    val isExiting: Boolean get() = exiting.value
+    private val exiting = MutableStateFlow(false)
 
     /**
      * Ends the process if it is on Tor although no Tor app is left, neither open nor in the background,
@@ -55,6 +64,7 @@ class TorExit(
             host.awaitActivitiesClosed()
             if (!isUnused()) return@launch
             host.awaitWork()
+            host.awaitDownloads()
             // The user may have come back in the meantime.
             if (isUnused() && startExiting()) end()
         }
@@ -63,23 +73,41 @@ class TorExit(
     /**
      * Closes everything and ends the process because the user asked for it, unless the user opens Shellify
      * again meanwhile. [onStopping] runs in both cases, just before the end.
+     *
+     * A download can take minutes. Shellify is closed but not exiting while it waits for one, so it can be
+     * used, and closed with another request, as usual.
      */
     fun exitNow(onStopping: () -> Unit) {
-        if (!startExiting()) return
+        if (!startExiting()) {
+            // The process is about to end. If it stays after all, this request has ended as well.
+            scope.launch {
+                exiting.first { !it }
+                onStopping()
+            }
+            return
+        }
         // The work can take minutes, and what the user opens meanwhile must stay open.
         host.selectTasksToClose()
         scope.launch {
             host.awaitWork()
             host.closeTasks()
             host.awaitActivitiesClosed()
+            if (host.hasDownloads()) {
+                exiting.value = false
+                host.awaitDownloads()
+                if (!isUnused() || !startExiting()) {
+                    onStopping()
+                    return@launch
+                }
+            }
             end(onStopping)
         }
     }
 
     private fun isUnused() = torManager.isSharedByAllApps.value && !torManager.hasOpenSessions && !host.hasOpenTasks()
 
-    @Synchronized
-    private fun startExiting(): Boolean = !isExiting.also { isExiting = true }
+    /** Only one caller gets true, so that several waiting requests cannot end the process twice. */
+    private fun startExiting(): Boolean = exiting.compareAndSet(expect = false, update = true)
 
     private suspend fun end(onStopping: () -> Unit = {}) {
         attempt(SAVE_TIMEOUT_MS) { host.awaitSaved() }
@@ -104,7 +132,7 @@ class TorExit(
 
     private fun stay() {
         Log.i(TAG, "Shellify was opened again, so the process stays on Tor")
-        isExiting = false
+        exiting.value = false
     }
 
     private suspend fun attempt(timeoutMs: Long, step: suspend () -> Unit) {

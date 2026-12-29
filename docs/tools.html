@@ -255,6 +255,7 @@
 #log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts { color: var(--text-subtle); }
 #log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok { color: var(--secondary); }
 #log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err { color: #FF6B6B; }
+#downloads-log { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
 .scroll-fixture {
@@ -361,6 +362,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </span>
       Links
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-downloads" data-tab="downloads" onclick="switchTab('downloads')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </span>
+      Downloads
     </button>
   </div>
 
@@ -659,6 +666,35 @@
     </div>
 
   </div><!-- /#panel-links -->
+
+  <!-- ── Downloads panel ──────────────────────────────── -->
+  <div class="tab-panel" id="panel-downloads" role="tabpanel">
+
+    <div class="tool-grid">
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </span>
+          <h3>File download</h3>
+        </div>
+        <p>Each button must show a “Downloading” message, then “saved to Downloads”, and the file must appear in the device's Downloads folder. The last one must leave no file and no blank window; the system engine shows no message for it.</p>
+        <button class="btn-tool primary"   onclick="downloadLink('icon.png', 'shellify-icon.png')">File from this site</button>
+        <button class="btn-tool secondary" onclick="downloadBlob()">File made by the page (blob)</button>
+        <button class="btn-tool secondary" onclick="downloadLink('data:text/csv;charset=utf-8,name%2Cvalue%0Ashellify%2C1', 'shellify-data.csv')">File inside the link (data URL)</button>
+        <button class="btn-tool accent"    onclick="downloadInNewWindow()">File opened in a new window</button>
+        <button class="btn-tool secondary" onclick="downloadLink('missing-file.zip', 'missing-file.zip')">Missing file (nothing saved)</button>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
+    <div class="log-section">
+      <div class="log-header"><span class="log-label">Last action</span></div>
+      <div id="downloads-log">Ready. Tap a button above to test downloads.</div>
+    </div>
+
+  </div><!-- /#panel-downloads -->
 
 </div><!-- /.wrap -->
 </main>
@@ -1283,6 +1319,35 @@ async function clearShareMarkers() {
   try { await idbDel('marker'); } catch (e) {}
   setShareVerdict('', 'Markers cleared in this app\'s partition.');
   slog('Cleared cookie + localStorage + IndexedDB markers in this partition.', 'ok');
+}
+
+// ── Downloads ──────────────────────────────────────────
+// A page cannot see whether a download was saved, so this only records what was asked for.
+function dlog(msg) {
+  document.getElementById('downloads-log').textContent = new Date().toLocaleTimeString() + ' — ' + msg;
+}
+
+// The link is never added to the page, as most sites do it.
+function downloadLink(href, name) {
+  const a = document.createElement('a');
+  a.href = href;
+  a.download = name;
+  a.click();
+  dlog('Asked for ' + name);
+}
+
+// Revokes the URL right after the click: the app must have kept the data.
+function downloadBlob() {
+  const url = URL.createObjectURL(new Blob(['Made by the page at ' + new Date().toISOString() + '\n'], { type: 'text/plain' }));
+  downloadLink(url, 'shellify-blob.txt');
+  URL.revokeObjectURL(url);
+}
+
+function downloadInNewWindow() {
+  // Opaque type: the engines cannot display it, so the new window only starts a download.
+  const url = URL.createObjectURL(new Blob(['New window\n'], { type: 'application/octet-stream' }));
+  const w = window.open(url, '_blank');
+  dlog(w ? 'New window opened; it must not stay on screen' : 'window.open() returned null');
 }
 </script>
 </body>

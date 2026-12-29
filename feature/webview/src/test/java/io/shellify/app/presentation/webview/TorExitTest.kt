@@ -5,9 +5,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.shellify.app.core.engine.TorManager
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -37,14 +39,15 @@ class TorExitTest {
         every { retry() } answers { host.steps += "restartTor" }
     }
 
-    private fun TestScope.torExit() = TorExit(torManager, host, this)
+    // Not a child of the test: a request that waits for the end of the process would keep the test waiting too.
+    private fun TestScope.torExit() = TorExit(torManager, host, CoroutineScope(StandardTestDispatcher(testScheduler)))
 
     @Test
     fun `the process ends when Shellify was closed and no Tor app is left`() = runTest {
         torExit().exitIfUnused()
         advanceUntilIdle()
 
-        assertEquals(listOf("activitiesClosed", "work", "saved", "stopTor", "gecko", "kill"), host.steps)
+        assertEquals(listOf("activitiesClosed", "work", "downloads", "saved", "stopTor", "gecko", "kill"), host.steps)
     }
 
     @Test
@@ -122,6 +125,102 @@ class TorExitTest {
     }
 
     @Test
+    fun `a download that goes on without its page is finished first`() = runTest {
+        host.downloads = CompletableDeferred()
+
+        torExit().exitIfUnused()
+        advanceUntilIdle()
+        assertEquals(listOf("activitiesClosed", "work"), host.steps)
+
+        host.downloads.complete(Unit)
+        advanceUntilIdle()
+        assertEquals("kill", host.steps.last())
+    }
+
+    @Test
+    fun `on request everything is closed, and the process ends after the download if nobody came back`() = runTest {
+        host.hasTasks = true
+        host.downloads = CompletableDeferred()
+        val exit = torExit()
+
+        exit.exitNow { host.steps += "stopService" }
+        advanceUntilIdle()
+        assertEquals(listOf("work", "closeTasks", "activitiesClosed"), host.steps)
+        assertFalse("a reopened app must work as usual", exit.isExiting)
+
+        host.downloads.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(listOf("downloads", "saved", "stopTor", "stopService", "gecko", "kill"), host.steps.drop(3))
+    }
+
+    @Test
+    fun `the process stays when Shellify was opened again during the download`() = runTest {
+        host.downloads = CompletableDeferred()
+        val exit = torExit()
+        exit.exitNow { host.steps += "stopService" }
+        advanceUntilIdle()
+
+        host.hasTasks = true
+        host.downloads.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("downloads", "stopService"), host.steps.drop(3))
+        assertFalse(exit.isExiting)
+    }
+
+    @Test
+    fun `the process stays when a Tor app opened during the download went to the background`() = runTest {
+        host.downloads = CompletableDeferred()
+        torExit().exitNow {}
+        advanceUntilIdle()
+
+        hasTorSession = true
+        host.downloads.complete(Unit)
+        advanceUntilIdle()
+
+        assertFalse("stopTor" in host.steps)
+    }
+
+    @Test
+    fun `a second request during the download closes everything again, and the process ends once`() = runTest {
+        host.downloads = CompletableDeferred()
+        val stopped = mutableListOf<Int>()
+        val exit = torExit()
+        exit.exitNow { stopped += 1 }
+        advanceUntilIdle()
+
+        host.hasTasks = true
+        exit.exitNow { stopped += 2 }
+        exit.exitIfUnused()
+        advanceUntilIdle()
+        assertFalse(host.hasTasks)
+        assertEquals(2, host.steps.count { it == "closeTasks" })
+
+        host.downloads.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(1, host.steps.count { it == "stopTor" })
+        assertEquals(1, host.steps.count { it == "kill" })
+        assertTrue(1 in stopped)
+    }
+
+    @Test
+    fun `a second request while the process is ending is over when the process stays`() = runTest {
+        val exit = torExit()
+        var isSecondStopped = false
+        host.onSaved = {
+            host.hasTasks = true
+            exit.exitNow { isSecondStopped = true }
+        }
+
+        exit.exitNow {}
+        advanceUntilIdle()
+
+        assertTrue(isSecondStopped)
+        assertFalse(exit.isExiting)
+        assertFalse("kill" in host.steps)
+    }
+
+    @Test
     fun `the process ends even if saving fails and Gecko hangs`() = runTest {
         host.onSaved = { error("disk full") }
         host.onQuitGecko = { awaitCancellation() }
@@ -140,7 +239,7 @@ class TorExitTest {
         exit.exitIfUnused()
         advanceUntilIdle()
 
-        assertEquals(listOf("activitiesClosed", "work", "saved"), host.steps)
+        assertEquals(listOf("activitiesClosed", "work", "downloads", "saved"), host.steps)
         assertFalse(exit.isExiting)
     }
 
@@ -152,7 +251,7 @@ class TorExitTest {
         exit.exitIfUnused()
         advanceUntilIdle()
 
-        assertEquals(listOf("activitiesClosed", "work", "saved", "stopTor", "restartTor"), host.steps)
+        assertEquals(listOf("activitiesClosed", "work", "downloads", "saved", "stopTor", "restartTor"), host.steps)
         assertFalse(exit.isExiting)
     }
 
@@ -209,6 +308,7 @@ class TorExitTest {
         var hasNewTask = false
         private var hasSelectedTasks = false
         var work = CompletableDeferred(Unit)
+        var downloads = CompletableDeferred(Unit)
         var onActivitiesClosed: () -> Unit = {}
         var onSaved: () -> Unit = {}
         var onTorStopped: () -> Unit = {}
@@ -233,6 +333,13 @@ class TorExitTest {
         override suspend fun awaitWork() {
             work.await()
             steps += "work"
+        }
+
+        override fun hasDownloads() = !downloads.isCompleted
+
+        override suspend fun awaitDownloads() {
+            downloads.await()
+            steps += "downloads"
         }
 
         override suspend fun awaitSaved() {

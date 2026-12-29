@@ -174,6 +174,10 @@
     <string name="webview_error_shared_tor_body">A Tor app was used earlier, so your other GeckoView apps share its Tor connection. Try again, or go back to a direct connection: close all Shellify windows in the recent apps, or tap \"Stop Tor and close Shellify\" in Shellify\'s notification if it is shown.</string>
     <string name="webview_error_generic_title">Page failed to load</string>
     <string name="webview_error_generic_body">Something went wrong. Try again.</string>
+    <string name="webview_download_started">Downloading %1$s…</string>
+    <string name="webview_download_saved">%1$s saved to Downloads</string>
+    <string name="webview_download_failed">Couldn\'t download %1$s</string>
+    <string name="webview_download_permission_denied">%1$s wasn\'t saved. Allow storage access to download files.</string>
 
     <!-- App Settings (per-app) -->
     <string name="settings_title">App settings</string>

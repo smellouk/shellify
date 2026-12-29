@@ -87,6 +87,10 @@ The control center shares, copies and opens links. `WebViewLinkActions` owns the
 
 `NetworkRequestLogger` keeps the requests of the current session in memory and also stores them for the history screen. For always-incognito and Tor apps it stores nothing.
 
+**Downloads**
+
+`BrowserEngineCallback.onDownload` goes to `DownloadLauncher`, which asks for the storage permission on Android 8 and 9 and then hands the request to `DownloadController`. The controller belongs to the process (`WebViewServiceProvider.downloads`), so closing the web app does not cancel a download that no longer needs its page. It shows a toast when a download starts, is saved, or fails. Files from incognito and Tor apps stay in Downloads after the session ends.
+
 **Feature toggles applied in `onCreate`**
 
 | Feature | Condition | Call |
@@ -110,6 +114,7 @@ interface WebViewServiceProvider {
     val dataCleaner: IsolatedDataCleaner
     val saveWebApp: SaveWebApp
     val getWebAppById: GetWebAppById
+    val downloads: DownloadController
 }
 ```
 
@@ -258,10 +263,12 @@ An engine keeps the partition it was created with, and reopening an app only bri
 
 **Background notifications:** `BackgroundNotificationService` holds its own Tor session. It opens the page of a Tor app only once Tor is ready and the route is confirmed, and stops itself otherwise. When the partition changes, it closes the running session or abandons the pending attempt first, releases that Tor session and goes through the same gate again with a new one.
 
-**Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup and pending database and cookie writes are done, in two cases:
+**Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup, downloads that go on without their page, and pending database and cookie writes are done, in two cases:
 
 - Shellify was closed in the recent apps and no Tor app is left, but `BackgroundNotificationService` still serves a plain app. Android then starts the service again for that app (`START_REDELIVER_INTENT`), in a new process with a direct route. Without the service, Android ends the process itself.
 - The user taps "Stop Tor and close Shellify" in the service notification, which is offered while the process is on Tor. This also ends the background notifications, of Tor apps too, until an app is opened again.
+
+While it waits for a download, everything is closed but Shellify can be used as usual; the process then ends only if Shellify is unused once the download is done. A second "Stop Tor and close Shellify" closes everything again.
 
 If the user opens Shellify again before Gecko quits, also while the exit still waits for a backup, the exit is called off and Tor is started again if it was already stopped. Later than that it cannot be called off: `TorExitHost` (module `app`) then hands the new activity to `ReopenActivity`, which opens it again in the new process.
 

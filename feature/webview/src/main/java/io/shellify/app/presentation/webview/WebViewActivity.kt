@@ -69,6 +69,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
+import io.shellify.app.core.download.DownloadRequest
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.FileChooserRequest
@@ -199,6 +200,7 @@ class WebViewActivity : FragmentActivity() {
     private val fileChooser = FileChooserLauncher(this) {
         Toast.makeText(this, R.string.webview_file_chooser_unavailable, Toast.LENGTH_LONG).show()
     }
+    private val downloads = DownloadLauncher(this) { (applicationContext as WebViewServiceProvider).downloads }
 
     @VisibleForTesting
     var splashOverlay: View? = null
@@ -1041,11 +1043,7 @@ class WebViewActivity : FragmentActivity() {
 
             override fun onShowFileChooser(request: FileChooserRequest) = fileChooser.launch(request)
 
-            override fun onDownloadStart(
-                url: String, userAgent: String, contentDisposition: String,
-                mimeType: String, contentLength: Long,
-            ) {
-            }
+            override fun onDownload(request: DownloadRequest) = downloads.launch(request)
 
             override fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?) {
                 viewModel.onNotificationReceived(title, body, iconUrl, tag)

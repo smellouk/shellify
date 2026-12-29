@@ -16,6 +16,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.shellify.app.core.adblock.AdBlocker
+import io.shellify.app.core.download.SystemWebViewDownloads
 import io.shellify.app.core.webview.WebViewManager
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.WebApp
@@ -64,6 +65,9 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     // Popup WebViews created for window.open() / OAuth flows. Tracked so they can be destroyed
     // with the engine even if the page never fires onCloseWindow.
     private val popups = mutableListOf<WebView>()
+
+    private val downloads = SystemWebViewDownloads { storedCallback?.onDownload(it) ?: it.discard() }
+    private var isPageScriptInstalled = false
 
     override fun createView(context: Context, app: WebApp, callback: BrowserEngineCallback): View {
         storedCallback = callback
@@ -140,7 +144,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 isDialog: Boolean,
                 isUserGesture: Boolean,
                 resultMsg: Message,
-            ): Boolean = handleCreateWindow(view.context, app, callback, resultMsg)
+            ): Boolean = handleCreateWindow(view, app, callback, resultMsg)
 
             override fun onShowFileChooser(
                 view: WebView,
@@ -148,6 +152,9 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 params: FileChooserParams,
             ): Boolean = requestFiles(filePathCallback, params, callback)
         }
+
+        // System WebView has no Tor support, so a download would leave the Tor network.
+        if (!app.useTor) downloads.listenTo(wv)
 
         webView = wv
         return wv
@@ -158,13 +165,15 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     // through onCloseWindow when the flow finishes. Returns true so the link is not also opened
     // in the parent frame.
     private fun handleCreateWindow(
-        context: Context,
+        opener: WebView,
         app: WebApp,
         callback: BrowserEngineCallback,
         resultMsg: Message,
     ): Boolean {
-        val popup = createPopupWebView(context, app, callback)
+        val popup = createPopupWebView(opener.context, app, callback)
+        if (!app.useTor) downloads.listenTo(popup, opener) { closePopup(popup, callback) }
         callback.onShowPopup(popup)
+        downloads.installPageScript(popup)
         val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
         transport.webView = popup
         resultMsg.sendToTarget()
@@ -198,7 +207,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 isDialog: Boolean,
                 isUserGesture: Boolean,
                 resultMsg: Message,
-            ): Boolean = handleCreateWindow(view.context, app, callback, resultMsg)
+            ): Boolean = handleCreateWindow(view, app, callback, resultMsg)
 
             override fun onShowFileChooser(
                 view: WebView,
@@ -229,7 +238,11 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     fun getWebView(): WebView? = webView
 
     override fun loadUrl(url: String) {
-        webView?.loadUrl(url)
+        val view = webView ?: return
+        // Not in createView: touching the page before the host sets the isolated profile makes that fail.
+        if (!isPageScriptInstalled) downloads.installPageScript(view)
+        isPageScriptInstalled = true
+        view.loadUrl(url)
     }
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {

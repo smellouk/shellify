@@ -3,8 +3,11 @@ package io.shellify.app.e2e
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.mockk.every
 import io.mockk.mockk
 import io.shellify.app.ShellifyApplication
+import io.shellify.app.core.download.DownloadRequest
+import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.WebApp
@@ -21,6 +24,9 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 
 /**
  * A Tor app must never reach the network directly, whatever other GeckoView apps do in the same process.
@@ -86,12 +92,34 @@ class TorRoutingE2ETest {
         close(plain)
     }
 
+    @Test
+    fun torApp_downloadsThroughTor_withoutASecondRequest() {
+        val offered = LinkedBlockingQueue<DownloadRequest>()
+        val callback = mockk<BrowserEngineCallback>(relaxed = true) {
+            every { onDownload(any()) } answers { offered += firstArg<DownloadRequest>() }
+        }
+
+        open(TOR_DOWNLOAD, useTor = true, callback)
+        val request = checkNotNull(offered.poll(TIMEOUT_MS, TimeUnit.MILLISECONDS)) { "the page's download was not offered" }
+        val saved = ByteArrayOutputStream()
+        runBlocking { request.content.writeTo(saved) }
+
+        assertEquals("file.bin", request.fileName)
+        assertEquals(FILE_TEXT, saved.toString())
+        assertEquals("requests for the file through the proxy", 1, network.count(Route.PROXIED, TOR_FILE))
+        assertTorAppNeverWentOutDirectly()
+    }
+
     private fun assertTorAppNeverWentOutDirectly() {
         assertEquals("requests of the Tor app that bypassed Tor", 0, network.count(Route.DIRECT, TOR))
         assertEquals("UDP packets of the Tor app", 0, torBeacon.packets)
     }
 
-    private fun open(path: String, useTor: Boolean): GeckoViewEngine {
+    private fun open(
+        path: String,
+        useTor: Boolean,
+        callback: BrowserEngineCallback = mockk(relaxed = true),
+    ): GeckoViewEngine {
         val webApp = WebApp(
             name = path,
             url = network.baseUrl + path,
@@ -102,7 +130,7 @@ class TorRoutingE2ETest {
         val engine = GeckoViewEngine(app, app.geckoEngineManager)
         engines += engine
         instrumentation.runOnMainSync {
-            engine.createView(app, webApp, mockk(relaxed = true))
+            engine.createView(app, webApp, callback)
             engine.loadUrl(webApp.url)
         }
         return engine
@@ -121,6 +149,8 @@ class TorRoutingE2ETest {
     }
 
     private fun page(path: String): String {
+        if (path == TOR_DOWNLOAD) return "<!doctype html><script>onload = () => { location.href = '$TOR_FILE' }</script>"
+        if (path == TOR_FILE) return FILE_TEXT
         if (path != TOR && path != PLAIN) return ""
         val beacon = if (path == TOR) torBeacon else plainBeacon
         return """
@@ -144,6 +174,9 @@ class TorRoutingE2ETest {
     private companion object {
         const val TOR = "/tor"
         const val PLAIN = "/plain"
+        const val TOR_DOWNLOAD = "/tor/download"
+        const val TOR_FILE = "/tor/file.bin"
+        const val FILE_TEXT = "only through Tor"
         const val ENOUGH = 5
         const val POLL_MS = 50L
         const val TIMEOUT_MS = 20_000L

@@ -41,6 +41,8 @@ This includes:
 - **Downloaded icons** — PWA favicons stored as image files
 - **Optional icon packs** — Simple Icons brand logo data downloaded on demand and stored locally for display purposes; these icons are trademarks of their respective owners
 
+Files you download from a website are the exception: they are saved to your device's public Downloads folder, are not encrypted by Shellify, and remain there until you delete them, including files downloaded in incognito mode.
+
 The App's database is encrypted at rest using SQLCipher (AES-256). Cryptographic keys are protected by the Android Keystore system, which uses hardware-backed key storage on supported devices.
 
 ---

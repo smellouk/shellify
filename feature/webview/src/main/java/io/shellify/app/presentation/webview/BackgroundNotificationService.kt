@@ -103,7 +103,10 @@ class BackgroundNotificationService : Service() {
             closeBackgroundSession()
             // Android would deliver earlier commands again if the process ended too soon.
             stopSelf(startId - 1)
-            (application as WebViewServiceProvider).torExit.exitNow(onStopping = ::stopSelf)
+            (application as WebViewServiceProvider).torExit.exitNow {
+                // Not if the service got a new command since, for an app that was opened while a download was finishing.
+                stopSelf(startId)
+            }
             return START_NOT_STICKY
         }
 
@@ -286,10 +289,6 @@ class BackgroundNotificationService : Service() {
             override fun onExternalLink(url: String) = Unit
             override fun onShowCustomView(view: View?, callback: Any?) = Unit
             override fun onHideCustomView() = Unit
-            override fun onDownloadStart(
-                url: String, userAgent: String, contentDisposition: String,
-                mimeType: String, contentLength: Long,
-            ) = Unit
         }
 
     // Must be called on the main thread.

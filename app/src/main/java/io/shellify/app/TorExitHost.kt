@@ -68,6 +68,10 @@ internal class TorExitHost(private val app: ShellifyApplication) : TorExit.Host 
         app.geckoEngineManager.installState.first { it !is GeckoInstallState.Downloading && it !is GeckoInstallState.Installing }
     }
 
+    override fun hasDownloads() = !app.downloads.isIdle
+
+    override suspend fun awaitDownloads() = app.downloads.awaitIdle()
+
     override suspend fun awaitActivitiesClosed() {
         withTimeoutOrNull(CLOSE_TIMEOUT_MS) { openActivities.first { it.isEmpty() } }
     }

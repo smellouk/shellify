@@ -22,6 +22,7 @@ import kotlin.concurrent.thread
  * A web server listens on the device's own network address (Gecko never proxies loopback), and a SOCKS
  * proxy on [torPort] answers for that server itself. Whatever reaches the server's own socket has
  * therefore bypassed the proxy. Connections stay open between requests, so reuse is visible as well.
+ * A path ending in `.bin` is served as a file to download.
  */
 class FakeTorNetwork(private val page: (path: String) -> String) : Closeable {
 
@@ -89,7 +90,8 @@ class FakeTorNetwork(private val page: (path: String) -> String) : Closeable {
             while (readLine(input).isNotEmpty()) Unit
             received += Request(route, path)
             val body = page(path).toByteArray()
-            val head = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nCache-Control: no-store\r\nContent-Length: ${body.size}\r\n\r\n"
+            val type = if (path.endsWith(".bin")) "application/octet-stream" else "text/html"
+            val head = "HTTP/1.1 200 OK\r\nContent-Type: $type\r\nCache-Control: no-store\r\nContent-Length: ${body.size}\r\n\r\n"
             client.getOutputStream().apply {
                 write(head.toByteArray() + body)
                 flush()

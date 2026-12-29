@@ -47,6 +47,7 @@ interface WebViewServiceProvider {
     val deleteOldNetworkLogs: DeleteOldNetworkLogsUseCase
     val torManager: TorManager
     val torExit: TorExit
+    val downloads: DownloadController
 
     // Active-app tracking: called by WebViewActivity to coordinate with BackgroundNotificationService.
     val activeWebViewApps: StateFlow<Set<Long>>

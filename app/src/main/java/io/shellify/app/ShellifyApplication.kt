@@ -6,6 +6,7 @@ import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.backup.BackupManager
 import io.shellify.app.core.backup.BackupSettings
 import io.shellify.app.core.crypto.CryptoManager
+import io.shellify.app.core.download.PublicDownloadStore
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoNativeLoader
 import io.shellify.app.core.engine.TorManager
@@ -51,6 +52,7 @@ import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
+import io.shellify.app.presentation.webview.DownloadController
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher
 import io.shellify.app.presentation.webview.TorExit
 import io.shellify.app.presentation.webview.WebViewIntentFactoryImpl
@@ -147,6 +149,8 @@ class ShellifyApplication :
     override val torExit by lazy { TorExit(torManager, torExitHost, applicationScope) }
 
     internal suspend fun awaitDatabaseWrites() = database.awaitWrites()
+
+    override val downloads by lazy { DownloadController(this, PublicDownloadStore(this)) }
 
     val notificationRepository by lazy { NotificationRepositoryImpl(database.notificationDao()) }
     override val saveNotification by lazy { SaveNotificationUseCase(notificationRepository) }
