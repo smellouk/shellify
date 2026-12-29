@@ -25,7 +25,6 @@ import io.shellify.app.data.local.migration.MIGRATION_4_5
 import io.shellify.app.data.local.migration.MIGRATION_5_6
 import io.shellify.app.data.local.migration.MIGRATION_6_7
 import io.shellify.app.data.local.migration.MIGRATION_7_8
-import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
     entities = [
@@ -54,27 +53,18 @@ abstract class AppDatabase : RoomDatabase() {
         private var instance: AppDatabase? = null
 
         fun getInstance(context: Context, crypto: CryptoManager): AppDatabase {
-            System.loadLibrary("sqlcipher")
             return instance ?: synchronized(this) {
                 instance ?: buildDatabase(context, crypto).also { instance = it }
             }
         }
 
         private fun buildDatabase(context: Context, crypto: CryptoManager): AppDatabase {
-            // Passphrase is a random 32-byte secret encrypted at rest in SharedPreferences.
-            // Zeroed immediately after the factory copies it, before Room.build() runs.
-            val passphrase = crypto.databasePassphrase()
-            val factory = try {
-                SupportOpenHelperFactory(passphrase)
-            } finally {
-                passphrase.fill(0)
-            }
             return Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 "shellify.db",
             )
-                .openHelperFactory(factory)
+                .openHelperFactory(EncryptedOpenHelperFactory(context, crypto))
                 .addMigrations(
                     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
                 )

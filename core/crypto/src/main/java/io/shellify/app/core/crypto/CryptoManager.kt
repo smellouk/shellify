@@ -103,7 +103,8 @@ class CryptoManager(private val context: Context) {
         } else {
             val passphrase = ByteArray(32).also { SecureRandom().nextBytes(it) }
             val encryptedB64 = Base64.encodeToString(encrypt(passphrase), Base64.NO_WRAP)
-            prefs.edit().putString(PREF_DB_PASSPHRASE, encryptedB64).apply()
+            // Data encrypted with a passphrase that never reaches the disk would be lost.
+            check(prefs.edit().putString(PREF_DB_PASSPHRASE, encryptedB64).commit()) { "The passphrase could not be stored" }
             passphrase
         }
     }

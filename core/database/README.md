@@ -18,7 +18,9 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 
 | Class | Role |
 |---|---|
-| `AppDatabase` | `@Database` root: opens the SQLCipher-encrypted file; receives passphrase from `CryptoManager.databasePassphrase()`; `awaitWrites()` waits for earlier writes |
+| `AppDatabase` | `@Database` root: opens the SQLCipher-encrypted file; uses `EncryptedOpenHelperFactory`; `awaitWrites()` waits for earlier writes |
+| `EncryptedOpenHelperFactory` | Opens the file with SQLCipher; looks the key up on first use, off the main thread |
+| `DatabaseKey` | Picks the key for a file and re-encrypts files of versions up to 1.4.3 (see [SQLCipher passphrase](#sqlcipher-passphrase)) |
 | `WebAppEntity` | `@Entity(tableName = "web_apps")` with `@PrimaryKey` |
 | `CategoryEntity` | `@Entity(tableName = "categories")` with `@PrimaryKey`; `WebAppEntity` holds a `@ForeignKey` reference |
 | `WebAppDao` | `@Dao`: `getAll()`, `getAllAsFlow()`, `getById(id)`, `upsert(entity)`, `deleteById(id)` |
@@ -164,4 +166,12 @@ Commit every new `schemas/<version>.json` alongside the version bump so `Migrati
 
 ### SQLCipher passphrase
 
-The passphrase is injected at `AppDatabase` construction time by `CryptoManager.databasePassphrase()`. No plaintext passphrase appears in source code or configuration files; it is generated once per device, encrypted with the Android Keystore, and stored in `SharedPreferences`.
+The passphrase comes from `CryptoManager.databasePassphrase()` when the database is first used. No plaintext passphrase appears in source code or configuration files; it is generated once per device, encrypted with the Android Keystore, and stored in `SharedPreferences`.
+
+SQLCipher reads the passphrase array when the file is opened, not when the factory is created, so never clear the array after passing it on. Versions up to 1.4.3 did, and their files are encrypted with 32 zero bytes. `DatabaseKey` upgrades such a file on first use:
+
+1. merge the write-ahead log and copy the file to `noBackupFilesDir`
+2. re-encrypt the copy with the stored passphrase, then check that it opens and is intact
+3. rename the copy over the original
+
+If a step fails, the file keeps the old key and the next start tries again. The salt of a file that uses the stored passphrase is remembered in the `shellify_database` preferences, so later starts skip the check.
