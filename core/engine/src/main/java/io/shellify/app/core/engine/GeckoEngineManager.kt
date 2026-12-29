@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.util.Log
+import androidx.annotation.UiThread
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,9 @@ class GeckoEngineManager(private val context: Context) {
         private const val KEY_VERSION = "version"
         private const val KEY_VERIFIED = "sha256_verified"
         private const val KEY_SHA256 = "sha256_hash"
+
+        // Where GeckoView keeps its browser profile, below filesDir.
+        private const val GECKO_PROFILE_DIR = "mozilla"
 
         const val GECKO_VERSION = "140.0.20250707120347"
         private const val MAVEN_BASE = "https://maven.mozilla.org/maven2/org/mozilla/geckoview"
@@ -340,12 +344,27 @@ class GeckoEngineManager(private val context: Context) {
         return downloadAndInstall(version = target)
     }
 
+    /**
+     * Clears everything stored for [isolationId]. Only a running Gecko can do that, so it is started
+     * when this process has not used it yet: "Clear data" is mostly tapped without opening the app
+     * first, and skipping it would leave the login on disk.
+     */
+    @UiThread
     fun clearDataForContext(isolationId: String) {
-        val rt = runtime ?: return
         try {
+            val rt = runtime ?: startRuntimeForStoredData() ?: return
             rt.storageController.clearDataForSessionContext(isolationId)
         } catch (e: Exception) {
             Log.w(TAG, "clearDataForContext failed: ${e.message}")
+        }
+    }
+
+    // Null when no page was ever opened in Gecko: there is nothing to clear. Leaves the proxy
+    // properties alone, because no session is being opened here.
+    private fun startRuntimeForStoredData(): GeckoRuntime? {
+        if (!isInstalled() || !File(context.filesDir, GECKO_PROFILE_DIR).exists()) return null
+        return synchronized(this) {
+            runtime ?: runtimeFactory(ProxyConfig.None).also { runtime = it }
         }
     }
 

@@ -88,7 +88,7 @@ class GeckoEngineManagerProxyTest {
     }
 
     @Test
-    fun `G8 - clearDataForContext is a no-op when runtime has not been created`() {
+    fun `G8 - clearDataForContext is a no-op when Gecko is not installed`() {
         // No getRuntime() call — runtime is null. Must not throw.
         manager.clearDataForContext("test-isolation-id")
     }

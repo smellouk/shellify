@@ -1,0 +1,87 @@
+package io.shellify.app.core.engine
+
+import android.content.Context
+import android.os.Build
+import io.mockk.mockk
+import io.mockk.verify
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mozilla.geckoview.GeckoRuntime
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class GeckoEngineManagerClearDataTest {
+
+    private val runtime = mockk<GeckoRuntime>(relaxed = true)
+    private val context: Context = RuntimeEnvironment.getApplication()
+    private var createdRuntimes = 0
+    private lateinit var manager: GeckoEngineManager
+
+    @Before
+    fun setUp() {
+        manager = GeckoEngineManager(context)
+        manager.runtimeFactory = { createdRuntimes++; runtime }
+    }
+
+    @Test
+    fun `starts Gecko to clear data stored by an earlier process`() {
+        install()
+        createGeckoProfile()
+
+        manager.clearDataForContext("cat_1")
+        manager.clearDataForContext("iso-1")
+
+        assertEquals(1, createdRuntimes)
+        verify { runtime.storageController.clearDataForSessionContext("cat_1") }
+        verify { runtime.storageController.clearDataForSessionContext("iso-1") }
+    }
+
+    @Test
+    fun `does not start Gecko when it never stored anything`() {
+        install()
+
+        manager.clearDataForContext("cat_1")
+
+        assertEquals(0, createdRuntimes)
+    }
+
+    @Test
+    fun `does not start Gecko when its libraries are not installed`() {
+        createGeckoProfile()
+
+        manager.clearDataForContext("cat_1")
+
+        assertEquals(0, createdRuntimes)
+    }
+
+    @Test
+    fun `keeps the Tor proxy of a running session`() {
+        manager.getRuntime(ProxyConfig.Socks5("127.0.0.1", 9050))
+        try {
+            manager.clearDataForContext("cat_1")
+
+            assertEquals("127.0.0.1", System.getProperty("socksProxyHost"))
+        } finally {
+            manager.getRuntime(ProxyConfig.None)
+        }
+    }
+
+    private fun install() {
+        context.getSharedPreferences("gecko_engine", Context.MODE_PRIVATE).edit()
+            .putBoolean("installed", true)
+            .putString("version", GeckoEngineManager.GECKO_VERSION)
+            .commit()
+        val libs = File(context.filesDir, "gecko_engine/lib/${Build.SUPPORTED_ABIS.first()}").apply { mkdirs() }
+        File(libs, "libxul.so").createNewFile()
+    }
+
+    private fun createGeckoProfile() {
+        File(context.filesDir, "mozilla").mkdirs()
+    }
+}
