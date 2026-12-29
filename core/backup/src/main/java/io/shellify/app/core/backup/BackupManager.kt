@@ -32,6 +32,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+// One parameter for each part of the app that goes into the archive.
+@Suppress("LongParameterList")
 class BackupManager(
     private val context: Context,
     // Asked for each time: the recovery screen closes the database to replace its files and opens a new one.
@@ -42,6 +44,7 @@ class BackupManager(
     private val passwordManager: PasswordManager,
     private val backupSettings: BackupSettings,
     private val simpleIconsManager: SimpleIconsManager,
+    private val adBlocker: AdBlockerSetting,
 ) {
 
     private val running = MutableStateFlow(0)
@@ -207,6 +210,8 @@ class BackupManager(
         section(BackupSection.APPEARANCE, onProblem) { json.putAppearance() }
         section(BackupSection.SECURITY, onProblem) { json.putSecurity() }
         section(BackupSection.BACKUP_SETTINGS, onProblem) { json.putBackupSettings() }
+        // Not part of the appearance: it is stored elsewhere, so it survives when those settings are damaged.
+        json.put("ad_blocker", adBlocker.name)
         val iconsState = simpleIconsManager.state.value as? SimpleIconsState.Imported
         json.put("simple_icons_imported", iconsState != null)
         json.put("simple_icons_count", iconsState?.iconCount ?: 0)
@@ -382,6 +387,9 @@ class BackupManager(
         runCatching { themeManager.setDefaultEngineType(EngineType.valueOf(obj.getString("default_engine"))) }
         runCatching { themeManager.setGeckoSafeBrowsing(obj.getBoolean("gecko_safe_browsing")) }
         runCatching { themeManager.setLanguageCode(obj.getString("language_code")) }
+
+        // Older backups do not have it. The choice on this device then stays.
+        runCatching { adBlocker.restore(obj.getString("ad_blocker")) }
 
         // Security
         runCatching { passwordManager.setWipeOnFailedAttempts(obj.getBoolean("wipe_on_failed_attempts")) }

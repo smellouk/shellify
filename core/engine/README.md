@@ -43,6 +43,8 @@
 | `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |
 | `AdBlocker` | Blocks sub-resources in the System WebView engine. `shouldBlock(request, trackerBlockingEnabled)` returns an empty response for a blocked address, or null. Never blocks the main page. |
 | `AdBlockFilterCache` | The rules, in memory: a small built-in set of ad hosts and address patterns, plus the tracker hosts from `assets/easyprivacy_domains.txt`. Nothing is downloaded or saved. |
+| `AdBlockAddon` | The ad blocker add-ons a user can choose for GeckoView, and what each may ask for. |
+| `AdBlockAddonManager` / `AdBlockAddonStore` | When the chosen add-on runs, and how Gecko installs it. |
 
 ### GeckoInstallState
 
@@ -233,6 +235,29 @@ Tracking protection works per session, so each app keeps its own switch. The lis
 `GeckoEngineManager` sets the address of the lists to `shavar.services.mozilla.com`. Gecko 140 would ask Remote Settings, but Mozilla's entries there end at version 140.0a1 and go on with 141.0a1, so the release 140.0 gets no lists and blocks nothing. Check this when GeckoView is updated, and remove `TRACKING_LISTS_URL` if the default works again.
 
 Cookies are accepted from everyone (`CookieBehavior.ACCEPT_ALL`). `ACCEPT_NON_TRACKERS` would use the same lists for all apps at once, also for those with the switch off, and can break sign-in through another site.
+
+### Ad blocker add-ons for GeckoView
+
+An option in the global settings, shown once GeckoView is installed: the built-in lists alone (default) or uBlock Origin. The list of add-ons is `AdBlockAddon`. They are not part of the APK. When the user chooses one, Gecko downloads the current release from Mozilla and checks its signature. Shellify accepts only the ID in `AdBlockAddon`, a Mozilla signature, and the permissions and sites of the release that was reviewed. uBlock Origin (GPLv3) is not distributed by Shellify.
+
+**Before adding another add-on**, check which hosts it contacts and what it sends, also when nobody uses it. Shellify promises no analytics, so an add-on that reports a client ID or its use does not belong in the list.
+
+**If a later release asks for more**, the installation or update is refused and the settings say why. An installed version stays and keeps working. Look at the new permission, then extend the entry in `AdBlockAddon`.
+
+**One add-on for all apps.** Extensions belong to the `GeckoRuntime`, and there is one per process. `AdBlockAddonManager` switches the chosen add-on on or off with the ad-block switch of the app in front. GeckoView apps in the background get the same meanwhile, including those with background notifications.
+
+- At most one add-on is on: the old one is turned off before the new one starts. If an installation fails or is cancelled, the previous choice stays.
+- The first load of a page waits until the add-on is in the right state, but at most 5 seconds. Then it loads anyway.
+- A loaded page is not reloaded when another app comes to the front. Changing the switch in the app does reload.
+- Changes run one after another and each one reads the wanted state again, so after quick switching the last app in front decides.
+- **Incognito apps** never get an add-on: its storage is shared by all apps. They keep Gecko's tracking protection.
+- **Tor:** `GeckoTorRouting.Guard` turns the add-ons off, and confirms that, before the route changes. If that fails, the Tor app is not opened (`ERROR_TOR_ROUTING`). They stay off for all apps until the process ends, and cannot be installed or updated in that time.
+
+**Requests:** none before the user chooses an add-on. See the table in `docs/legal/privacy.md`. Shellify never updates an add-on by itself; the add-ons update their filter lists while they are on. Gecko answers an update check with "nothing newer" also when the check failed, so the settings only say that no update was found.
+
+**Backup and repair:** a backup carries the choice, not the add-on. After a restore on a device without the add-on, the built-in lists stay on and the settings offer the download. `checkProfile()` runs at the start of the main process and corrects the record when Gecko's profile was deleted by a repair, or when the record was lost and the add-on is still there: an add-on Shellify does not know of could not be turned off for Tor.
+
+**Known limits:** the add-on's own settings, logger and popup are not reachable. Sites can notice an ad blocker. Settings and statistics of an add-on are shared by all GeckoView apps that are not incognito. Uninstalling GeckoView leaves Gecko's profile (`filesDir/mozilla`), and the add-on with it, so remove the add-on first.
 
 ---
 

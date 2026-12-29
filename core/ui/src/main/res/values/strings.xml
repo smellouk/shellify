@@ -666,5 +666,31 @@
     <string name="webview_panic_confirm_dismiss">Cancel</string>
 
     <!-- Ad blocking on GeckoView -->
-    <string name="adblock_gecko_desc">Also blocks known trackers.</string>
+    <string name="adblock_gecko_desc">Also blocks known trackers. If you chose an ad blocker add-on in the settings of Shellify, it follows this switch too, except in incognito and Tor apps.</string>
+
+    <!-- Ad blocker add-ons on GeckoView -->
+    <string name="adblocker_title">Ad blocker for GeckoView apps</string>
+    <string name="adblocker_desc">One choice for all GeckoView apps. System WebView apps always use the built-in one.</string>
+    <string name="adblocker_built_in">Built-in</string>
+    <string name="adblocker_built_in_desc">Mozilla\'s lists of ads and trackers. No add-on.</string>
+    <string name="adblocker_ublock_origin">uBlock Origin</string>
+    <string name="adblocker_ublock_origin_desc">Add-on with many filter lists, free and open source</string>
+    <string name="adblocker_download_size">Not installed, about %d MB from addons.mozilla.org</string>
+    <string name="adblocker_download_cd">Download %s</string>
+    <string name="adblocker_note">Add-ons are off in incognito apps, and off for all apps once a Tor app was opened, until Shellify restarts. Their filter lists update by themselves.</string>
+    <string name="adblocker_check_update">Check for update</string>
+    <string name="adblocker_installing">Installing…</string>
+    <string name="adblocker_updating">Checking for an update…</string>
+    <string name="adblocker_removing">Removing…</string>
+    <string name="adblocker_version">Version %s</string>
+    <string name="adblocker_version_checked">Version %s, no update found</string>
+    <string name="adblocker_paused_by_tor">Add-ons are off now because a Tor app was opened.</string>
+    <string name="adblocker_failure_network">Download failed. Check your connection.</string>
+    <string name="adblocker_failure_rejected">Refused: the file is damaged or not signed by Mozilla.</string>
+    <string name="adblocker_failure_new_permissions">Refused: this version asks for permissions that Shellify does not know. An installed version keeps working.</string>
+    <string name="adblocker_failure_incompatible">GeckoView does not allow this version to run. Ads are blocked by the built-in lists only.</string>
+    <string name="adblocker_failure_tor">Not possible after a Tor app was opened. Restart Shellify first.</string>
+    <string name="adblocker_failure_interrupted">The last installation did not finish.</string>
+    <string name="adblocker_failure_not_restored">Used in the restored backup, but not installed here. Download it to use it.</string>
+    <string name="adblocker_failure_unknown">Something went wrong. Try again.</string>
 </resources>

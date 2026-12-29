@@ -34,7 +34,7 @@ The file is `[salt 32 bytes][nonce 12 bytes][AES-256-GCM ciphertext and tag]`. T
 ```
 ├── meta.json: format version, time, package name, API level
 ├── db/dump.sql: SQL dump of core:database
-├── settings.json: theme, language, engine, lock and backup settings
+├── settings.json: theme, language, engine, ad blocker, lock and backup settings
 ├── icons/, icon_packs/: icon files
 ├── datastore/: preference files (theme, password, backup)
 ├── shared_prefs/: language and icon pack state

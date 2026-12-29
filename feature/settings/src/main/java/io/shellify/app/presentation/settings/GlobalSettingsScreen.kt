@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -121,6 +120,8 @@ import io.shellify.app.presentation.components.ConfirmDialog
 import io.shellify.app.presentation.components.SectionLabel
 import io.shellify.app.presentation.components.SinglePasswordDialog
 import io.shellify.app.presentation.components.SurfaceCard
+import io.shellify.app.presentation.settings.components.AdBlockerItem
+import io.shellify.app.presentation.settings.components.EngineOptionRow
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.theme.GeckoWarning
 import io.shellify.app.presentation.theme.VerifiedGreen
@@ -148,6 +149,7 @@ fun GlobalSettingsScreen(
     val state by viewModel.uiState.collectAsState()
     val geckoInstallState by viewModel.geckoEngineManager.installState.collectAsState()
     val simpleIconsState by viewModel.simpleIconsManager.state.collectAsState()
+    val adBlockAddons by viewModel.geckoEngineManager.adBlockAddons.state.collectAsState()
     var showUaDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -640,6 +642,16 @@ fun GlobalSettingsScreen(
                                     }
                                 }
                         }
+                    }
+                    if (geckoInstallState is GeckoInstallState.Installed) {
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
+                        AdBlockerItem(
+                            state = adBlockAddons,
+                            onChoose = viewModel::chooseAdBlocker,
+                            onCancel = viewModel::cancelAdBlockerInstall,
+                            onUpdate = viewModel::updateAdBlocker,
+                            onRemove = viewModel::removeAdBlocker,
+                        )
                     }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
                     ListItem(
@@ -1733,51 +1745,6 @@ private fun uriToDisplayName(uriString: String): String = runCatching {
     if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0/$path"
     else "/storage/$volume/$path"
 }.getOrDefault(uriString)
-
-@Composable
-private fun EngineOptionRow(
-    selected: Boolean,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-    title: String,
-    hint: String,
-) {
-    val contentAlpha = if (enabled) 1f else 0.45f
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = Dimens.spaceXxs),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.runtime.CompositionLocalProvider(
-                LocalMinimumInteractiveComponentSize provides 0.dp
-            ) {
-                RadioButton(
-                    selected = selected,
-                    onClick = if (enabled) onClick else null,
-                    enabled = enabled,
-                    modifier = Modifier.size(Dimens.sizeMd),
-                )
-            }
-            Spacer(Modifier.width(Dimens.spaceMd))
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.Bold
-                else androidx.compose.ui.text.font.FontWeight.Normal,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
-            )
-        }
-        Text(
-            hint,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
-            modifier = Modifier.padding(start = Dimens.size4xl),
-        )
-    }
-}
-
 
 @Composable
 internal fun AccentColorRow(current: Int?, onSelect: (Int?) -> Unit) {

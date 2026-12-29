@@ -420,12 +420,22 @@ class GeckoViewEngine(
         lastApp = lastApp?.copy(adBlockEnabled = app.adBlockEnabled) ?: return
         (listOfNotNull(session) + popups.map { it.session })
             .forEach { it.settings.useTrackingProtection = app.adBlockEnabled }
+        if (canUseAddons()) engineManager.adBlockAddons.follow(app.adBlockEnabled)
     }
+
+    // An incognito session never gets an add-on, and next to a Tor app they are off for everyone.
+    private fun canUseAddons(): Boolean = lastApp?.let { !it.alwaysIncognito && !it.useTor } ?: false
 
     override fun loadUrl(url: String) {
         lastRequestedUrl = url
         if (!usesTor()) {
-            session?.loadUri(url)
+            val addons = engineManager.adBlockAddons
+            if (canUseAddons() && addons.hasAddons) {
+                // By then a crash may have replaced the session, or another page may have been asked for.
+                addons.whenSettled { if (url == lastRequestedUrl) session?.loadUri(url) }
+            } else {
+                session?.loadUri(url)
+            }
             return
         }
         engineManager.torRouting.enter { isRouted ->

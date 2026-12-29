@@ -88,7 +88,7 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
 
 ## Good to know
 
-- **Ad blocking is basic.** System WebView uses a small built-in list, GeckoView uses Mozilla's tracking protection. Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
+- **Ad blocking is basic.** System WebView uses a small built-in list, GeckoView uses Mozilla's tracking protection. For GeckoView apps you can add uBlock Origin in the settings, except for incognito and Tor apps. Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
 - **No camera, microphone or location** for websites, so voice and video calls don't work.
 - **Isolation depends on your phone.** On Android 8 to 12 with System WebView, only cookies are separate. On Android 13 or later, or with GeckoView, storage and cache are separate too.
 - **Tor needs GeckoView.** Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely. Tor hides your IP address, not who you are on a site where you sign in.
@@ -106,6 +106,8 @@ Shellify is local-first. No account, no cloud sync, no analytics, no crash repor
 | You download the brand icons or pick one | `cdn.jsdelivr.net` |
 | You install GeckoView | `maven.mozilla.org` |
 | You use a GeckoView app: tracker lists and engine settings | `shavar.services.mozilla.com`, `*.cdn.mozilla.net`, `firefox.settings.services.mozilla.com`, `detectportal.firefox.com` |
+| You choose an ad blocker add-on for GeckoView apps, or check it for an update | `addons.mozilla.org`, `versioncheck.addons.mozilla.org` |
+| An ad blocker add-on is in use: its filter lists | Servers of the add-on's project and of the list authors |
 | Translation is on for an app | `translate.googleapis.com` |
 | You use a Tor app | The Tor network |
 | You turn on Safe Browsing for GeckoView (off by default) | The Safe Browsing service GeckoView is set up with |
@@ -148,7 +150,7 @@ Checked in December 2026 against each project's own pages. Things change, so loo
 | Open source | Yes, Apache 2.0 | Yes, GPL 3.0 | No | - |
 | Price | Free | Free on GitHub and IzzyOnDroid; Plus version on Google Play is paid | Free, with one-time purchases for Premium features | Free |
 | Separate data per app | Yes. Cookies only on Android 8 to 12 with System WebView | Yes, optional sandbox | Yes, sandboxes (Premium, Android 9+) | - |
-| Ad blocking | Small built-in list | Filter lists you choose | On by default, lists update automatically, own lists with Premium | - |
+| Ad blocking | Small built-in list; uBlock Origin as an optional add-on with GeckoView | Filter lists you choose | On by default, lists update automatically, own lists with Premium | - |
 | Lock per app | Password or biometric | Biometric or screen lock | - | - |
 | Tor | Yes, with GeckoView | - | - | - |
 | Engine | System WebView or GeckoView | System WebView | System WebView | Chrome |

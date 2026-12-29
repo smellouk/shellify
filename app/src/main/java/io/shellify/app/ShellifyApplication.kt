@@ -140,7 +140,8 @@ class ShellifyApplication :
             themeManager,
             passwordManager,
             backupSettings,
-            simpleIconsManager
+            simpleIconsManager,
+            AdBlockerBackup { geckoEngineManager.adBlockAddons },
         )
     }
 
@@ -281,6 +282,7 @@ class ShellifyApplication :
         if (work.shouldLoadGecko) crashGuard?.loadGecko(::injectAndLoadGeckoView) ?: injectAndLoadGeckoView()
         if (work.isMainProcess) {
             pruneDatabase()
+            geckoEngineManager.adBlockAddons.checkProfile()
             followSafeBrowsingSetting()
             followBackupSettings()
         }

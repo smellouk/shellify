@@ -35,6 +35,17 @@ class GeckoTorRouting internal constructor(
 
     private val switching = Mutex()
 
+    /** Whatever must be out of the way before Gecko goes on Tor. */
+    internal interface Guard {
+        /** Returns false if it could not get out of the way; Gecko then stays off Tor and the Tor app is refused. */
+        suspend fun onEnteringTor(): Boolean
+
+        /** Gecko is not on Tor after all. */
+        fun onTorRefused()
+    }
+
+    internal var guard: Guard? = null
+
     // Written under the lock only.
     private var torPort = NO_PORT
 
@@ -82,9 +93,13 @@ class GeckoTorRouting internal constructor(
 
     private suspend fun ensureTor(): Boolean = switching.withLock {
         if (!isTor.value) {
-            _isTor.value = switchTo(ProxyConfig.Socks5(TOR_HOST, torPort))
-            // No Tor app has sent anything yet, and half-applied settings would cut off plain apps.
-            if (!isTor.value) switchTo(ProxyConfig.None)
+            val isClear = guard?.onEnteringTor() ?: true
+            _isTor.value = isClear && switchTo(ProxyConfig.Socks5(TOR_HOST, torPort))
+            if (!isTor.value) {
+                // No Tor app has sent anything yet, and half-applied settings would cut off plain apps.
+                switchTo(ProxyConfig.None)
+                guard?.onTorRefused()
+            }
         }
         isTor.value
     }

@@ -618,5 +618,31 @@
     <string name="create_shortcut_empty_desc">أضف موقعًا في Shellify أولًا، ثم أضف اختصاره هنا.</string>
 
     <!-- Ad blocking on GeckoView -->
-    <string name="adblock_gecko_desc">يحجب أيضاً أدوات التتبع المعروفة.</string>
+    <string name="adblock_gecko_desc">يحجب أيضاً أدوات التتبع المعروفة. وإذا اخترت إضافة لحجب الإعلانات في إعدادات Shellify فإنها تتبع هذا المفتاح أيضاً، باستثناء تطبيقات التصفح المتخفي وتطبيقات Tor.</string>
+
+    <!-- Ad blocker add-ons on GeckoView -->
+    <string name="adblocker_title">حاجب الإعلانات لتطبيقات GeckoView</string>
+    <string name="adblocker_desc">اختيار واحد لجميع تطبيقات GeckoView. أما تطبيقات WebView النظام فتستخدم دائماً الحاجب المدمج.</string>
+    <string name="adblocker_built_in">المدمج</string>
+    <string name="adblocker_built_in_desc">قوائم Mozilla للإعلانات وأدوات التتبع. دون إضافة.</string>
+    <string name="adblocker_ublock_origin">uBlock Origin</string>
+    <string name="adblocker_ublock_origin_desc">إضافة بقوائم تصفية كثيرة، مجانية ومفتوحة المصدر</string>
+    <string name="adblocker_download_size">غير مثبَّت، نحو %d ميغابايت من addons.mozilla.org</string>
+    <string name="adblocker_download_cd">تنزيل %s</string>
+    <string name="adblocker_note">تتوقف الإضافات في تطبيقات التصفح المتخفي، وفي جميع التطبيقات بعد فتح تطبيق Tor حتى إعادة تشغيل Shellify. وتُحدَّث قوائم التصفية تلقائياً.</string>
+    <string name="adblocker_check_update">البحث عن تحديث</string>
+    <string name="adblocker_installing">جارٍ التثبيت…</string>
+    <string name="adblocker_updating">جارٍ البحث عن تحديث…</string>
+    <string name="adblocker_removing">جارٍ الإزالة…</string>
+    <string name="adblocker_version">الإصدار %s</string>
+    <string name="adblocker_version_checked">الإصدار %s، لم يُعثر على تحديث</string>
+    <string name="adblocker_paused_by_tor">الإضافات متوقفة الآن لأن تطبيق Tor قد فُتح.</string>
+    <string name="adblocker_failure_network">فشل التنزيل. تحقق من اتصالك.</string>
+    <string name="adblocker_failure_rejected">مرفوض: الملف تالف أو غير موقَّع من Mozilla.</string>
+    <string name="adblocker_failure_new_permissions">مرفوض: يطلب هذا الإصدار أذونات لا يعرفها Shellify. ويستمر عمل الإصدار المثبَّت إن وُجد.</string>
+    <string name="adblocker_failure_incompatible">لا يسمح GeckoView بتشغيل هذا الإصدار. تُحجب الإعلانات بالقوائم المدمجة فقط.</string>
+    <string name="adblocker_failure_tor">غير ممكن بعد فتح تطبيق Tor. أعد تشغيل Shellify أولاً.</string>
+    <string name="adblocker_failure_interrupted">لم يكتمل التثبيت الأخير.</string>
+    <string name="adblocker_failure_not_restored">مستخدمة في النسخة الاحتياطية المستعادة، لكنها غير مثبتة هنا. نزّلها لاستخدامها.</string>
+    <string name="adblocker_failure_unknown">حدث خطأ ما. حاول مرة أخرى.</string>
 </resources>

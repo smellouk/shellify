@@ -40,6 +40,35 @@ class GeckoTorRoutingTest {
     }
 
     @Test
+    fun `the guard is asked before the proxy is touched`() = runTest {
+        val routing = routing()
+        var writesBefore = -1
+        routing.guard = guard { writesBefore = prefs.writes.size; true }
+
+        assertTrue(routing.enter())
+
+        assertEquals(0, writesBefore)
+    }
+
+    @Test
+    fun `a guard that refuses keeps the Tor app closed`() = runTest {
+        val routing = routing()
+        var refusals = 0
+        routing.guard = guard(onRefused = { refusals++ }) { false }
+
+        assertFalse(routing.enter())
+
+        assertFalse(routing.isTor.value)
+        assertFalse(isOnTor())
+        assertEquals(1, refusals)
+    }
+
+    private fun guard(onRefused: () -> Unit = {}, onEntering: () -> Boolean) = object : GeckoTorRouting.Guard {
+        override suspend fun onEnteringTor() = onEntering()
+        override fun onTorRefused() = onRefused()
+    }
+
+    @Test
     fun `without a connected daemon Gecko is given a port that no app can open`() = runTest {
         val routing = routing()
         assertTrue(routing.enter())

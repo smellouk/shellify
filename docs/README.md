@@ -94,5 +94,7 @@ The privacy policy lists the outbound destinations the app may contact. Any new 
 | Download Gecko engine (user-initiated) | `maven.mozilla.org` |
 | In-page translation (if enabled by user) | `translate.googleapis.com` |
 | Tracker lists and engine settings of GeckoView | `shavar.services.mozilla.com`, `*.cdn.mozilla.net`, `firefox.settings.services.mozilla.com`, `detectportal.firefox.com` |
+| Install or update an ad blocker add-on for GeckoView (user-initiated) | `addons.mozilla.org`, `versioncheck.addons.mozilla.org` |
+| Filter lists of that add-on (if installed and in use) | Servers of the add-on's project and of the list authors |
 | Tor routing (if enabled for a web app) | Tor network |
 | Web content | Any site the user opens (governed by that site) |

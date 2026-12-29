@@ -8,6 +8,7 @@ import io.shellify.app.core.backup.BackupManager
 import io.shellify.app.core.backup.BackupSchedule
 import io.shellify.app.core.backup.BackupSettings
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.core.engine.AdBlockAddon
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconsManager
@@ -378,6 +379,11 @@ class GlobalSettingsViewModel(
         }
         geckoEngineManager.uninstall()
     }
+
+    fun chooseAdBlocker(addon: AdBlockAddon?) = geckoEngineManager.adBlockAddons.choose(addon)
+    fun cancelAdBlockerInstall() = geckoEngineManager.adBlockAddons.cancelInstall()
+    fun updateAdBlocker(addon: AdBlockAddon) = geckoEngineManager.adBlockAddons.update(addon)
+    fun removeAdBlocker(addon: AdBlockAddon) = geckoEngineManager.adBlockAddons.remove(addon)
 
     // ── Simple Icons ──────────────────────────────────────────────────────────
 

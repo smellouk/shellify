@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.mockk.every
 import io.mockk.mockk
+import io.shellify.app.core.engine.AdBlockAddonState
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.iconpack.SimpleIconsManager
@@ -48,6 +49,7 @@ class GlobalSettingsScreenScreenshotTest {
     private fun buildVm(state: GlobalSettingsUiState): GlobalSettingsViewModel {
         val gecko = mockk<GeckoEngineManager>(relaxed = true).also {
             every { it.installState } returns MutableStateFlow(GeckoInstallState.NotInstalled)
+            every { it.adBlockAddons.state } returns MutableStateFlow(AdBlockAddonState())
         }
         val simpleIcons = mockk<SimpleIconsManager>(relaxed = true).also {
             every { it.state } returns MutableStateFlow(SimpleIconsState.NotImported)

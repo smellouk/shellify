@@ -864,9 +864,10 @@
           </span>
           <h3>Ads and trackers</h3>
         </div>
-        <p>Asks a few well-known ad and tracker hosts for a tiny image, only when you tap a button. With ad blocking on, the ad hosts must be blocked, and with it off everything must load. On System WebView the tracker hosts need tracker blocking as well. GeckoView gets its lists about a minute after its first start. The control must always load; if it does not, you are offline.</p>
+        <p>Asks a few well-known ad and tracker hosts for a tiny image, only when you tap a button. With ad blocking on, the ad hosts must be blocked, and with it off everything must load. On System WebView the tracker hosts need tracker blocking as well. GeckoView gets its lists about a minute after its first start. Only an ad blocker add-on hides the sample element. The control must always load; if it does not, you are offline.</p>
         <button class="btn-tool primary"   onclick="testFilter('ads')">Test ad hosts</button>
         <button class="btn-tool secondary" onclick="testFilter('trackers')">Test tracker hosts</button>
+        <button class="btn-tool secondary" onclick="testCosmeticFilter()">Test hidden elements</button>
       </div>
 
     </div><!-- /.tool-grid -->
@@ -1578,6 +1579,17 @@ async function testFilter(kind) {
   for (const url of FILTER_SAMPLES[kind]) {
     filterLog(new URL(url).host + ': ' + (await loadsImage(url) ? 'loaded' : 'blocked'));
   }
+}
+
+function testCosmeticFilter() {
+  const sample = document.createElement('div');
+  sample.className = 'adsbox-square';
+  sample.textContent = 'sample';
+  document.body.appendChild(sample);
+  setTimeout(() => {
+    filterLog('sample element: ' + (sample.offsetHeight ? 'visible' : 'hidden'));
+    sample.remove();
+  }, 1000);
 }
 
 // ── Passkeys ───────────────────────────────────────────

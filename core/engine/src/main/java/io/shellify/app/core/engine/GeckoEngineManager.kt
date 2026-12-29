@@ -6,7 +6,9 @@ import android.util.Log
 import androidx.annotation.MainThread
 import androidx.annotation.UiThread
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +47,7 @@ class GeckoEngineManager(private val context: Context) {
         private const val KEY_SHA256 = "sha256_hash"
 
         // Where GeckoView keeps its browser profile, below filesDir.
-        private const val GECKO_PROFILE_DIR = "mozilla"
+        internal const val GECKO_PROFILE_DIR = "mozilla"
 
         // The answers have no flag of their own. SITE_SETTINGS has them, but would delete the permissions too.
         private const val CLEAR_CERTIFICATE_ANSWERS =
@@ -100,8 +102,15 @@ class GeckoEngineManager(private val context: Context) {
     // Override in tests to supply mock GeckoRuntime instances without calling GeckoRuntime.create().
     internal var runtimeFactory: () -> GeckoRuntime = ::buildRuntime
 
+    /** The optional ad blocker add-ons, which live in the runtime and so serve all Gecko apps at once. */
+    val adBlockAddons = AdBlockAddonManager(
+        store = GeckoAdBlockAddonStore(::getRuntime),
+        record = AdBlockAddonPreferences(context),
+        scope = CoroutineScope(Dispatchers.Main + SupervisorJob()),
+    )
+
     /** Whether the runtime's traffic goes through Tor. Tor sessions must enter it before they open. */
-    var torRouting = GeckoTorRouting()
+    var torRouting = GeckoTorRouting().also { it.guard = adBlockAddons }
         internal set
 
     private val prefs: SharedPreferences =

@@ -618,5 +618,31 @@
     <string name="create_shortcut_empty_desc">Ajoutez d\'abord un site dans Shellify, puis ajoutez son raccourci ici.</string>
 
     <!-- Ad blocking on GeckoView -->
-    <string name="adblock_gecko_desc">Bloque aussi les traceurs connus.</string>
+    <string name="adblock_gecko_desc">Bloque aussi les traceurs connus. Si vous avez choisi un module de blocage dans les réglages de Shellify, il suit aussi ce réglage, sauf dans les applications incognito et Tor.</string>
+
+    <!-- Ad blocker add-ons on GeckoView -->
+    <string name="adblocker_title">Bloqueur de publicités des applications GeckoView</string>
+    <string name="adblocker_desc">Un seul choix pour toutes les applications GeckoView. Celles qui utilisent la WebView du système gardent le bloqueur intégré.</string>
+    <string name="adblocker_built_in">Intégré</string>
+    <string name="adblocker_built_in_desc">Les listes de publicités et de traceurs de Mozilla. Aucun module.</string>
+    <string name="adblocker_ublock_origin">uBlock Origin</string>
+    <string name="adblocker_ublock_origin_desc">Module avec de nombreuses listes de filtres, gratuit et open source</string>
+    <string name="adblocker_download_size">Non installé, environ %d Mo depuis addons.mozilla.org</string>
+    <string name="adblocker_download_cd">Télécharger %s</string>
+    <string name="adblocker_note">Les modules sont désactivés dans les applications incognito, et dans toutes les applications dès qu\'une application Tor a été ouverte, jusqu\'au redémarrage de Shellify. Leurs listes de filtres se mettent à jour toutes seules.</string>
+    <string name="adblocker_check_update">Rechercher une mise à jour</string>
+    <string name="adblocker_installing">Installation…</string>
+    <string name="adblocker_updating">Recherche d\'une mise à jour…</string>
+    <string name="adblocker_removing">Suppression…</string>
+    <string name="adblocker_version">Version %s</string>
+    <string name="adblocker_version_checked">Version %s, aucune mise à jour trouvée</string>
+    <string name="adblocker_paused_by_tor">Les modules sont désactivés pour le moment, car une application Tor a été ouverte.</string>
+    <string name="adblocker_failure_network">Échec du téléchargement. Vérifiez votre connexion.</string>
+    <string name="adblocker_failure_rejected">Refusé : le fichier est endommagé ou n\'est pas signé par Mozilla.</string>
+    <string name="adblocker_failure_new_permissions">Refusé : cette version demande des autorisations que Shellify ne connaît pas. Une version déjà installée continue de fonctionner.</string>
+    <string name="adblocker_failure_incompatible">GeckoView n\'autorise pas l\'exécution de cette version. Seules les listes intégrées bloquent les publicités.</string>
+    <string name="adblocker_failure_tor">Impossible après l\'ouverture d\'une application Tor. Redémarrez d\'abord Shellify.</string>
+    <string name="adblocker_failure_interrupted">La dernière installation ne s\'est pas terminée.</string>
+    <string name="adblocker_failure_not_restored">Utilisé dans la sauvegarde restaurée, mais pas installé ici. Téléchargez-le pour l\'utiliser.</string>
+    <string name="adblocker_failure_unknown">Une erreur s\'est produite. Réessayez.</string>
 </resources>

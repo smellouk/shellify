@@ -11,6 +11,7 @@ KEEP SITES APART
 
 BLOCK AND PROTECT
 - Blocks common ads and trackers, on or off per app
+- Optional uBlock Origin add-on with the GeckoView engine, not used by incognito or Tor apps
 - Lock an app with a password, your fingerprint or your face
 - Optional protection against screenshots
 - Network log: see which addresses a web app contacted
@@ -35,6 +36,7 @@ GOOD TO KNOW
 - Websites can't use the camera, the microphone or your location.
 - Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely.
 - GeckoView is an optional download from Mozilla (maven.mozilla.org).
+- uBlock Origin is an optional download from Mozilla (addons.mozilla.org). While it is on, it updates its filter lists by itself.
 - Translation is off by default. If you turn it on, the text of the page is sent to Google Translate.
 - Icons may be loaded from Google's icon service when a website has none, and brand icons from cdn.jsdelivr.net.
 

@@ -11,6 +11,7 @@ SÉPARER LES SITES
 
 BLOQUER ET PROTÉGER
 - Bloque les publicités et traceurs courants, activable par appli
+- uBlock Origin en option avec le moteur GeckoView, non utilisé par les applis en navigation privée ou Tor
 - Verrouillage par mot de passe, empreinte ou visage
 - Protection facultative contre les captures d'écran
 - Journal réseau : voyez quelles adresses une appli web a contactées
@@ -35,6 +36,7 @@ BON À SAVOIR
 - Les sites ne peuvent pas utiliser la caméra, le micro ni votre position.
 - Dès que vous ouvrez une appli Tor, toutes les applis GeckoView passent par Tor jusqu'à la fermeture complète de Shellify.
 - GeckoView est un téléchargement facultatif depuis Mozilla (maven.mozilla.org).
+- uBlock Origin est un téléchargement facultatif depuis Mozilla (addons.mozilla.org). Quand il est actif, il met à jour ses listes de filtres lui-même.
 - La traduction est désactivée par défaut. Si vous l'activez, le texte de la page est envoyé à Google Traduction.
 - Une icône peut être chargée depuis le service d'icônes de Google si le site n'en a pas, et les icônes de marque depuis cdn.jsdelivr.net.
 

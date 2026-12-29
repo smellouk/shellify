@@ -121,6 +121,7 @@ class GlobalSettingsViewModel(
 | Language (en/fr/ar) | `ThemeManager.selectedLanguage` → DataStore + `AppCompatDelegate` |
 | Backup location + schedule | `BackupManager` |
 | GeckoView install / uninstall | `GeckoEngineManager.install()` / `.uninstall()` |
+| Ad blocker for GeckoView apps: choose / cancel / update / remove (`AdBlockerItem`, shown once GeckoView is installed) | `GeckoEngineManager.adBlockAddons` |
 | Wipe all data | `WipeAllData` use case → clears Room DB + DataStore + isolated profiles |
 
 ### `GlobalSettingsScreen`

@@ -62,6 +62,8 @@ Shellify only communicates with external servers for specific functional purpose
 | In-page translation (if enabled) | `translate.googleapis.com` | Text of the page + target language |
 | Check for a newer Gecko engine (Shellify 1.4.3 and older only, when you open the settings) | `maven.mozilla.org` | HTTP GET request |
 | Tracker lists and engine settings of GeckoView (while you use a GeckoView app) | `shavar.services.mozilla.com`, `*.cdn.mozilla.net`, `firefox.settings.services.mozilla.com`, `detectportal.firefox.com` | HTTP requests for lists and settings, with the engine version |
+| Install or update an ad blocker add-on for GeckoView (optional, user-initiated) | `addons.mozilla.org`, `versioncheck.addons.mozilla.org` | HTTP GET request; an update check includes the add-on and the engine version |
+| Filter lists of uBlock Origin (only if you chose it, automatic) | `ublockorigin.github.io`, `ublockorigin.pages.dev`, `cdn.jsdelivr.net`, `raw.githubusercontent.com`, `publicsuffix.org`, `pgl.yoyo.org`, `malware-filter.gitlab.io`, `curbengh.github.io`, `filters.adtidy.org` | HTTP GET request for the lists, without a user ID or usage data. Lists for the language of your device can come from other servers of their authors |
 | Safe Browsing for GeckoView (if enabled) | The Safe Browsing provider set up in GeckoView | Requests that check websites against lists of dangerous sites |
 | Tor routing (if enabled for a web app) | Tor network | Traffic of web apps opened with the GeckoView engine, encrypted between Tor relays |
 | Web content | Any website you choose to open | Governed by that website, not by Shellify |
