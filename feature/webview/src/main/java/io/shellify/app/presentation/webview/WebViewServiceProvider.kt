@@ -17,6 +17,7 @@ import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetNotificationsUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.LogNetworkRequestUseCase
+import io.shellify.app.domain.usecase.ObserveSessionPartitionUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
@@ -35,6 +36,7 @@ interface WebViewServiceProvider {
     val notificationDispatcher: PwaNotificationDispatcher?
     val getCategoryById: GetCategoryByIdUseCase
     val resolveIsolationId: ResolveIsolationIdUseCase
+    val observeSessionPartition: ObserveSessionPartitionUseCase
     val saveNotification: SaveNotificationUseCase
     val getNotifications: GetNotificationsUseCase
     val deleteOldNotifications: DeleteOldNotificationsUseCase

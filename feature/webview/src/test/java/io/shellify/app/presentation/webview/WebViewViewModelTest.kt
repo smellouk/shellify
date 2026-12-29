@@ -8,6 +8,7 @@ import io.mockk.mockk
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
 import kotlinx.coroutines.Dispatchers
@@ -258,6 +259,22 @@ class WebViewViewModelTest {
         verify(exactly = 1) { isolationManager.discardSession("ephemeral") }
         verify(exactly = 0) { isolationManager.flush(any()) }
         verify(exactly = 0) { isolationManager.onSessionEnd(any(), any()) }
+    }
+
+    @Test
+    fun `a session has left its partition when the app resolves to another one`() {
+        val vm = newSharedVm()
+        assertFalse(vm.hasLeftPartition(SessionPartition("cat_1", isIncognito = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("cat_2", isIncognito = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = true)))
+    }
+
+    @Test
+    fun `an incognito session only leaves its partition when incognito is switched off`() {
+        val vm = newSharedVm(app.copy(isolationId = "private", alwaysIncognito = true), sessionIsolationId = "ephemeral")
+        assertFalse(vm.hasLeftPartition(SessionPartition("private", isIncognito = true)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false)))
     }
 
     private fun newSharedVm(

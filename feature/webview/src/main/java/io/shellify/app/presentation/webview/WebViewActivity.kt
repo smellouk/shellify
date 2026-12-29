@@ -86,6 +86,7 @@ import io.shellify.app.core.webbridge.TranslateBridge
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.theme.IncognitoPurple
@@ -104,6 +105,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -284,6 +287,15 @@ class WebViewActivity : FragmentActivity() {
 
         val factory = WebViewViewModel.Factory(pwaApp, app, requestedIsolationId)
         viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
+        if (appId != -1L && webAppOverride == null) {
+            if (viewModel.hasLeftPartition(SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito))) {
+                // Survived a recreation, but belongs to the old partition: end that session for real.
+                viewModel.onSessionEnd()
+                viewModelStore.clear()
+                viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
+            }
+            restartWhenPartitionChanges(app, appId)
+        }
         // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
         val sessionIsolationId = viewModel.sessionIsolationId
         // Store Tor release metadata at activity scope so onStop can call torManager.releaseApp
@@ -1167,6 +1179,20 @@ class WebViewActivity : FragmentActivity() {
         window.statusBarColor = color
         statusBarScrim?.let { container.removeView(it) }
         statusBarScrim = null
+    }
+
+    /**
+     * An engine cannot change partition once created, and reopening an app only brings its running
+     * activity to the front. Without this, an app would stay in the shared session after sharing was
+     * switched off, its category changed, or the category was deleted.
+     */
+    private fun restartWhenPartitionChanges(app: WebViewServiceProvider, appId: Long) {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                app.observeSessionPartition(appId).filterNotNull().first { viewModel.hasLeftPartition(it) }
+                recreate()
+            }
+        }
     }
 
     @Suppress("DEPRECATION")

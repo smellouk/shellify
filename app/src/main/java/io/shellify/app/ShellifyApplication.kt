@@ -42,6 +42,7 @@ import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
 import io.shellify.app.domain.usecase.LogNetworkRequestUseCase
+import io.shellify.app.domain.usecase.ObserveSessionPartitionUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveCategoryUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
@@ -86,6 +87,9 @@ class ShellifyApplication : Application(), WebViewServiceProvider, LinkDispatche
     val getCategories by lazy { GetCategoriesUseCase(categoryRepository) }
     override val getCategoryById by lazy { GetCategoryByIdUseCase(categoryRepository) }
     override val resolveIsolationId by lazy { ResolveIsolationIdUseCase() }
+    override val observeSessionPartition by lazy {
+        ObserveSessionPartitionUseCase(webAppRepository, categoryRepository, resolveIsolationId)
+    }
     val saveCategory by lazy { SaveCategoryUseCase(categoryRepository) }
     val deleteCategory by lazy { DeleteCategoryUseCase(categoryRepository) }
     val deleteAllCategories by lazy { DeleteAllCategoriesUseCase(categoryRepository) }

@@ -19,6 +19,7 @@ import io.shellify.app.domain.model.WebApp
 import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -45,6 +46,10 @@ class BackgroundNotificationService : Service() {
     // Accessed exclusively on the main thread.
     private var backgroundSession: GeckoSession? = null
     private var backgroundAppId: Long = -1L
+    private var backgroundIsolationId: String? = null
+
+    // Follows the partition of the app the service was last started for.
+    private var sessionJob: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // MUST be the very first statement: Android will ANR if startForeground is not
@@ -52,6 +57,7 @@ class BackgroundNotificationService : Service() {
         startForeground(SERVICE_NOTIFICATION_ID, buildServiceNotification(null))
 
         if (intent?.action == ACTION_STOP) {
+            sessionJob?.cancel()
             closeBackgroundSession()
             stopSelf()
             return START_NOT_STICKY
@@ -63,7 +69,8 @@ class BackgroundNotificationService : Service() {
             return START_NOT_STICKY
         }
 
-        scope.launch { manageSession(appId) }
+        sessionJob?.cancel()
+        sessionJob = scope.launch { manageSession(appId) }
         return START_STICKY
     }
 
@@ -90,51 +97,61 @@ class BackgroundNotificationService : Service() {
             return
         }
 
-        // Same partition as the Activity, or a shared-space app would run logged out here. The app
-        // itself keeps its private id, which also names its notification channel.
-        val category = webApp.categoryId?.let { provider.getCategoryById(it) }
-        val isolationId = provider.resolveIsolationId(webApp, category)
-
-        // Activity is gone — open a background session to keep receiving notifications.
-        withContext(Dispatchers.Main) {
-            if (backgroundSession != null && backgroundAppId == appId) {
-                Log.d(TAG, "Background session already running for $appId")
-                return@withContext
-            }
-            // Close any session left over from a different app.
-            backgroundSession?.close()
-            backgroundSession = null
-
-            val dispatcher = provider.notificationDispatcher ?: run {
-                Log.w(TAG, "No dispatcher available; skipping background session")
-                return@withContext
-            }
-
-            val cb = buildCallback(webApp, dispatcher)
-            // Apply the correct proxy config so system properties are set before session.open().
-            val proxyConfig = if (webApp.useTor) ProxyConfig.Socks5("127.0.0.1", 9050) else ProxyConfig.None
-            val runtime = provider.geckoEngineManager.getRuntime(proxyConfig)
-
-            runtime.setWebNotificationDelegate(object : WebNotificationDelegate {
-                override fun onShowNotification(notification: WebNotification) {
-                    val title = notification.title ?: return
-                    cb.onNotificationReceived(title, notification.text, notification.imageUrl, notification.tag)
+        // Activity is gone — open a background session to keep receiving notifications. It runs in the
+        // same partition as the Activity, or a shared-space app would be logged out here, and moves
+        // when the partition changes. The app itself keeps its private id, which also names its
+        // notification channel.
+        provider.observeSessionPartition(appId).collect { partition ->
+            withContext(Dispatchers.Main) {
+                if (partition == null || partition.isIncognito) {
+                    closeBackgroundSession()
+                    stopSelf()
+                } else {
+                    openBackgroundSession(provider, webApp, partition.isolationId)
                 }
-                override fun onCloseNotification(notification: WebNotification) = Unit
-            })
-
-            val settings = GeckoSessionSettings.Builder()
-                .contextId(isolationId)
-                .build()
-            val session = GeckoSession(settings)
-            session.open(runtime)
-            NotificationDelegateFactory.attach(session, cb)
-            session.loadUri(webApp.url)
-
-            backgroundSession = session
-            backgroundAppId = appId
-            Log.i(TAG, "Background session started for ${webApp.name} (appId=$appId)")
+            }
         }
+    }
+
+    // Must be called on the main thread.
+    private fun openBackgroundSession(provider: WebViewServiceProvider, webApp: WebApp, isolationId: String) {
+        if (backgroundSession != null && backgroundAppId == webApp.id && backgroundIsolationId == isolationId) {
+            Log.d(TAG, "Background session already running for ${webApp.id}")
+            return
+        }
+        // Close any session left over from a different app or partition.
+        closeBackgroundSession()
+
+        val dispatcher = provider.notificationDispatcher ?: run {
+            Log.w(TAG, "No dispatcher available; skipping background session")
+            return
+        }
+
+        val cb = buildCallback(webApp, dispatcher)
+        // Apply the correct proxy config so system properties are set before session.open().
+        val proxyConfig = if (webApp.useTor) ProxyConfig.Socks5("127.0.0.1", 9050) else ProxyConfig.None
+        val runtime = provider.geckoEngineManager.getRuntime(proxyConfig)
+
+        runtime.setWebNotificationDelegate(object : WebNotificationDelegate {
+            override fun onShowNotification(notification: WebNotification) {
+                val title = notification.title ?: return
+                cb.onNotificationReceived(title, notification.text, notification.imageUrl, notification.tag)
+            }
+            override fun onCloseNotification(notification: WebNotification) = Unit
+        })
+
+        val settings = GeckoSessionSettings.Builder()
+            .contextId(isolationId)
+            .build()
+        val session = GeckoSession(settings)
+        session.open(runtime)
+        NotificationDelegateFactory.attach(session, cb)
+        session.loadUri(webApp.url)
+
+        backgroundSession = session
+        backgroundAppId = webApp.id
+        backgroundIsolationId = isolationId
+        Log.i(TAG, "Background session started (appId=${webApp.id})")
     }
 
     private fun buildCallback(webApp: WebApp, dispatcher: PwaNotificationDispatcher): BrowserEngineCallback =
@@ -171,6 +188,7 @@ class BackgroundNotificationService : Service() {
         backgroundSession?.close()
         backgroundSession = null
         backgroundAppId = -1L
+        backgroundIsolationId = null
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

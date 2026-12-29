@@ -178,6 +178,8 @@ When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_IN
 
 The partition a session runs in (private, category shared space, or ephemeral) is `viewModel.sessionIsolationId`. Never write it into `app.isolationId`: the ViewModel saves the whole `WebApp`, so the app would permanently lose its private partition.
 
+An engine keeps the partition it was created with, and reopening an app only brings its running activity to the front. While visible, the Activity therefore follows `ObserveSessionPartitionUseCase` and calls `recreate()` once `viewModel.hasLeftPartition(...)` is true (sharing toggled, category changed or deleted, incognito toggled). The new instance ends the old session, drops the old ViewModel and opens the right partition; the page restarts at the app's URL. `BackgroundNotificationService` follows the same flow and reopens its GeckoView session.
+
 ### Control center rows
 
 `WebViewControlCenterSheet` gained two new rows:

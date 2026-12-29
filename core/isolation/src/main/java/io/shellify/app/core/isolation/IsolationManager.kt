@@ -7,8 +7,11 @@ import android.webkit.WebView
 import io.shellify.app.core.crypto.CryptoManager
 import io.shellify.app.core.engine.GeckoEngineManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -32,6 +35,10 @@ class IsolationManager(
     val cookieJarManager = CookieJarManager(context, crypto)
     private val scope = CoroutineScope(Dispatchers.Main)
 
+    // API < 33 has one cookie jar for all apps: the session that ends must be saved out of it before
+    // the next one is restored into it, or the next app gets the wrong cookies.
+    private val jarLock = Mutex()
+
     /**
      * Must be called BEFORE the WebView is attached to a window.
      * On API 33+ assigns the named profile; no-op on older APIs.
@@ -48,7 +55,7 @@ class IsolationManager(
      */
     suspend fun restoreSession(isolationId: String) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            cookieJarManager.restoreFor(isolationId)
+            jarLock.withLock { cookieJarManager.restoreFor(isolationId) }
         }
     }
 
@@ -74,23 +81,28 @@ class IsolationManager(
             // flush — without it a session can be lost across app/process restarts (and not shared).
             scope.launch { WebViewProfileManager.flush(isolationId) }
         } else {
-            scope.launch { cookieJarManager.saveAndClearFor(isolationId, visitedUrls) }
+            // Undispatched: takes the lock now, ahead of a session that starts right after this call.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                jarLock.withLock { cookieJarManager.saveAndClearFor(isolationId, visitedUrls) }
+            }
         }
     }
 
     /** Ends an ephemeral session: its partition is cleared instead of saved. */
     fun discardSession(isolationId: String) {
-        scope.launch { clearData(isolationId) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { clearData(isolationId) }
     }
 
     suspend fun clearData(isolationId: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             WebViewProfileManager.deleteProfile(isolationId)
         } else {
-            val cm = CookieManager.getInstance()
-            cm.removeAllCookies(null)
-            cm.flush()
-            cookieJarManager.deleteFor(isolationId)
+            jarLock.withLock {
+                val cm = CookieManager.getInstance()
+                cm.removeAllCookies(null)
+                cm.flush()
+                cookieJarManager.deleteFor(isolationId)
+            }
         }
         withContext(Dispatchers.Main) { geckoEngineManager?.clearDataForContext(isolationId) }
     }

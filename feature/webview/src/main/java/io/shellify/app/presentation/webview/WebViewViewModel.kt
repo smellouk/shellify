@@ -11,6 +11,7 @@ import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
@@ -189,6 +190,14 @@ class WebViewViewModel(
             clearSessionData()
             _commands.emit(WebViewCommand.LoadUrl(app.url))
         }
+    }
+
+    /** True when the app must now run elsewhere than in the partition this session was opened with. */
+    fun hasLeftPartition(current: SessionPartition): Boolean = when {
+        current.isIncognito != initialApp.alwaysIncognito -> true
+        // An incognito session has its own ephemeral id, which never equals the stored one.
+        current.isIncognito -> false
+        else -> current.isolationId != sessionIsolationId
     }
 
     private suspend fun clearSessionData() {
