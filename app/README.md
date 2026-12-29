@@ -9,6 +9,7 @@ The `:app` module is the entry point for Shellify. It owns no business logic of 
 Key files:
 
 - `ShellifyApplication.kt` — custom `Application` subclass; manual DI container using `lazy val`s; implements `WebViewServiceProvider`
+- `StartupWork.kt` — which part of the startup work each process needs; Android runs `ShellifyApplication` in all of them
 - `TorExitHost.kt` — what `TorExit` (`feature:webview`) needs from the application to end the process
 - `presentation/ReopenActivity.kt` — opens again what the user opened while the process was ending; runs in its own process
 - `presentation/MainActivity.kt` — single Compose activity; edge-to-edge, locale wrapping, theme reveal animation, `FLAG_SECURE` screenshot protection, deep-link handling

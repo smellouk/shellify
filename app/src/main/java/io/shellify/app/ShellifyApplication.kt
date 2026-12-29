@@ -184,12 +184,17 @@ class ShellifyApplication :
         super.onCreate()
         torExitHost = TorExitHost(this)
         PwaShortcutManager.init(ShortcutActivity::class.java)
-        // Preload all GeckoView .so files for every process (main + tab/gpu children).
+        val work = StartupWork.of(packageName, currentProcessName())
+        // Preload all GeckoView .so files for every process that uses them (main + tab/gpu children).
         // Classloader injection alone is insufficient: libxul.so's transitive dep on
         // liblgpllibs.so is resolved by the native linker namespace, not the Java classloader.
         // Pre-loading each .so via System.load() puts them in the global linker table so
         // dlopen("liblgpllibs.so") from within libxul.so succeeds in all processes.
-        injectAndLoadGeckoView()
+        if (work.shouldLoadGecko) injectAndLoadGeckoView()
+        if (work.shouldPruneDatabase) pruneDatabase()
+    }
+
+    private fun pruneDatabase() {
         // Prune notifications older than 30 days on every startup.
         // runCatching swallows any DB-init race since AppDatabase is by lazy.
         CoroutineScope(Dispatchers.IO).launch { runCatching { deleteOldNotifications() } }
