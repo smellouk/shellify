@@ -47,6 +47,10 @@ class GeckoEngineManager(private val context: Context) {
         // Where GeckoView keeps its browser profile, below filesDir.
         private const val GECKO_PROFILE_DIR = "mozilla"
 
+        // The answers have no flag of their own. SITE_SETTINGS has them, but would delete the permissions too.
+        private const val CLEAR_CERTIFICATE_ANSWERS =
+            StorageController.ClearFlags.SITE_SETTINGS and StorageController.ClearFlags.PERMISSIONS.inv()
+
         const val GECKO_VERSION = "140.0.20250707120347"
         private const val MAVEN_BASE = "https://maven.mozilla.org/maven2/org/mozilla/geckoview"
         internal val SAFE_BROWSING_UPDATE_PREFS = listOf(
@@ -188,6 +192,7 @@ class GeckoEngineManager(private val context: Context) {
             .also {
                 PasskeySupport.configureGecko(PasskeySupport.isAvailable(context))
                 updateSafeBrowsingLists(_safeBrowsingEnabled)
+                GeckoCertificatePromptDelegate.configureGecko()
             }
     }
 
@@ -292,6 +297,21 @@ class GeckoEngineManager(private val context: Context) {
             rt.storageController.clearDataForSessionContext(isolationId)
         } catch (e: Exception) {
             Log.w(TAG, "clearDataForContext failed: ${e.message}")
+        }
+    }
+
+    /**
+     * Makes Gecko ask again when a site wants a client certificate. Gecko keeps every answer, also
+     * "none", but only until the process ends, so there is nothing to forget without a runtime.
+     *
+     * For all sites at once, because clearing one host leaves out the answers given in private mode.
+     */
+    @UiThread
+    fun forgetClientCertificates() {
+        try {
+            runtime?.storageController?.clearData(CLEAR_CERTIFICATE_ANSWERS)
+        } catch (e: Exception) {
+            Log.w(TAG, "forgetClientCertificates failed: ${e.message}")
         }
     }
 

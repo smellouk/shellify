@@ -61,6 +61,10 @@ internal fun dispatchContentLoaded(uri: String, cb: BrowserEngineCallback) {
     cb.onRequestIntercepted(uri, blocked = false)
 }
 
+// A bad server certificate is a security error too, but says nothing about the user's own one.
+private fun WebRequestError.canBeRefusedCertificate(): Boolean =
+    code in setOf(WebRequestError.ERROR_SECURITY_SSL, WebRequestError.ERROR_NET_RESET, WebRequestError.ERROR_NET_INTERRUPT)
+
 class GeckoViewEngine(
     private val context: Context,
     private val engineManager: GeckoEngineManager,
@@ -229,6 +233,7 @@ class GeckoViewEngine(
                 error: WebRequestError,
             ): GeckoResult<String>? {
                 val description = uri ?: error.toString()
+                if (uri != null && error.canBeRefusedCertificate()) cb.onConnectionRefused(uri)
                 if (error.category == WebRequestError.ERROR_CATEGORY_SECURITY) {
                     cb.onSslError(description)
                 } else {
@@ -317,6 +322,7 @@ class GeckoViewEngine(
                 uri: String?,
                 error: WebRequestError,
             ): GeckoResult<String>? {
+                if (uri != null && error.canBeRefusedCertificate()) cb?.onConnectionRefused(uri)
                 // Gecko opens a window for a download link that the server refuses; it would stay blank.
                 if (!handle.hasShownPage) popupView.post { closePopup(session) }
                 return null
@@ -475,6 +481,7 @@ class GeckoViewEngine(
             Log.e(TAG, "Error closing session", e)
         }
         session = null
+        filePrompts?.abandonCertificatePrompts()
         filePrompts?.release()
         filePrompts = null
         geckoView = null

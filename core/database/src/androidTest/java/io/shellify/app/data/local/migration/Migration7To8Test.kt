@@ -106,7 +106,7 @@ class Migration7To8Test {
     companion object {
         private const val TEST_DB = "migration-7-8-test.db"
 
-        // Fixed passphrase for instrumented tests only — never used in production.
+        // Fixed passphrase for instrumented tests only, never used in production.
         private val TEST_PASSPHRASE = "shellify-test-passphrase".toByteArray()
     }
 }

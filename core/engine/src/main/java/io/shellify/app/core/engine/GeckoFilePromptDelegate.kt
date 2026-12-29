@@ -15,13 +15,13 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.FilePrompt
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 
 /**
- * Serves `<input type="file">` prompts. Every other prompt type keeps the interface default
- * (null), which Gecko treats exactly like having no delegate at all.
+ * Serves `<input type="file">` prompts, and requests for a client certificate. Every other prompt type
+ * keeps the interface default (null), which Gecko treats exactly like having no delegate at all.
  */
 internal class GeckoFilePromptDelegate(
     private val context: Context,
     private val callback: BrowserEngineCallback,
-) : PromptDelegate {
+) : GeckoCertificatePromptDelegate(callback) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val copies = UploadCopyStore(context)

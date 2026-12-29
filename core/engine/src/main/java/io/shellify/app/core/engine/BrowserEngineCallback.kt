@@ -2,6 +2,7 @@ package io.shellify.app.core.engine
 
 import android.graphics.Bitmap
 import android.view.View
+import io.shellify.app.core.clientcert.ClientCertificateRequest
 import io.shellify.app.core.download.DownloadRequest
 
 interface BrowserEngineCallback {
@@ -45,4 +46,16 @@ interface BrowserEngineCallback {
      * cancels, for hosts that cannot show a picker.
      */
     fun onShowFileChooser(request: FileChooserRequest) = request.cancel()
+
+    /**
+     * A site asks for a client certificate, for the page, one of its resources or a popup. The host
+     * must answer [request]: the connection waits for it. The default goes on without a certificate.
+     */
+    fun onClientCertificateRequested(request: ClientCertificateRequest) = request.answer(null)
+
+    /**
+     * The page at [url] failed in a way that a refused client certificate can cause. Reported in
+     * addition to [onError] or [onSslError].
+     */
+    fun onConnectionRefused(url: String) {}
 }

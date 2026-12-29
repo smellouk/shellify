@@ -7,6 +7,7 @@ import android.os.Message
 import android.view.View
 import android.view.ViewConfiguration
 import android.net.http.SslError
+import android.webkit.ClientCertRequest
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -16,6 +17,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.shellify.app.core.adblock.AdBlocker
+import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.download.SystemWebViewDownloads
 import io.shellify.app.core.webview.WebViewManager
 import io.shellify.app.domain.model.EngineType
@@ -56,7 +58,16 @@ private fun requestFiles(
     return true
 }
 
-class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
+// WebView has no error of its own for a refused client certificate.
+private fun canBeRefusedCertificate(errorCode: Int): Boolean =
+    errorCode == WebViewClient.ERROR_FAILED_SSL_HANDSHAKE || errorCode == WebViewClient.ERROR_UNKNOWN
+
+class SystemWebViewEngine internal constructor(
+    private val adBlocker: AdBlocker,
+    private val certificateGuard: WebViewCertificateGuard,
+) : BrowserEngine {
+
+    constructor(adBlocker: AdBlocker) : this(adBlocker, WebViewCertificateGuard.shared)
 
     override val engineType = EngineType.SYSTEM_WEBVIEW
     private var webView: WebView? = null
@@ -70,9 +81,12 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
 
     private val downloads = SystemWebViewDownloads { storedCallback?.onDownload(it) ?: it.discard() }
     private var isPageScriptInstalled = false
+    private var certificates: WebViewClientCertificates? = null
 
     override fun createView(context: Context, app: WebApp, callback: BrowserEngineCallback): View {
         storedCallback = callback
+        val certificates = WebViewClientCertificates(ClientCertificateSession.of(app), certificateGuard, callback)
+        this.certificates = certificates
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate
         val wv = PullAwareWebView(context, gate)
@@ -88,8 +102,10 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                     blocked = result != null,
                     cb = storedCallback,
                 )
-                return result
+                return result ?: certificates.blockForeignAnswer(request.url)
             }
+
+            override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) = certificates.onRequest(request)
 
             override fun shouldOverrideUrlLoading(
                 view: WebView,
@@ -117,6 +133,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 error: WebResourceError,
             ) {
                 if (request.isForMainFrame) {
+                    if (canBeRefusedCertificate(error.errorCode)) callback.onConnectionRefused(request.url.toString())
                     callback.onError(error.errorCode, error.description.toString())
                 }
             }
@@ -189,8 +206,20 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
         val popup = FontScaledWebView(context)
         WebViewManager.configure(popup, userAgent)
         popup.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                if (app.adBlockEnabled) adBlocker.shouldBlock(request, app.trackerBlockingEnabled) else null
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val blocked = if (app.adBlockEnabled) adBlocker.shouldBlock(request, app.trackerBlockingEnabled) else null
+                return blocked ?: certificates?.blockForeignAnswer(request.url)
+            }
+
+            override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) {
+                certificates?.onRequest(request) ?: request.ignore()
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame && canBeRefusedCertificate(error.errorCode)) {
+                    callback.onConnectionRefused(request.url.toString())
+                }
+            }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = downloads.onPageStarted(view)
 
@@ -257,7 +286,18 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
         // Not in createView: touching the page before the host sets the isolated profile makes that fail.
         if (!isPageScriptInstalled) downloads.installPageScript(view)
         isPageScriptInstalled = true
-        view.loadUrl(url)
+        whenCertificatesAreOwn { it.loadUrl(url) }
+    }
+
+    // Until then WebView could answer a site with the certificate chosen in another app.
+    private fun whenCertificatesAreOwn(load: (WebView) -> Unit) {
+        val own = certificates ?: return
+        own.enter()
+        own.whenOwn { webView?.let(load) }
+    }
+
+    override fun onHostStarted() {
+        certificates?.enter()
     }
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {
@@ -269,9 +309,7 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
         webView?.goBack()
     }
 
-    override fun reload() {
-        webView?.reload()
-    }
+    override fun reload() = whenCertificatesAreOwn { it.reload() }
 
     override fun stopLoading() {
         webView?.stopLoading()
@@ -282,6 +320,8 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
     override fun canScrollUp(): Boolean = pullGate?.isHeldByPage == true || super.canScrollUp()
 
     override fun destroy() {
+        certificates?.release()
+        certificates = null
         popups.toList().forEach { it.stopLoading(); it.removeAllViews(); it.destroy() }
         popups.clear()
         webView?.apply { stopLoading(); clearHistory(); removeAllViews(); destroy() }

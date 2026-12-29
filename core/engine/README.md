@@ -35,6 +35,9 @@
 | `WebViewManager` | Applies Shellify's settings to a `WebView`: JavaScript, storage, user agent, popups, cookies, no mixed content, passkeys. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
 | `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
+| `ClientCertificateManager` | Answers the sites that ask for a client certificate, for both engines. See *Client certificates (mTLS)*. |
+| `WebViewCertificateGuard` | Keeps WebView's process-wide client certificate list to one app at a time. |
+| `GeckoCertificatePromptDelegate` | GeckoView `PromptDelegate` for certificate requests. `GeckoFilePromptDelegate` extends it. |
 | `PasskeySupport` | Turns WebAuthn on for each engine only where Android's Credential Manager can answer. |
 | `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |
 | `AdBlocker` | Blocks sub-resources in the System WebView engine. `shouldBlock(request, trackerBlockingEnabled)` returns an empty response for a blocked address, or null. Never blocks the main page. |
@@ -148,6 +151,28 @@ Both engines turn a page's file request into a `FileChooserRequest` and hand it 
 - **GeckoView**: `PromptDelegate.onFilePrompt`. Gecko needs real file paths, so the picked files are copied to `cacheDir/webview_uploads/` first. Copies are deleted when the engine is destroyed; leftovers from a killed process are deleted at the next upload.
 
 Not supported: camera capture (`capture`) and folder upload (`webkitdirectory`).
+
+## Client certificates (mTLS)
+
+A server can ask for a client certificate. Both engines turn that into a `ClientCertificateRequest` and hand it to `BrowserEngineCallback.onClientCertificateRequested`; the default answers "no certificate". The host passes it to `ClientCertificateManager` (package `core/clientcert/`, one per process), together with the `ClientCertificateSession` of the open app. The manager uses, in this order: the answer given earlier in the session, the choice remembered for the app and the site, or Android's own chooser (`KeyChain`). Only the alias is stored. The private key stays in Android's key store.
+
+| App | `ClientCertificatePolicy` |
+|---|---|
+| Normal | `REMEMBER`: asked once per site, the choice is stored |
+| Always incognito, preview | `SESSION_ONLY`: asked again in every session, nothing is stored |
+| Tor | `NEVER`: never sent, never asked. A certificate names its owner to the site |
+
+- "None" or Back goes on without a certificate until the app is closed. It is not stored.
+- The chooser opens only while the app is unlocked and in front. A request that comes earlier waits, also over an activity recreation.
+- In the background (`ClientCertificateSession.inBackground`) only a remembered choice is used.
+- If a remembered certificate was removed or its permission revoked, the user is asked again. The host reports a refused connection (`BrowserEngineCallback.onConnectionRefused`) to `onConnectionFailed`, and then the next attempt asks again too.
+- **Both engines keep the last answer for the whole process**, so the manager tells them to forget it (`EngineCertificateMemory`) after a reset, when a session ends, and when another app comes to the front.
+- **System WebView** keeps one list for all profiles. `WebViewCertificateGuard` gives the list to the app in front and clears it before another one may load. Requests of an app in the background to a site another app answered get an empty response. WebSockets and service workers do not pass through that check.
+- **GeckoView** reports neither the port nor the key types, so a choice made there applies to the host on every port.
+- **Not working with the GeckoView version used now (140): sites that name the certificate authorities they accept**, which nginx and Apache normally do. Gecko's own script (`ClientAuthDialogService.sys.mjs`) fails on the list before it asks, so the site gets no certificate and the user no question. Such a site needs System WebView. Check this again at the next GeckoView upgrade, for example with `https://client.badssl.com/`.
+- **GeckoView 140 looks for new certificates at most every three seconds.** The first use of a certificate in a process therefore waits up to 3.3 seconds, or Gecko would ignore it and remember "none". "None" is answered with an empty alias, because a page whose prompt is dismissed never finishes loading.
+- **Gecko opens no connections ahead of a request** (`network.http.speculative-parallel-limit` is 0). GeckoView 140 cannot ask on such a connection: the server got no certificate, and if it accepts that, the page loaded without one and without a question.
+- `GeckoEngineManager.forgetClientCertificates()` clears the answers of all sites. Clearing one host leaves out those given in private mode, and `ClearFlags.SITE_SETTINGS` as a whole would delete the site's permissions, such as notifications.
 
 ## Clearing GeckoView data
 

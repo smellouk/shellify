@@ -31,6 +31,9 @@ interface BrowserEngine {
      */
     fun canScrollUp(): Boolean = getView()?.canScrollVertically(-1) ?: false
 
+    /** The host became visible. Called every time, also after another app was in front. */
+    fun onHostStarted() {}
+
     fun destroy()
     fun clearCache(includeDiskFiles: Boolean = true)
 

@@ -3,6 +3,7 @@ package io.shellify.app.core.engine
 import android.content.Context
 import android.os.Build
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,6 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mozilla.geckoview.GeckoRuntime
+import org.mozilla.geckoview.StorageController
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -79,6 +81,20 @@ class GeckoEngineManagerClearDataTest {
         verify { runtime.storageController.clearDataForSessionContext("cat_1") }
         assertEquals(writes, prefs.writes.size)
         assertEquals(1, prefs.values["network.proxy.type"])
+    }
+
+    @Test
+    fun `forgets client certificates and nothing a user would miss`() {
+        manager.forgetClientCertificates()
+        assertEquals(0, createdRuntimes)
+
+        manager.getRuntime()
+        manager.forgetClientCertificates()
+
+        val flags = slot<Long>()
+        verify(exactly = 1) { runtime.storageController.clearData(capture(flags)) }
+        assertEquals(0L, flags.captured and StorageController.ClearFlags.PERMISSIONS)
+        assertEquals(StorageController.ClearFlags.SITE_SETTINGS, flags.captured or StorageController.ClearFlags.PERMISSIONS)
     }
 
     private fun install() {
