@@ -23,6 +23,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 | `WebApp` | Primary entity: `name`, `url`, `isolationId` (UUID), fullscreen flags, ad-block settings, translation config, `LockType`, `UserAgentMode`, theme colors, `EngineType` |
 | `PwaManifest` | Parsed PWA manifest — icon list, display mode, colors; `bestIconUrl()` prefers maskable → any → largest |
 | `Category` | Groups of web apps: `id`, `name`, `color` |
+| `WebLinkResult` | Outcome of reading a typed link: `Valid(url)`, `UnsupportedScheme` or `Invalid` |
 | `IconSource` | Sealed class: `Path(path)`, `SvgIcon(data, renderedPath)`, or `null` |
 
 ### Enums
@@ -44,6 +45,8 @@ Every other module depends on `core:domain`, either to consume its models or to 
 ### Use Cases (10+)
 
 `GetWebApps`, `GetWebAppById`, `SaveWebApp`, `DeleteAllApps`, `GetCategories`, `SaveCategory`, `DeleteCategory`, and several more — each wrapping a single repository operation to keep features thin.
+
+`ParseWebLinkUseCase` reads a link typed or pasted by the user. It accepts http and https only and adds https when there is no scheme (http for a bare `.onion` host).
 
 ## Dependencies
 
