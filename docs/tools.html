@@ -741,6 +741,7 @@
           <h3>Passkeys</h3>
         </div>
         <p>Open this page as <code>http://localhost:8080</code> (not an IP address). On Android 14+ with a passkey provider that accepts Shellify, <em>Create</em> must open the system prompt, and closing it must log an error. <em>Sign in</em> does the same if a passkey matches. Known limit: in GeckoView, a sign-in without a usable passkey stays pending. On older versions the check must report that passkeys are not supported.</p>
+        <p><strong>NotReadableError at once?</strong> Your password manager probably refused Shellify. Google Password Manager does, because it only accepts browsers on Google's list. Choose Bitwarden in the Android passkey settings instead and tap <em>Trust</em> when it asks. <a href="https://github.com/smellouk/shellify#passkeys" target="_blank" rel="noopener">More about passkeys</a></p>
         <button class="btn-tool primary"   onclick="checkPasskeys()">Check support</button>
         <button class="btn-tool secondary" onclick="createPasskey()">Create a passkey</button>
         <button class="btn-tool secondary" onclick="usePasskey(false)">Sign in with any passkey</button>

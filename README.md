@@ -84,8 +84,33 @@ Items marked **1.5.0** are not in version 1.4.3.
 
 - Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
 - Websites can't use the camera, the microphone or your location, so voice and video calls don't work.
-- Passkeys (**1.5.0**) need Android 14 and a password manager that accepts Shellify. Google Password Manager refuses it, because Shellify is not on Google's list of trusted browsers. No other password manager has been confirmed on a real phone yet. With GeckoView a sign-in without a usable passkey can stay pending.
+- Passkeys (**1.5.0**) don't work with Google Password Manager. Use another password manager instead, see [Passkeys](#passkeys).
 - Tor hides your IP address, not who you are on a site where you sign in.
+
+## Passkeys
+
+From version **1.5.0**, websites can ask for a passkey. You need Android 14 or later, and a password manager that accepts Shellify. Each password manager decides that itself:
+
+| Password manager | Works with Shellify? |
+|---|---|
+| Bitwarden (2025.10.0 or later) | Expected, after you tap **Trust** once |
+| Keyguard | Expected, after you allow Shellify once |
+| KeePassDX | Not expected, it only offers to trust apps that open web links |
+| Google Password Manager | No, only browsers on [Google's list](https://www.gstatic.com/gpm-passkeys-privileged-apps/apps.json), and Shellify is not on it |
+| Proton Pass | Not expected, it uses Google's list too |
+
+Only the refusal by Google Password Manager has been confirmed on a real phone. The other rows come from [another project's check](https://github.com/theoden8/webspace_app/pull/198) of the source code of these apps. If you try one, please tell us in [#28](https://github.com/smellouk/shellify/issues/28).
+
+**To use Bitwarden:**
+
+1. Install Bitwarden and sign in.
+2. In the Android settings, search for "passkeys" and choose Bitwarden as the preferred service.
+3. Open the website in Shellify and create a passkey, or sign in with one.
+4. When Bitwarden shows "Unrecognized browser", tap **Trust**.
+
+A passkey saved in Google Password Manager can't be used in Shellify. Sign in another way, then add a new passkey for Bitwarden in the settings of the website.
+
+With GeckoView, a sign-in without a usable passkey can stay pending. Go back and sign in another way.
 
 ## How it compares
 
