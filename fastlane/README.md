@@ -25,7 +25,7 @@ F-Droid's description of the layout: <https://f-droid.org/en/docs/All_About_Desc
 
 - Describe only what the released app does. Stores read the texts of the released version, not of the main branch.
 - No em dashes, as everywhere in this repository.
-- A changelog file must be named after the exact `versionCode`. `app/build.gradle.kts` uses the number of git commits for it, so the number is known only once the commit to be released exists, and adding the file changes it again. Don't guess it.
+- A changelog file must be named after the exact `versionCode`. `app/build.gradle.kts` uses the number of git commits for it, so the file must be added in the release commit itself, and its name is the commit count including that commit. Any later commit or rebase before the tag makes the name wrong.
 
 ## Still missing: screenshots
 

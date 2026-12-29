@@ -1,10 +1,10 @@
 # `core:backup`
 
-> Encrypted, portable backup and restore of all Shellify app data using Argon2id + AES-256-GCM
+> Encrypted, portable backup and restore of all Shellify app data using PBKDF2 + AES-256-GCM
 
 ## Overview
 
-`core:backup` lets users export the entirety of their Shellify data (installed PWAs, icons, theme settings, and isolated per-app cookies) into a single password-protected `.pwab` archive. The archive is portable across devices. Restoration decrypts and re-imports everything, re-generating device-specific secrets locally.
+`core:backup` lets users export the entirety of their Shellify data (installed PWAs, icons, theme settings, and isolated per-app cookies) into a single password-protected `.pwab` archive. The archive is portable across devices.
 
 - Namespace: `io.shellify.core.backup`
 - Convention plugin: `shellify.android.library`
@@ -14,36 +14,41 @@
 - Allow users to migrate to a new device without losing any app data
 - Provide scheduled automatic backups (weekly / monthly) via WorkManager
 - Encrypt all sensitive data (cookies, settings) before writing to external storage
-- Avoid storing device-specific secrets in the backup so it is safe to share
 
 ## Key Classes / Files
 
 | Class | Description |
 |---|---|
-| `BackupManager` | Orchestrates backup creation and restoration. Accepts a user-supplied password; derives a 256-bit key via Argon2id; encrypts the payload with AES-256-GCM; writes the result to a `.pwab` file via Android SAF. Restore reverses the process, and first clears every local shared space so that a restored category reusing a local id does not inherit its logins. Both operations are `suspend` functions that run to the end once started, even if the caller is cancelled; `awaitIdle()` waits for them. |
-| `BackupCrypto` | Argon2id key derivation + AES-256-GCM encrypt/decrypt. Intentionally separate from `core:crypto` (which is Keystore-bound and non-exportable). Salt is randomly generated per backup and stored unencrypted in the archive header. |
-| `BackupSettings` | DataStore-backed preferences for backup schedule: `MANUAL`, `WEEKLY`, or `MONTHLY`. |
-| `BackupScheduler` | WorkManager `CoroutineWorker` that triggers `BackupManager.createBackup()` on the configured cadence. |
+| `BackupManager` | Orchestrates backup creation and restoration. Accepts a user-supplied password; derives a 256-bit key via PBKDF2; encrypts the payload with AES-256-GCM; writes the result to a `.pwab` file via Android SAF. Restore reverses the process, and first clears every local shared space so that a restored category reusing a local id does not inherit its logins. Both operations are `suspend` functions that run to the end once started, even if the caller is cancelled; `awaitIdle()` waits for them. |
+| `BackupCrypto` | PBKDF2-HMAC-SHA256 key derivation (100,000 iterations) + AES-256-GCM encrypt/decrypt. Intentionally separate from `core:crypto` (which is Keystore-bound and non-exportable). The salt is random for each backup and stored unencrypted at the start of the file. |
+| `BackupSettings` | DataStore-backed preferences for backup schedule: `NONE` (manual only), `WEEKLY`, or `MONTHLY`. |
+| `BackupScheduler` | Registers or cancels the WorkManager job for the chosen schedule. |
+| `BackupWorker` | The `CoroutineWorker` that calls `BackupManager.backup()`. |
 
 ### `.pwab` archive format
 
+The file is `[salt 32 bytes][nonce 12 bytes][AES-256-GCM ciphertext and tag]`. The ciphertext is a ZIP archive:
+
 ```
-.pwab (ZIP container, AES-256-GCM encrypted entries)
-├── header.json: version, Argon2id salt, GCM nonce
-├── database.dump: SQLite dump of core:database
-├── icons/: PNG/SVG icon files
-├── theme.json: ThemeMode, accentColor, selectedLanguage
-├── cookies/: Encrypted per-app cookie jars (re-encrypted under backup key)
-└── profiles/: WebView profile dirs (API 33+ only)
+├── meta.json: format version, time, package name, API level
+├── db/dump.sql: SQL dump of core:database
+├── settings.json: theme, language, engine, lock and backup settings
+├── icons/, icon_packs/: icon files
+├── datastore/: preference files (theme, password, backup)
+├── shared_prefs/: language and icon pack state
+├── cookies.json: cookies of the apps, readable once the archive is decrypted
+└── webview/: WebView profile folders (API 33+ only, best effort)
 ```
 
-### What is NOT backed up
+### Secrets in the archive
 
-| Item | Reason |
+| Item | In the archive? |
 |---|---|
-| App password hash | Device-specific; re-set on first launch after restore |
-| Database passphrase | Regenerated from device Keystore on new device |
-| Backup password | Never stored anywhere |
+| App password | Its PBKDF2 hash, so the same password works after a restore |
+| Backup password for scheduled backups | Encrypted with a key from this device's Keystore, so another device can't read it |
+| Database passphrase | No. Each device creates its own |
+
+The archive holds cookies and logins. Whoever knows the backup password can use them, so don't share the file.
 
 ## Dependencies
 
@@ -68,15 +73,15 @@ dependencies {
 **Creating a backup:**
 
 ```kotlin
-// User picks a folder via SAF; destUri comes from ActivityResultContracts.OpenDocumentTree
-backupManager.createBackup(password = "hunter2", destUri = pickedFolderUri)
+// User picks a folder via SAF; the folder comes from ActivityResultContracts.OpenDocumentTree
+backupManager.backup(password = "hunter2", directoryUri = pickedFolderUri)
 ```
 
 **Restoring from a backup:**
 
 ```kotlin
 // User picks the .pwab file via SAF
-backupManager.restoreBackup(password = "hunter2", sourceUri = pickedFileUri)
+backupManager.restore(password = "hunter2", sourceUri = pickedFileUri)
 ```
 
 **Scheduling automatic backups:**
@@ -89,7 +94,7 @@ backupSettings.setSchedule(BackupSchedule.WEEKLY)
 **Cancelling a scheduled backup:**
 
 ```kotlin
-backupSettings.setSchedule(BackupSchedule.MANUAL)
+backupSettings.setSchedule(BackupSchedule.NONE)
 ```
 
 ## Mermaid Diagram
@@ -105,23 +110,23 @@ sequenceDiagram
     User->>UI: tap "Create Backup"
     UI->>User: password prompt
     User->>UI: enters password
-    UI->>BM: createBackup(password, destUri)
-    BM->>BC: Argon2id(password, randomSalt) → 256-bit key
-    BM->>BM: collect database dump, icons,\ntheme.json, cookies, profiles
-    BM->>BC: AES-256-GCM encrypt payload
-    BM->>SAF: write .pwab ZIP to destUri
+    UI->>BM: backup(password, directoryUri)
+    BM->>BC: PBKDF2(password, randomSalt) → 256-bit key
+    BM->>BM: collect database dump, icons,\nsettings, cookies, profiles into a ZIP
+    BM->>BC: AES-256-GCM encrypt the ZIP
+    BM->>SAF: write .pwab file to the folder
     SAF-->>User: file saved ✓
 
     Note over User,SAF: Restore reverses the flow
 
     User->>UI: tap "Restore Backup"
     UI->>User: pick .pwab file + password
-    UI->>BM: restoreBackup(password, sourceUri)
+    UI->>BM: restore(password, sourceUri)
     BM->>SAF: read .pwab from sourceUri
-    BM->>BC: Argon2id(password, storedSalt) → key
+    BM->>BC: PBKDF2(password, storedSalt) → key
     BM->>BC: AES-256-GCM decrypt
-    BM->>BM: import database, icons,\ntheme, cookies, profiles
-    BM-->>UI: RestoreResult.Success
+    BM->>BM: import database, icons,\nsettings, cookies, profiles
+    BM-->>UI: Result.success
 ```
 
 ## Configuration
@@ -130,12 +135,12 @@ sequenceDiagram
 |---|---|
 | Archive file extension | `.pwab` |
 | Encryption | AES-256-GCM |
-| Key derivation | Argon2id (memory-hard; parameters tuned for mobile) |
+| Key derivation | PBKDF2-HMAC-SHA256, 100,000 iterations |
 | Key size | 256 bits |
-| Salt storage | Unencrypted in `header.json` inside the archive |
-| GCM nonce | Random per backup; stored in `header.json` |
-| Backup schedules | `MANUAL`, `WEEKLY`, `MONTHLY` |
+| Salt storage | First 32 bytes of the file, unencrypted |
+| GCM nonce | Random per backup; the 12 bytes after the salt |
+| Backup schedules | `NONE`, `WEEKLY`, `MONTHLY` |
 | Storage access | Android Storage Access Framework (no `WRITE_EXTERNAL_STORAGE`) |
-| WorkManager tag | `"shellify_scheduled_backup"` |
+| WorkManager unique work name | `"shellify_scheduled_backup"` |
 
 **Consumers:** `feature:settings` (backup/restore UI), `feature:onboarding` (optional backup setup step during first launch).

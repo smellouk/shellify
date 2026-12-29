@@ -1,16 +1,19 @@
 # docs
 
-> Static assets and legal documents: the demo animation for the store listing and the legally binding privacy policy and terms of service.
+> Static assets and legal documents: the website, the demo animation and the legally binding privacy policy and terms of service.
 
 ## Overview
 
-The `docs/` directory holds non-code assets that are referenced from the root `README.md`, from the Google Play / F-Droid store listing, and from the in-app Settings > About screen.
+The `docs/` directory holds non-code assets that are referenced from the root `README.md`, the website, and the in-app Settings > About screen.
 
 Key files:
 
-- `demo.gif`: Animated walkthrough of the Shellify UI; embedded in the root `README.md` as the hero image; used in store listings and marketing materials
+- `demo.gif`: Animated walkthrough of the Shellify UI; embedded in the root `README.md` near the top
+- `assets/app-screenshot-light.png`, `assets/app-screenshot-dark.png`: Home screen in both themes, used by the website and the root `README.md`
 - `legal/privacy.md`: Privacy policy; describes Shellify's local-first data handling, lists every outbound network call, and declares that no personal data is collected or transmitted to Shellify-owned infrastructure
 - `legal/terms.md`: Terms of service; acceptable-use rules and liability disclaimers
+
+Store texts and store images are in [`fastlane/`](../fastlane/README.md).
 
 ## Purpose
 
@@ -62,10 +65,10 @@ graph TD
 
     DOCS --> GIF["demo.gif\nAnimated UI walkthrough"]
     DOCS --> LEGAL["legal/"]
-    LEGAL --> PRIV["privacy.md\nLocal-first declaration\n5 outbound network calls\nNo analytics / accounts"]
+    LEGAL --> PRIV["privacy.md\nLocal-first declaration\nEvery outbound network call\nNo analytics / accounts"]
     LEGAL --> TERMS["terms.md\nAcceptable-use rules\nLiability disclaimer"]
 
-    GIF --> ROOT["Root README.md\nhero image / store listing"]
+    GIF --> ROOT["Root README.md\ndemo"]
 
     PRIV --> ABOUT["App: Settings > About\nLicensesScreen deep-link"]
     TERMS --> ABOUT
@@ -80,13 +83,14 @@ No build configuration is required for this directory. All files are plain Markd
 
 ### Network calls documented in privacy.md
 
-The privacy policy lists exactly six outbound destinations the app may contact. Any new network call added to the codebase must be added to the table in `privacy.md` in the same pull request:
+The privacy policy lists the outbound destinations the app may contact. Any new network call added to the codebase must be added to the table in `privacy.md` in the same pull request:
 
 | Purpose | Destination |
 |---|---|
 | Fetch app icon | Chosen domain + `google.com/s2/favicons` (fallback) |
 | Detect PWA manifest | Chosen domain |
-| Download icon library | `cdn.jsdelivr.net` (Simple Icons) |
-| Download Gecko engine (user-initiated) | `maven.mozilla.org` |
+| Download icon library and single brand icons | `cdn.jsdelivr.net` (Simple Icons) |
+| Download Gecko engine (user-initiated), check for a newer version | `maven.mozilla.org` |
 | In-page translation (if enabled by user) | `translate.googleapis.com` |
+| Tor routing (if enabled for a web app) | Tor network |
 | Web content | Any site the user opens (governed by that site) |

@@ -4,10 +4,10 @@
 
 ## Overview
 
-The `core/` directory contains **14 modules** split into two conceptual layers:
+The `core/` directory contains **17 modules** split into two conceptual layers:
 
 - **Domain layer** (`core:domain`): pure Kotlin, no Android dependencies, defines all entities, repository interfaces, and use cases.
-- **Infrastructure layer** (the remaining 13 modules): Android library modules that implement the domain interfaces, provide platform services, and expose UI primitives.
+- **Infrastructure layer** (the remaining 16 modules): Android library modules that implement the domain interfaces, provide platform services, and expose UI primitives.
 
 | Module | Responsibility |
 |---|---|
@@ -21,21 +21,23 @@ The `core/` directory contains **14 modules** split into two conceptual layers:
 | `iconpack` | Icon pack resolution and rendering |
 | `isolation` | Per-app cookie/storage isolation |
 | `locale` | Locale switching and i18n utilities |
+| `navigation` | Intent factory interfaces, so that features can open each other without depending on each other |
 | `pwa` | PWA manifest fetching and parsing |
 | `shortcut` | Android home-screen shortcut management |
 | `theme` | Dynamic theming, color extraction, dark/light mode |
-| `translate` | In-page translation integration |
+| `translate` | Empty at the moment; translation lives in `webbridge` |
 | `ui` | Shared Compose components, design tokens, theming wrappers |
+| `webbridge` | JavaScript that is injected into pages: translation, notifications and more |
 
 ## Purpose
 
-All application logic that is **not feature-specific** lives here. Features depend on `core:domain` for contracts and on the app's DI layer to receive infrastructure implementations; they never import `core:*` infrastructure modules directly.
+All application logic that is **not feature-specific** lives here. Features depend on `core:domain` for models and use cases and may use other `core:*` modules, but never `core:database`. The instances they work with are created in `ShellifyApplication` and passed to them.
 
 ## Dependency Rule
 
 ```
 core:* (infrastructure) → core:domain
-feature:* → core:domain (via DI only)
+feature:* → core:* (except core:database)
 app → core:* (wires DI)
 ```
 
@@ -52,7 +54,7 @@ app → core:* (wires DI)
    include(":core:my-module")
    ```
 4. Define any new domain contracts (interfaces, models) in `core:domain` first.
-5. Implement those contracts in the new module; expose bindings via a Hilt module.
+5. Implement those contracts in the new module; create the instance in `ShellifyApplication` and pass it to the ViewModel factories that need it. There is no DI framework.
 
 ### Adding a dependency on an existing core module
 
@@ -60,7 +62,7 @@ In a feature or app module's `build.gradle.kts`:
 ```kotlin
 dependencies {
     implementation(project(":core:domain"))   // always safe from features
-    // infrastructure modules: prefer injection over direct dependency
+    // other core modules are allowed, except core:database
 }
 ```
 
@@ -89,4 +91,4 @@ graph TD
 
 ## Configuration
 
-Each infrastructure module is wired at the `:app` level through Hilt `@Module` / `@Binds` declarations. No configuration is needed inside `core/` itself: convention plugins handle compilation settings, lint, and test setup uniformly across all modules.
+Each infrastructure module is wired at the `:app` level by hand in `ShellifyApplication`. No configuration is needed inside `core/` itself: convention plugins handle compilation settings, lint, and test setup uniformly across all modules.

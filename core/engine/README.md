@@ -30,33 +30,35 @@
 | `ResizedGeckoView` | GeckoView that drops the library's own keyboard listener. The host already shrinks the view for the keyboard; counting it twice hides bottom-pinned content. |
 | `DownloadRequest` / `DownloadContent` | A download a page asked for, the same for both engines: a safe file name, a type, and where its bytes come from. |
 | `PublicDownloadStore` | Writes a `DownloadRequest` to the public Downloads folder and removes the file again if the download fails. |
-| `GeckoEngineManager` | Downloads GeckoView 128.0.20240704121409 from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
-| `WebViewManager` | Factory that creates and configures `WebView` instances: applies ad-block injection, sets the user-agent, and wires the `BrowserEngineCallback`. |
+| `GeckoEngineManager` | Downloads GeckoView (version in `GECKO_VERSION`) from `maven.mozilla.org`; detects device ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
+| `WebViewManager` | Applies Shellify's settings to a `WebView`: JavaScript, storage, user agent, popups, cookies, no mixed content, passkeys. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
 | `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
 | `PasskeySupport` | Turns WebAuthn on for each engine only where Android's Credential Manager can answer. |
 | `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |
-| `AdBlocker` | EasyList-based blocker. Core API: `block(url: String, contentType: String): Boolean`. Supports per-app custom rules. |
-| `AdBlockFilterCache` | Two-tier cache: in-memory LRU + disk persistence. Reduces filter list parse overhead on cold start. |
+| `AdBlocker` | Blocks sub-resources in the System WebView engine. `shouldBlock(request, trackerBlockingEnabled)` returns an empty response for a blocked address, or null. Never blocks the main page. |
+| `AdBlockFilterCache` | The rules, in memory: a small built-in set of ad hosts and address patterns, plus the tracker hosts from `assets/easyprivacy_domains.txt`. Nothing is downloaded or saved. |
 
 ### GeckoInstallState
 
 ```
-NotInstalled → Downloading → Installing → Installed
+NotInstalled → Downloading → Installing → Installed(verified)
                                         ↘ Error
 ```
 
-Native libraries (`libxul.so`, etc.) are intentionally excluded from the main APK via `packagingOptions` and are loaded dynamically after the user triggers GeckoView installation.
+Native libraries (`libxul.so`, `libmozglue.so`, `liblgpllibs.so`) are intentionally excluded from the main APK via `packaging` and are loaded dynamically after the user triggers GeckoView installation.
 
 ## Dependencies
 
 ```kotlin
 // core/engine/build.gradle.kts
 dependencies {
-    api(project(":core:domain"))
-    implementation("org.mozilla.geckoview:geckoview:128.0.20240704121409")
-    implementation("com.squareup.okhttp3:okhttp:<version>")
-    implementation("androidx.webkit:webkit:<version>")
+    implementation(project(":core:domain"))
+    implementation(libs.androidx.webkit)
+    implementation(libs.geckoview)
+    implementation(libs.okhttp)
+    implementation(libs.tor.android)
+    implementation(libs.jtorctl)
 }
 ```
 
@@ -77,7 +79,7 @@ val engine: BrowserEngine = if (geckoInstalled) {
 ```kotlin
 geckoEngineManager.installState.collect { state ->
     when (state) {
-        is GeckoInstallState.Downloading -> showProgress(state.percent)
+        is GeckoInstallState.Downloading -> showProgress(state.progress)
         is GeckoInstallState.Installed   -> enableGeckoOption()
         is GeckoInstallState.Error       -> showError(state.message)
         else -> Unit
@@ -88,15 +90,14 @@ geckoEngineManager.installState.collect { state ->
 **Ad-block check (called from WebViewClient.shouldInterceptRequest):**
 
 ```kotlin
-val blocked = adBlocker.block(request.url.toString(), contentType)
-if (blocked) return WebResourceResponse(null, null, null)
+adBlocker.shouldBlock(request, app.trackerBlockingEnabled)?.let { return it }
 ```
 
-**Adding a per-app custom filter rule:**
+**Known gaps:**
 
-```kotlin
-adBlocker.addCustomRule(appId, "||ads.example.com^")
-```
+- Hosts are compared exactly (apart from `www.`), so a rule does not cover subdomains.
+- `AdBlocker.addCustomRules` exists, but nothing calls it: the custom rules a user enters for an app are saved and not applied.
+- `GeckoViewEngine` does not use `AdBlocker`. It always runs with Mozilla's own tracking protection, whatever the ad and tracker switches of the app say.
 
 ## Mermaid Diagram
 
@@ -117,12 +118,13 @@ stateDiagram-v2
 
 | Item | Value / Location |
 |---|---|
-| GeckoView version | `128.0.20240704121409` |
+| GeckoView version | `geckoview` in `gradle/libs.versions.toml`; keep `GECKO_VERSION` in `GeckoEngineManager` the same |
 | Maven repository | `https://maven.mozilla.org/maven2` |
 | Native lib output path | `filesDir/gecko_engine/lib/$abi/` |
 | ABI list | `arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86` |
-| EasyList source | Bundled in `assets/easylist.txt`; updated via `AdBlockFilterCache` |
-| Native libs in APK | Excluded via `packagingOptions { exclude "**/*.so" }` |
+| Ad rules | Built into `AdBlockFilterCache`; changed only by an app update |
+| Tracker hosts | Bundled in `assets/easyprivacy_domains.txt` |
+| Native libs in APK | The three Gecko libraries are excluded via `packaging { jniLibs { excludes } }`; the Tor library is included |
 
 **Consumers:** `app` (GeckoEngineManager init on startup), `feature:webview` (engine selection + Tor routing), `feature:settings` (engine toggle + Tor toggle), `feature:add` (site preview).
 
@@ -205,8 +207,8 @@ Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a cur
 
 `core:engine` now includes a full Tor daemon lifecycle stack backed by [Guardian Project](https://guardianproject.info) libraries:
 
-- `info.guardianproject:tor-android:0.4.9.8`: embeds the Tor binary as an Android Service
-- `info.guardianproject:jtorctl:0.4.5.7`: Java control connection that TorService uses for its daemon
+- `info.guardianproject:tor-android`: embeds the Tor binary as an Android Service
+- `info.guardianproject:jtorctl`: Java control connection that TorService uses for its daemon
 
 ### ProxyConfig
 

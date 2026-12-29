@@ -4,7 +4,7 @@
 
 ## Overview
 
-The `feature/` directory is the parent of 10 Android library modules that together make up every screen in Shellify. They sit at the top of the dependency graph: they depend on `core:*` modules but never on each other. Navigation between features is done through the app-level navigation graph in the `:app` module, keeping inter-feature coupling to zero.
+The `feature/` directory is the parent of 11 Android library modules that together make up every screen in Shellify. They sit at the top of the dependency graph: they depend on `core:*` modules but never on each other. Navigation between features is done through the app-level navigation graph in the `:app` module, keeping inter-feature coupling to zero.
 
 ## Purpose
 

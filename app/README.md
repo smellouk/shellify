@@ -21,10 +21,10 @@ Key files:
 - `src/main/res/xml/network_security_config.xml`: network security policy
 - `src/main/res/xml/backup_rules.xml`: Auto-Backup inclusion/exclusion rules
 - `src/main/res/xml/file_paths.xml`: `FileProvider` path configuration
-- `src/androidTest/`: 8 smoke tests (navigation, consent gate, deep-link dialog, lifecycle)
-- `src/test/`: Roborazzi screenshot tests (20 golden images across 6 screens)
+- `src/androidTest/`: all instrumented tests of the project (navigation, consent gate, deep links, web apps, Tor, backup and more)
+- `src/test/`: unit, Konsist and Roborazzi screenshot tests
 
-Namespace: `io.shellify.app` | minSdk: 23 | targetSdk: 36
+Namespace: `io.shellify.app` | minSdk: 26 | targetSdk: 36
 
 ## Purpose
 
@@ -67,13 +67,15 @@ Namespace: `io.shellify.app` | minSdk: 23 | targetSdk: 36
 
 ### What `:app` depends on
 
+Versions are in `gradle/libs.versions.toml`.
+
 | Category | Modules |
 |---|---|
-| Core | `:core:domain`, `:core:crypto`, `:core:security`, `:core:locale`, `:core:ui`, `:core:database`, `:core:engine`, `:core:isolation`, `:core:iconpack`, `:core:pwa`, `:core:shortcut`, `:core:deeplink`, `:core:translate`, `:core:theme`, `:core:backup` |
-| Feature | `:feature:home`, `:feature:add`, `:feature:category`, `:feature:settings`, `:feature:onboarding`, `:feature:shortcuts`, `:feature:translate`, `:feature:webview`, `:feature:share`, `:feature:shortcut` |
-| AndroidX | Compose BOM 2024.12.01, Navigation Compose, Lifecycle, Activity Compose, DataStore, Room runtime, AppCompat |
-| Image | Coil 2.7.0 + SVG extension |
-| Async | Kotlinx Coroutines 1.9.0 |
+| Core | `:core:domain`, `:core:crypto`, `:core:security`, `:core:locale`, `:core:ui`, `:core:database`, `:core:engine`, `:core:isolation`, `:core:iconpack`, `:core:pwa`, `:core:shortcut`, `:core:deeplink`, `:core:translate`, `:core:theme`, `:core:backup`, `:core:navigation` |
+| Feature | `:feature:home`, `:feature:add`, `:feature:category`, `:feature:settings`, `:feature:onboarding`, `:feature:shortcuts`, `:feature:translate`, `:feature:webview`, `:feature:share`, `:feature:shortcut`, `:feature:link-dispatcher` |
+| AndroidX | Compose BOM, Navigation Compose, Lifecycle, Activity Compose, DataStore, Room runtime, AppCompat |
+| Image | Coil + SVG extension |
+| Async | Kotlinx Coroutines |
 
 ### What depends on `:app`
 
@@ -101,7 +103,7 @@ graph TD
     D --> F[GetWebAppsUseCase\nSaveWebAppUseCase\nDeleteWebAppUseCase\n...]
     E --> G[GetCategoriesUseCase\nSaveCategoryUseCase\n...]
     B --> H[IsolationManager\nper-app cookie jars]
-    B --> I[PasswordManager\nbiometric + PIN]
+    B --> I[PasswordManager\npassword hash + attempts]
     A --> J[ThemeManager\nDataStore-backed]
     A --> K[GeckoEngineManager\nGeckoView runtime]
     A --> L[BackupManager\ndepends on DB + Isolation\n+ Theme + Password]
@@ -122,7 +124,7 @@ graph TD
 | Item | Location | Notes |
 |---|---|---|
 | Application ID | `app/build.gradle.kts` → `applicationId` | `io.shellify.app` |
-| Version name / code | `app/build.gradle.kts` → `defaultConfig` | Bump both for releases |
+| Version name / code | `app/build.gradle.kts` → `defaultConfig` | Taken from git: the code is the number of commits, the name is the latest `v*` tag. Don't set them by hand |
 | ProGuard rules | `app/proguard-rules.pro` | Applied in `release` build type only |
 | Network security | `res/xml/network_security_config.xml` | Restricts cleartext traffic |
 | File sharing | `res/xml/file_paths.xml` | Required for backup file export via `FileProvider` |

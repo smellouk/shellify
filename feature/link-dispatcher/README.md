@@ -4,11 +4,12 @@
 
 ## Overview
 
-`feature:link-dispatcher` handles three entry points defined in its `AndroidManifest.xml`:
+`feature:link-dispatcher` handles two entry points defined in its `AndroidManifest.xml`:
 
-1. **Generic web handler (INTG-01)**: ACTION_VIEW for any http/https URL. Android shows Shellify in the system "Open with" chooser.
-2. **Share sheet (INTG-05)**: ACTION_SEND for text/plain. Users can share URLs directly into Shellify.
-3. **`shellify://open` deep link (INTG-06)**: ACTION_VIEW for the custom deep link scheme.
+1. **Share sheet (INTG-05)**: ACTION_SEND for text/plain. Users can share URLs directly into Shellify.
+2. **`shellify://open` deep link (INTG-06)**: ACTION_VIEW for the custom deep link scheme.
+
+It is not registered for ordinary http/https links, so Shellify does not appear in the system "Open with" chooser.
 
 The `https://shellify.app/open` App Links filter (INTG-09) is declared in the `:app` manifest (required for verified App Links).
 

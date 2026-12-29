@@ -31,8 +31,8 @@ Be respectful and constructive. Harassment, hate speech, or personal attacks wil
 | Tool | Version |
 |---|---|
 | Android Studio | Ladybug (2024.2) or newer |
-| JDK | 17 |
-| Android SDK | Compile SDK 36, Min SDK 23 |
+| JDK | 21 |
+| Android SDK | Compile SDK 36, Min SDK 26 |
 
 ### Setup
 
