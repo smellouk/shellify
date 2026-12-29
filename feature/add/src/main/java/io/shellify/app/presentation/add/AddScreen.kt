@@ -504,6 +504,7 @@ fun AddScreen(
 
             // ── Feature cards ────────────────────────────────────────────────
 
+            val isGecko = state.engineType == EngineType.GECKOVIEW
             FeatureCard(
                 Icons.Default.Shield,
                 stringResource(R.string.add_feature_adblock),
@@ -511,7 +512,7 @@ fun AddScreen(
                 viewModel::setAdBlock
             ) {
                 Text(
-                    stringResource(R.string.add_feature_adblock_desc),
+                    stringResource(if (isGecko) R.string.adblock_gecko_desc else R.string.add_feature_adblock_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -521,56 +522,8 @@ fun AddScreen(
                     stringResource(R.string.add_adblock_user_toggle_desc),
                     state.adBlockAllowUserToggle, viewModel::setAdBlockAllowUserToggle
                 )
-                Spacer(Modifier.height(Dimens.spaceMd))
-                Text(
-                    stringResource(R.string.add_adblock_custom_rules_label),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(Dimens.spaceSm))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spaceSm)
-                ) {
-                    OutlinedTextField(
-                        value = state.adBlockCustomRuleInput,
-                        onValueChange = viewModel::setAdBlockCustomRuleInput,
-                        placeholder = { Text(stringResource(R.string.add_adblock_rule_placeholder)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(Dimens.cornerMd),
-                    )
-                    FilledIconButton(
-                        onClick = viewModel::addAdBlockCustomRule, shape = CircleShape,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        )
-                    ) {
-                        Icon(Icons.Default.Add, stringResource(R.string.add_adblock_add_rule_cd))
-                    }
-                }
-                if (state.adBlockCustomRules.isNotEmpty()) {
-                    Spacer(Modifier.height(Dimens.spaceSm))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.spaceXxs)) {
-                        state.adBlockCustomRules.forEach { rule ->
-                            InputChip(
-                                selected = false, onClick = {},
-                                label = { Text(rule, style = MaterialTheme.typography.bodySmall) },
-                                trailingIcon = {
-                                    IconButton(
-                                        onClick = { viewModel.removeAdBlockCustomRule(rule) },
-                                        modifier = Modifier.size(Dimens.sizeSm)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Close,
-                                            stringResource(R.string.common_remove),
-                                            modifier = Modifier.size(Dimens.space14)
-                                        )
-                                    }
-                                })
-                        }
-                    }
-                }
+                // The rules are read by the filter of the System WebView only.
+                if (!isGecko) AdBlockCustomRules(state, viewModel)
             }
 
             FeatureCard(
@@ -1253,3 +1206,59 @@ private fun BrowserEngineCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AdBlockCustomRules(state: AddUiState, viewModel: AddViewModel) {
+    Column {
+        Spacer(Modifier.height(Dimens.spaceMd))
+        Text(
+            stringResource(R.string.add_adblock_custom_rules_label),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(Dimens.spaceSm))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spaceSm)
+        ) {
+            OutlinedTextField(
+                value = state.adBlockCustomRuleInput,
+                onValueChange = viewModel::setAdBlockCustomRuleInput,
+                placeholder = { Text(stringResource(R.string.add_adblock_rule_placeholder)) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(Dimens.cornerMd),
+            )
+            FilledIconButton(
+                onClick = viewModel::addAdBlockCustomRule, shape = CircleShape,
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary
+                )
+            ) {
+                Icon(Icons.Default.Add, stringResource(R.string.add_adblock_add_rule_cd))
+            }
+        }
+        if (state.adBlockCustomRules.isNotEmpty()) {
+            Spacer(Modifier.height(Dimens.spaceSm))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Dimens.spaceXxs)) {
+                state.adBlockCustomRules.forEach { rule ->
+                    InputChip(
+                        selected = false, onClick = {},
+                        label = { Text(rule, style = MaterialTheme.typography.bodySmall) },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { viewModel.removeAdBlockCustomRule(rule) },
+                                modifier = Modifier.size(Dimens.sizeSm)
+                            ) {
+                                Icon(
+                                    Icons.Default.Close,
+                                    stringResource(R.string.common_remove),
+                                    modifier = Modifier.size(Dimens.space14)
+                                )
+                            }
+                        })
+                }
+            }
+        }
+    }
+}

@@ -151,7 +151,7 @@ class GeckoViewEngine(
             // Private mode keeps an incognito session in memory only, so not even a killed process
             // leaves it on disk. Popups inherit it through the parent's settings.
             .usePrivateMode(lastApp?.alwaysIncognito == true)
-            .useTrackingProtection(true)
+            .useTrackingProtection(lastApp?.adBlockEnabled != false)
             .contextId(contextId)
             .build()
 
@@ -414,6 +414,12 @@ class GeckoViewEngine(
         userAgent = mode
         openSession.settings.applyUserAgent(mode)
         return true
+    }
+
+    override fun applyAdBlock(app: WebApp) {
+        lastApp = lastApp?.copy(adBlockEnabled = app.adBlockEnabled) ?: return
+        (listOfNotNull(session) + popups.map { it.session })
+            .forEach { it.settings.useTrackingProtection = app.adBlockEnabled }
     }
 
     override fun loadUrl(url: String) {

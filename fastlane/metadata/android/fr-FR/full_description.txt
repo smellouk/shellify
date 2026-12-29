@@ -10,7 +10,7 @@ SÉPARER LES SITES
 - Tor pour certaines applis web, sites .onion compris (nécessite le moteur GeckoView)
 
 BLOQUER ET PROTÉGER
-- Une petite liste intégrée bloque des serveurs courants de publicité et de pistage, activable par appli (moteur System WebView)
+- Bloque les publicités et traceurs courants, activable par appli
 - Verrouillage par mot de passe, empreinte ou visage
 - Protection facultative contre les captures d'écran
 - Journal réseau : voyez quelles adresses une appli web a contactées

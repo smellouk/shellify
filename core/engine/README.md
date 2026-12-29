@@ -99,12 +99,6 @@ geckoEngineManager.installState.collect { state ->
 adBlocker.shouldBlock(request, app.trackerBlockingEnabled)?.let { return it }
 ```
 
-**Known gaps:**
-
-- Hosts are compared exactly (apart from `www.`), so a rule does not cover subdomains.
-- `AdBlocker.addCustomRules` exists, but nothing calls it: the custom rules a user enters for an app are saved and not applied.
-- `GeckoViewEngine` does not use `AdBlocker`. It always runs with Mozilla's own tracking protection, whatever the ad and tracker switches of the app say.
-
 ## Mermaid Diagram
 
 ```mermaid
@@ -211,30 +205,33 @@ Off by default, a global setting. `GeckoEngineManager.applySafeBrowsing` switche
 download Google's lists (`safebrowsing.googleapis.com`) even with the check off. `ShellifyApplication`
 follows the stored setting from the start of the process, so a web app opened from its shortcut gets it too.
 
-## Tracker Blocking (Phase 2 additions)
+## Ad Blocking
 
-`AdBlockFilterCache` now carries a **parallel tracker rule set** alongside the existing ad-block rule set. The tracker set is loaded at application startup from the bundled `assets/easyprivacy_domains.txt` asset and is independent from the ad-block rules.
+`BrowserEngine.applyAdBlock(app)` applies the switches of an app. The host calls it for a new page, for a changed switch, and whenever the app comes to the front. What it does depends on the engine:
 
-### New API on `AdBlockFilterCache`
+| | System WebView | GeckoView |
+|---|---|---|
+| Ad-block switch | Bundled ad list, by host and address | Gecko's tracking protection, per session |
+| Tracker switch | Adds the bundled EasyPrivacy subset | Not shown: Gecko has the categories for the whole process only |
+| Own rules of the app | Yes | Not shown |
 
-| Method | Description |
-|--------|-------------|
-| `loadTrackerRules(lines: Sequence<String>)` | Parses a sequence of lines (comments starting with `#` and blank lines are skipped), lowercases each entry, strips a leading `www.` prefix, and adds it to the internal `blockedTrackerHosts` set. |
-| `shouldBlockTracker(url: String): Boolean` | Extracts the host from `url` via the existing `extractHost()` helper and returns `true` if the host is present in `blockedTrackerHosts`. Does not evaluate pattern rules: tracker blocking is host-exact only. |
+### System WebView
 
-The existing `shouldBlock(url)` method is unchanged and continues to evaluate both host and pattern rules for the ad-block rule set.
+`SystemWebViewEngine` asks `AdBlocker.shouldBlock` for every request except the page itself. A rule is one of:
 
-### `trackerBlockingEnabled` parameter on `AdBlocker.shouldBlock`
+- `example.com`: this host, with or without `www.`
+- `*.example.com` in the bundled lists, `||example.com^` in own rules: the domain and all its subdomains. In the bundled lists this is only for domains that serve nothing but ads or tracking. `yandex.ru`, for example, stays exact, because people may use its other sites.
+- text with a `/`: any address that contains it
 
-`AdBlocker.shouldBlock(request, trackerBlockingEnabled)` now accepts a per-app flag:
-- When `trackerBlockingEnabled = false` (default): only ad-block rules are evaluated.
-- When `trackerBlockingEnabled = true`: also evaluates `cache.shouldBlockTracker(url)`: returns an empty response if the host is in the tracker set.
+`src/main/assets/easyprivacy_domains.txt` is a static selection from EasyPrivacy (EasyPrivacy authors, CC BY-SA 3.0). `ShellifyApplication` loads it at start; if that fails, no trackers are blocked and pages still load. There are no cosmetic rules, so an empty frame may remain where an ad was.
 
-`SystemWebViewEngine` threads `app.trackerBlockingEnabled` from the active `WebApp` into this parameter.
+### GeckoView
 
-### `easyprivacy_domains.txt` asset
+Tracking protection works per session, so each app keeps its own switch. The lists come from Mozilla within about a minute after the first start of Gecko and are checked every 6 hours. Until then nothing is blocked. Ads and analytics are blocked, social networks are not: that list holds the scripts of "Sign in with Facebook".
 
-Bundled at `core/engine/src/main/assets/easyprivacy_domains.txt`. Contains a curated static subset of high-impact tracking domains from the EasyPrivacy list (≥ 145 entries). Attribution: EasyPrivacy authors (CC BY-SA 3.0). Loaded during `AdBlocker` initialisation in `ShellifyApplication` via `runCatching { }` so a corrupted or missing asset falls back to an empty tracker set: fail-open for tracker rules; ad-block rules are unaffected.
+`GeckoEngineManager` sets the address of the lists to `shavar.services.mozilla.com`. Gecko 140 would ask Remote Settings, but Mozilla's entries there end at version 140.0a1 and go on with 141.0a1, so the release 140.0 gets no lists and blocks nothing. Check this when GeckoView is updated, and remove `TRACKING_LISTS_URL` if the default works again.
+
+Cookies are accepted from everyone (`CookieBehavior.ACCEPT_ALL`). `ACCEPT_NON_TRACKERS` would use the same lists for all apps at once, also for those with the switch off, and can break sign-in through another site.
 
 ---
 

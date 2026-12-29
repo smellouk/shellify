@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.theme.Dimens
@@ -242,6 +243,9 @@ fun WebViewControlCenterSheet(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { Icon(Icons.Default.Shield, null) },
         headlineContent = { Text(stringResource(R.string.webview_control_adblock)) },
+        supportingContent = if (pwaApp.engineType != EngineType.GECKOVIEW) null else {
+            { Text(stringResource(R.string.adblock_gecko_desc)) }
+        },
         trailingContent = {
             Switch(checked = pwaApp.adBlockEnabled, onCheckedChange = onAdBlockChanged)
         },

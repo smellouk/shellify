@@ -275,6 +275,7 @@ class BackgroundNotificationService : Service() {
 
         val settings = GeckoSessionSettings.Builder()
             .contextId(isolationId)
+            .useTrackingProtection(webApp.adBlockEnabled)
             .build()
         val session = sessionFactory(settings)
         session.settings.applyUserAgent(userAgent)

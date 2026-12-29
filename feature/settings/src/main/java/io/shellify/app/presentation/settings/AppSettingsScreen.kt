@@ -469,6 +469,15 @@ fun AppSettingsScreen(
                     checked = app.adBlockEnabled,
                     onToggle = viewModel::toggleAdBlock,
                     icon = { Icon(Icons.Default.Shield, null) },
+                    supportingContent = if (app.engineType != EngineType.GECKOVIEW) null else {
+                        {
+                            Text(
+                                stringResource(R.string.adblock_gecko_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    },
                 )
                 CardDivider()
                 ToggleListItem(
@@ -624,14 +633,17 @@ fun AppSettingsScreen(
                     icon = { Icon(Icons.Default.VisibilityOff, null) },
                 )
                 CardDivider()
-                ToggleListItem(
-                    label = stringResource(R.string.settings_tracker_blocking),
-                    checked = app.trackerBlockingEnabled,
-                    onToggle = viewModel::toggleTrackerBlocking,
-                    // TrackChanges is not available in filled icons; use Security as fallback per UI-SPEC
-                    icon = { Icon(Icons.Default.Security, null) },
-                )
-                CardDivider()
+                // Gecko blocks trackers as part of ad blocking, so a second switch would do nothing there.
+                if (app.engineType != EngineType.GECKOVIEW) {
+                    ToggleListItem(
+                        label = stringResource(R.string.settings_tracker_blocking),
+                        checked = app.trackerBlockingEnabled,
+                        onToggle = viewModel::toggleTrackerBlocking,
+                        // TrackChanges is not available in filled icons; use Security as fallback per UI-SPEC
+                        icon = { Icon(Icons.Default.Security, null) },
+                    )
+                    CardDivider()
+                }
                 ListItem(
                     leadingContent = {
                         Icon(

@@ -664,4 +664,7 @@
     <string name="webview_panic_confirm_body">This will permanently delete all apps, sessions, and settings. This cannot be undone.</string>
     <string name="webview_panic_confirm_button">Wipe everything</string>
     <string name="webview_panic_confirm_dismiss">Cancel</string>
+
+    <!-- Ad blocking on GeckoView -->
+    <string name="adblock_gecko_desc">Also blocks known trackers.</string>
 </resources>

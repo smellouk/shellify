@@ -616,4 +616,7 @@
     <string name="create_shortcut_failed">Impossible de créer le raccourci. Réessayez.</string>
     <string name="create_shortcut_empty_title">Aucune application</string>
     <string name="create_shortcut_empty_desc">Ajoutez d\'abord un site dans Shellify, puis ajoutez son raccourci ici.</string>
+
+    <!-- Ad blocking on GeckoView -->
+    <string name="adblock_gecko_desc">Bloque aussi les traceurs connus.</string>
 </resources>

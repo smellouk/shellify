@@ -10,7 +10,7 @@ KEEP SITES APART
 - Tor for single web apps, .onion sites included (needs the GeckoView engine)
 
 BLOCK AND PROTECT
-- A small built-in list blocks common ad and tracking hosts, on or off per app (System WebView engine)
+- Blocks common ads and trackers, on or off per app
 - Lock an app with a password, your fingerprint or your face
 - Optional protection against screenshots
 - Network log: see which addresses a web app contacted

@@ -328,4 +328,32 @@ class AppSettingsScreenScreenshotTest {
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_user_agent)).assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
+
+    private fun showGeckoApp() = composeTestRule.setContent {
+        ShellifyTheme {
+            AppSettingsScreen(
+                viewModel = buildVm(
+                    AppSettingsUiState(app = app("Notion", "https://notion.so").copy(engineType = EngineType.GECKOVIEW), isLoading = false)
+                ),
+                onBack = {}, onDeleted = {},
+            )
+        }
+    }
+
+    @Test
+    fun adBlockRow_geckoView_explainsAdBlock() {
+        showGeckoApp()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.adblock_gecko_desc)).performScrollTo().assertIsDisplayed()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun privacySection_geckoView_hasNoTrackerSwitch() {
+        showGeckoApp()
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_applock)).performScrollTo()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_tracker_blocking)).assertDoesNotExist()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
 }

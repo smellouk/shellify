@@ -1,17 +1,23 @@
 package io.shellify.app.screenshot
 
+import android.content.Context
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.mockk.every
 import io.mockk.mockk
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.domain.model.Category
+import io.shellify.app.domain.model.EngineType
 import io.shellify.app.presentation.add.AddScreen
 import io.shellify.app.presentation.add.AddUiState
 import io.shellify.app.presentation.add.AddViewModel
 import io.shellify.app.presentation.theme.ShellifyTheme
+import io.shellify.core.ui.R as CoreUiR
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
@@ -151,6 +157,37 @@ class AddScreenScreenshotTest {
                 )
             }
         }
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    private fun showWithAdBlock(engineType: EngineType) {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AddScreen(
+                    viewModel = buildVm(
+                        AddUiState(name = "GitHub", url = "https://github.com", engineType = engineType, adBlockEnabled = true)
+                    ),
+                    onSaved = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
+
+    private fun text(id: Int) = composeTestRule.onNodeWithText(ApplicationProvider.getApplicationContext<Context>().getString(id))
+
+    @Test
+    fun adBlockCard_systemWebView_hasCustomRules() {
+        showWithAdBlock(EngineType.SYSTEM_WEBVIEW)
+        text(CoreUiR.string.add_adblock_rule_placeholder).performScrollTo()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun adBlockCard_geckoView_explainsAdBlock() {
+        showWithAdBlock(EngineType.GECKOVIEW)
+        text(CoreUiR.string.add_adblock_user_toggle_desc).performScrollTo()
+        text(CoreUiR.string.add_adblock_custom_rules_label).assertDoesNotExist()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 }

@@ -58,6 +58,13 @@ class GeckoEngineManager(private val context: Context) {
             "browser.safebrowsing.features.phishing.update",
         )
 
+        // Gecko's default source, Remote Settings, has no tracking lists for the release 140.0: Mozilla's
+        // entries end at 140.0a1 and go on with 141.0a1. Without lists, tracking protection blocks nothing.
+        // This older Mozilla service still has them. Try the default again when GeckoView is updated.
+        private const val TRACKING_LISTS_PREF = "browser.safebrowsing.provider.mozilla.updateURL"
+        private const val TRACKING_LISTS_URL =
+            "https://shavar.services.mozilla.com/downloads?client=SAFEBROWSING_ID&appver=%MAJOR_VERSION%&pver=2.2"
+
         private val ABI_ARTIFACT = mapOf(
             "arm64-v8a" to "geckoview-arm64-v8a",
             "armeabi-v7a" to "geckoview-armeabi-v7a",
@@ -182,9 +189,13 @@ class GeckoEngineManager(private val context: Context) {
             .javaScriptEnabled(true)
             .contentBlocking(
                 ContentBlocking.Settings.Builder()
-                    .antiTracking(ContentBlocking.AntiTracking.DEFAULT)
+                    // Without the list of social networks: it holds the scripts of "Sign in with Facebook".
+                    .antiTracking(ContentBlocking.AntiTracking.AD or ContentBlocking.AntiTracking.ANALYTIC)
                     .safeBrowsing(safeBrowsingLevel)
-                    .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS)
+                    // Refusing the cookies of trackers would apply to all apps, whatever their ad-block switch says.
+                    // With the switch on, requests to trackers are blocked anyway.
+                    .cookieBehavior(ContentBlocking.CookieBehavior.ACCEPT_ALL)
+                    .cookieBehaviorPrivateMode(ContentBlocking.CookieBehavior.ACCEPT_ALL)
                     .build()
             )
             .build()
@@ -193,6 +204,12 @@ class GeckoEngineManager(private val context: Context) {
                 PasskeySupport.configureGecko(PasskeySupport.isAvailable(context))
                 updateSafeBrowsingLists(_safeBrowsingEnabled)
                 GeckoCertificatePromptDelegate.configureGecko()
+                // Default branch: it is not saved in the profile, so a later release can drop it again.
+                GeckoPreferenceController.setGeckoPref(
+                    TRACKING_LISTS_PREF,
+                    TRACKING_LISTS_URL,
+                    GeckoPreferenceController.PREF_BRANCH_DEFAULT,
+                )
             }
     }
 

@@ -10,7 +10,7 @@
 
 - Launch any saved `WebApp` in its own isolated browsing context.
 - Apply the per-app engine selection at startup (system WebView vs. GeckoView).
-- Inject the `AdBlocker` content blocker when `webApp.adBlockEnabled` is true.
+- Apply the ad-block settings of the app (`BrowserEngine.applyAdBlock`) before a page loads, after a change, and when the app comes to the front.
 - Inject the `TranslateBridge` JavaScript bridge when translation is enabled.
 - Show a lock prompt (password or biometric) on every resume if a lock type is configured.
 - Hide/show the status bar according to `webApp.fullscreen`.
@@ -99,7 +99,7 @@ The control center shares, copies and opens links. `WebViewLinkActions` owns the
 
 | Feature | Condition | Call |
 |---|---|---|
-| Ad-block | `webApp.adBlockEnabled` | `adBlocker.inject(engineView)` |
+| Ad-block | always | `browserEngine.applyAdBlock(webApp)`; see `core/engine/README.md` for what each engine does |
 | Translation | `webApp.translationConfig.enabled` | `translateBridge.attach(engineView, targetLanguage)` |
 | Fullscreen | `webApp.fullscreen` | `WindowInsetsControllerCompat.hide(SYSTEM_BARS)` |
 | Engine type | `webApp.engineType == GECKO` | swap `GeckoViewEngine` for `SystemWebViewEngine` |
@@ -197,7 +197,7 @@ sequenceDiagram
 - **Configuration changes**: the Activity handles folding, resizing, rotation, density, dark mode, font scale and input devices itself (`configChanges`), because recreation destroys the engine and restarts the web app. A locale change still recreates it.
 - **GeckoView runtime**: initialized lazily by `GeckoEngineManager` in `ShellifyApplication.onCreate()`. If GeckoView is not bundled, `geckoEngineManager.isAvailable()` returns `false` and the activity falls back to system WebView automatically.
 - **Fullscreen handling**: uses `WindowInsetsControllerCompat` (Jetpack) for API-agnostic status/nav bar hiding. The window flag `FLAG_KEEP_SCREEN_ON` is set when fullscreen is active.
-- **Ad-block lists**: filter lists are loaded from `core:engine`'s bundled assets on first engine start. No network fetch at browse time.
+- **Ad-block lists**: System WebView uses the lists bundled in `core:engine`; GeckoView downloads Mozilla's tracker lists. A changed switch reloads the page.
 
 ## Phase 2 Privacy Additions
 

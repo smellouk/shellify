@@ -44,7 +44,7 @@ class AppSettingsViewModel(
 | Delete | `deleteWebApp(webAppId)` → emit `NavigateToHome` |
 | **Stealth mode** | `update { it.copy(stealthMode = !it.stealthMode) }`: hides PWA identity in Android recents |
 | **Always incognito** | `update { it.copy(alwaysIncognito = !it.alwaysIncognito) }`: every launch uses an ephemeral session |
-| **Tracker blocking** | `update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }`: enables EasyPrivacy domain list in `AdBlocker` |
+| **Tracker blocking** | `update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }`: enables EasyPrivacy domain list in `AdBlocker`. Hidden for GeckoView apps, where the ad-block switch also blocks trackers |
 
 ### Privacy section in `AppSettingsScreen` (Phase 2)
 
@@ -52,7 +52,7 @@ A new **Privacy** section was inserted between the **Control center** section an
 
 1. Stealth mode: `Icons.Default.VisibilityOff`
 2. Always incognito: `Icons.Default.VisibilityOff`
-3. Block trackers: `Icons.Default.Security` (TrackChanges fallback)
+3. Block trackers: `Icons.Default.Security` (TrackChanges fallback), only for System WebView apps
 
 ### Client certificates
 

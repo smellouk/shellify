@@ -37,7 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 @Config(sdk = [34], application = BackgroundNotificationPartitionTest.ProviderApplication::class)
 class BackgroundNotificationPartitionTest {
 
-    private class Opened(val contextId: String?, val session: GeckoSession)
+    private class Opened(val contextId: String?, val isBlocking: Boolean, val session: GeckoSession)
 
     private val provider get() = RuntimeEnvironment.getApplication() as ProviderApplication
     private val opened = CopyOnWriteArrayList<Opened>()
@@ -50,7 +50,7 @@ class BackgroundNotificationPartitionTest {
         checkNotNull(torRouting)
         service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
         service.sessionFactory = { settings ->
-            mockk<GeckoSession>(relaxed = true).also { opened += Opened(settings.contextId, it) }
+            mockk<GeckoSession>(relaxed = true).also { opened += Opened(settings.contextId, settings.useTrackingProtection, it) }
         }
     }
 
@@ -163,6 +163,18 @@ class BackgroundNotificationPartitionTest {
 
         settle()
         assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun `the session follows the ad-block switch of its app`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = false).copy(adBlockEnabled = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { opened.size == 2 }
+
+        assertEquals(listOf(true, false), opened.map { it.isBlocking })
     }
 
     @Test

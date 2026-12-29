@@ -247,7 +247,7 @@
   transition: color 0.15s;
 }
 .log-clear:hover { color: var(--text); }
-#log, #popup-log, #files-log, #share-log, #passkeys-log {
+#log, #popup-log, #files-log, #share-log, #passkeys-log, #filter-log {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -263,9 +263,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
 }
-#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts, #passkeys-log .log-ts { color: var(--text-subtle); }
-#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok, #passkeys-log .log-ok { color: var(--secondary); }
-#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err, #passkeys-log .log-err { color: #FF6B6B; }
+#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts, #passkeys-log .log-ts, #filter-log .log-ts { color: var(--text-subtle); }
+#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok, #passkeys-log .log-ok, #filter-log .log-ok { color: var(--secondary); }
+#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err, #passkeys-log .log-err, #filter-log .log-err { color: #FF6B6B; }
 #downloads-log { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
@@ -397,6 +397,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
       </span>
       Client Certificate
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-content-filter" data-tab="content-filter" onclick="switchTab('content-filter')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </span>
+      Content Filter
     </button>
   </div>
 
@@ -844,6 +850,37 @@
     </div><!-- /.tool-grid -->
 
   </div><!-- /#panel-client-certificate -->
+
+  <!-- ── Content filter panel ─────────────────────────── -->
+  <!-- No "ad" in the ids: ad blockers would hide the tab itself. -->
+  <div class="tab-panel" id="panel-content-filter" role="tabpanel">
+
+    <div class="tool-grid">
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </span>
+          <h3>Ads and trackers</h3>
+        </div>
+        <p>Asks a few well-known ad and tracker hosts for a tiny image, only when you tap a button. With ad blocking on, the ad hosts must be blocked, and with it off everything must load. On System WebView the tracker hosts need tracker blocking as well. GeckoView gets its lists about a minute after its first start. The control must always load; if it does not, you are offline.</p>
+        <button class="btn-tool primary"   onclick="testFilter('ads')">Test ad hosts</button>
+        <button class="btn-tool secondary" onclick="testFilter('trackers')">Test tracker hosts</button>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
+    <!-- Log console -->
+    <div class="log-section">
+      <div class="log-header">
+        <span class="log-label">Console</span>
+        <button class="log-clear" onclick="document.getElementById('filter-log').textContent = ''">Clear</button>
+      </div>
+      <div id="filter-log">Ready. Tap a button above to test the ad blocker.</div>
+    </div>
+
+  </div><!-- /#panel-content-filter -->
 
 </div><!-- /.wrap -->
 </main>
@@ -1516,6 +1553,31 @@ function downloadInNewWindow() {
   const url = URL.createObjectURL(new Blob(['New window\n'], { type: 'application/octet-stream' }));
   const w = window.open(url, '_blank');
   dlog(w ? 'New window opened; it must not stay on screen' : 'window.open() returned null');
+}
+
+// ── Content filter ─────────────────────────────────────
+const filterLog = (msg, type) => flog(msg, type, 'filter-log');
+const FILTER_SAMPLES = {
+  ads: ['https://googleads.g.doubleclick.net/favicon.ico', 'https://pagead2.googlesyndication.com/favicon.ico', 'https://static.criteo.net/images/pixel.gif'],
+  trackers: ['https://www.google-analytics.com/collect?v=1', 'https://sb.scorecardresearch.com/p?c1=2', 'https://pixel.quantserve.com/pixel'],
+};
+
+// An image, because a blocked script can still report success: System WebView answers with an empty file.
+function loadsImage(url) {
+  return new Promise(done => {
+    const image = new Image();
+    image.onload = () => done(true);
+    image.onerror = () => done(false);
+    image.src = url + (url.includes('?') ? '&' : '?') + 'r=' + Math.random();
+  });
+}
+
+async function testFilter(kind) {
+  const hasNetwork = await loadsImage('https://shellify.app/icon.png');
+  filterLog('control: ' + (hasNetwork ? 'loaded' : 'NOT loaded, the results below mean nothing'), hasNetwork ? 'ok' : 'err');
+  for (const url of FILTER_SAMPLES[kind]) {
+    filterLog(new URL(url).host + ': ' + (await loadsImage(url) ? 'loaded' : 'blocked'));
+  }
 }
 
 // ── Passkeys ───────────────────────────────────────────

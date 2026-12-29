@@ -616,4 +616,7 @@
     <string name="create_shortcut_failed">تعذّر إنشاء الاختصار. حاول مرة أخرى.</string>
     <string name="create_shortcut_empty_title">لا توجد تطبيقات بعد</string>
     <string name="create_shortcut_empty_desc">أضف موقعًا في Shellify أولًا، ثم أضف اختصاره هنا.</string>
+
+    <!-- Ad blocking on GeckoView -->
+    <string name="adblock_gecko_desc">يحجب أيضاً أدوات التتبع المعروفة.</string>
 </resources>
