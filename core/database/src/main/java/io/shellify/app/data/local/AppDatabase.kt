@@ -9,10 +9,12 @@ import androidx.room.TypeConverters
 import io.shellify.app.core.crypto.CryptoManager
 import io.shellify.app.data.local.converter.IconSourceConverter
 import io.shellify.app.data.local.dao.CategoryDao
+import io.shellify.app.data.local.dao.ClientCertificateDao
 import io.shellify.app.data.local.dao.NetworkRequestLogDao
 import io.shellify.app.data.local.dao.NotificationDao
 import io.shellify.app.data.local.dao.WebAppDao
 import io.shellify.app.data.local.entity.CategoryEntity
+import io.shellify.app.data.local.entity.ClientCertificateEntity
 import io.shellify.app.data.local.entity.NetworkRequestLogEntity
 import io.shellify.app.data.local.entity.NotificationEntity
 import io.shellify.app.data.local.entity.WebAppEntity
@@ -22,11 +24,18 @@ import io.shellify.app.data.local.migration.MIGRATION_3_4
 import io.shellify.app.data.local.migration.MIGRATION_4_5
 import io.shellify.app.data.local.migration.MIGRATION_5_6
 import io.shellify.app.data.local.migration.MIGRATION_6_7
+import io.shellify.app.data.local.migration.MIGRATION_7_8
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
-    entities = [WebAppEntity::class, CategoryEntity::class, NotificationEntity::class, NetworkRequestLogEntity::class],
-    version = 7,
+    entities = [
+        WebAppEntity::class,
+        CategoryEntity::class,
+        NotificationEntity::class,
+        NetworkRequestLogEntity::class,
+        ClientCertificateEntity::class,
+    ],
+    version = 8,
     exportSchema = true,
 )
 @TypeConverters(IconSourceConverter::class)
@@ -35,6 +44,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao
     abstract fun notificationDao(): NotificationDao
     abstract fun networkRequestLogDao(): NetworkRequestLogDao
+    abstract fun clientCertificateDao(): ClientCertificateDao
 
     /** Returns once every write that was requested before is on disk: Room carries transactions out one by one. */
     suspend fun awaitWrites() = withTransaction { }
@@ -65,7 +75,9 @@ abstract class AppDatabase : RoomDatabase() {
                 "shellify.db",
             )
                 .openHelperFactory(factory)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(
+                    MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
+                )
                 .build()
         }
     }
