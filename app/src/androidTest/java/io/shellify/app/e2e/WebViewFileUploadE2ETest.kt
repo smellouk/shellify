@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.view.MotionEvent
+import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
@@ -139,7 +140,9 @@ class WebViewFileUploadE2ETest {
         val bytes = "after cancel".toByteArray()
         open(engine).use { scenario ->
             tapUntilPickerOpens(scenario)
-            assertNotNull("Page must see the cancellation", server.awaitRequest("POST", "/cancelled"))
+            if (firesCancelEvent(engine)) {
+                assertNotNull("Page must see the cancellation", server.awaitRequest("POST", "/cancelled"))
+            }
 
             picker.answer = resultOf(document("retry.txt", bytes))
             tapUntilPickerOpens(scenario)
@@ -188,6 +191,13 @@ class WebViewFileUploadE2ETest {
         val scenario = ActivityScenario.launch<WebViewActivity>(WebViewActivity.previewIntent(context, url, "Upload Test"))
         assertNotNull("Page must load", server.awaitRequest("GET", path, timeoutSeconds = 30))
         return scenario
+    }
+
+    /** Older system WebViews drop the cancellation silently; the page must still be able to ask again. */
+    private fun firesCancelEvent(engine: EngineType): Boolean {
+        if (engine == EngineType.GECKOVIEW) return true
+        val version = WebView.getCurrentWebViewPackage()?.versionName.orEmpty()
+        return (version.substringBefore('.').toIntOrNull() ?: 0) >= CANCEL_EVENT_CHROMIUM_VERSION
     }
 
     private fun assertUploaded(vararg files: Pair<String, ByteArray>) {
@@ -267,6 +277,7 @@ class WebViewFileUploadE2ETest {
         const val TAP_INTERVAL_MS = 2_000L
         const val TAP_LENGTH_MS = 50L
         const val BINARY_SIZE = 200_000
+        const val CANCEL_EVENT_CHROMIUM_VERSION = 113
 
         const val BUTTON_STYLE = "position:fixed;inset:0;width:100%;height:100%"
 
