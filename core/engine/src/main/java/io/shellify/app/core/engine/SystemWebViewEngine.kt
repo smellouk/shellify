@@ -103,8 +103,10 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
                 return false
             }
 
-            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) =
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                downloads.onPageStarted(view)
                 callback.onPageStarted(url)
+            }
 
             override fun onPageFinished(view: WebView, url: String) =
                 callback.onPageFinished(url)
@@ -189,6 +191,8 @@ class SystemWebViewEngine(private val adBlocker: AdBlocker) : BrowserEngine {
         popup.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 if (app.adBlockEnabled) adBlocker.shouldBlock(request, app.trackerBlockingEnabled) else null
+
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = downloads.onPageStarted(view)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()

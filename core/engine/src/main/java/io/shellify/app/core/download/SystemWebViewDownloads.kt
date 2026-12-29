@@ -36,6 +36,16 @@ internal class SystemWebViewDownloads(private val onDownload: (DownloadRequest) 
         }
     }
 
+    /**
+     * Older WebViews can't run a script before the page's own, so it runs as early as they allow.
+     * Files that a page offers while it is still loading, or inside an iframe, are not covered there.
+     */
+    fun onPageStarted(webView: WebView) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            webView.evaluateJavascript(DownloadPageScript.documentStart, null)
+        }
+    }
+
     private fun contentFor(
         url: String,
         userAgent: String?,
