@@ -10,11 +10,14 @@ import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class IsolatedDataCleanerTest {
 
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
+
+    private val withoutCertificates = mutableListOf<Long>()
 
     private val shared = Category(id = 1L, name = "Google", sharedSpace = true)
     private val notShared = Category(id = 2L, name = "News", sharedSpace = false)
@@ -79,6 +82,25 @@ class IsolatedDataCleanerTest {
         verifyCleared("iso-gmail", "iso-reader", "iso-loner", "cat_1", "cat_2")
     }
 
+    @Test
+    fun `client certificates are forgotten for the app itself and not for its siblings`() = runTest {
+        cleaner(gmail, drive).clearApp(gmail)
+        cleaner(gmail, drive).clearDeletedApp(drive)
+        assertEquals(listOf(gmail.id, drive.id), withoutCertificates)
+    }
+
+    @Test
+    fun `clearAll forgets the client certificates of every app`() = runTest {
+        cleaner(gmail, reader, loner).clearAll()
+        assertEquals(listOf(gmail.id, reader.id, loner.id), withoutCertificates)
+    }
+
+    @Test
+    fun `clearing a shared space keeps the client certificates of its apps`() = runTest {
+        cleaner(gmail).clearSharedSpace(shared)
+        assertEquals(emptyList<Long>(), withoutCertificates)
+    }
+
     private fun app(id: Long, isolationId: String, categoryId: Long?) =
         WebApp(id = id, name = "App$id", url = "https://app$id.test", isolationId = isolationId, categoryId = categoryId)
 
@@ -87,7 +109,7 @@ class IsolatedDataCleanerTest {
         val getCategories = mockk<GetCategoriesUseCase>()
         every { getWebApps() } returns flowOf(apps.toList())
         every { getCategories() } returns flowOf(listOf(shared, notShared))
-        return IsolatedDataCleaner(isolationManager, getWebApps, getCategories, ResolveIsolationIdUseCase())
+        return IsolatedDataCleaner(isolationManager, getWebApps, getCategories, ResolveIsolationIdUseCase()) { withoutCertificates += it }
     }
 
     private fun verifyCleared(vararg ids: String) {

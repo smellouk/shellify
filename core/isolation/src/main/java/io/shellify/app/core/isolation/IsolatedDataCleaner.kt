@@ -19,16 +19,20 @@ class IsolatedDataCleaner(
     private val getWebApps: GetWebAppsUseCase,
     private val getCategories: GetCategoriesUseCase,
     private val resolveIsolationId: ResolveIsolationIdUseCase,
+    /** Forgets which client certificates the app with this id chose. They belong to the app, not to a partition. */
+    private val clearClientCertificates: suspend (appId: Long) -> Unit = {},
 ) {
 
     /** Logs [app] out. In a shared category this also logs out its siblings: it is one session. */
     suspend fun clearApp(app: WebApp) {
         setOf(app.isolationId, spaceInUse(app)).forEach { isolationManager.clearData(it) }
+        clearClientCertificates(app.id)
     }
 
     /** Clears a removed [app], keeping the shared space while another app still uses it. */
     suspend fun clearDeletedApp(app: WebApp) {
         isolationManager.clearData(app.isolationId)
+        clearClientCertificates(app.id)
         val space = spaceInUse(app)
         if (space == app.isolationId) return
         val isStillUsed = getWebApps().first().any { it.id != app.id && spaceInUse(it) == space }
@@ -40,7 +44,10 @@ class IsolatedDataCleaner(
     suspend fun clearAllSharedSpaces() = getCategories().first().forEach { clearSharedSpace(it) }
 
     suspend fun clearAll() {
-        getWebApps().first().forEach { isolationManager.clearData(it.isolationId) }
+        getWebApps().first().forEach {
+            isolationManager.clearData(it.isolationId)
+            clearClientCertificates(it.id)
+        }
         clearAllSharedSpaces()
     }
 
