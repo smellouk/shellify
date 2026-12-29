@@ -15,8 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.VpnLock
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -80,19 +82,29 @@ fun WhatsNewScreen(onDismissed: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(Dimens.spaceMd),
                 ) {
                     FeatureRow(
-                        icon = Icons.Rounded.MenuBook,
-                        title = stringResource(R.string.whats_new_reading_mode_title),
-                        body = stringResource(R.string.whats_new_reading_mode_body),
+                        icon = Icons.Rounded.Group,
+                        title = stringResource(R.string.whats_new_shared_sign_in_title),
+                        body = stringResource(R.string.whats_new_shared_sign_in_body),
                     )
                     FeatureRow(
-                        icon = Icons.Rounded.VerifiedUser,
-                        title = stringResource(R.string.whats_new_reader_security_title),
-                        body = stringResource(R.string.whats_new_reader_security_body),
+                        icon = Icons.Rounded.Download,
+                        title = stringResource(R.string.whats_new_downloads_title),
+                        body = stringResource(R.string.whats_new_downloads_body),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.Key,
+                        title = stringResource(R.string.whats_new_passkeys_title),
+                        body = stringResource(R.string.whats_new_passkeys_body),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.Link,
+                        title = stringResource(R.string.whats_new_links_title),
+                        body = stringResource(R.string.whats_new_links_body),
                     )
                     FeatureRow(
                         icon = Icons.Rounded.VpnLock,
-                        title = stringResource(R.string.whats_new_tor_reliability_title),
-                        body = stringResource(R.string.whats_new_tor_reliability_body),
+                        title = stringResource(R.string.whats_new_tor_title),
+                        body = stringResource(R.string.whats_new_tor_body),
                     )
                 }
             }

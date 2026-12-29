@@ -465,12 +465,16 @@
     <string name="whats_new_title">Quoi de neuf dans Shellify</string>
     <string name="whats_new_subtitle">Voici ce que nous avons livré depuis votre dernière mise à jour.</string>
     <string name="whats_new_got_it">Compris</string>
-    <string name="whats_new_reading_mode_title">Mode lecture</string>
-    <string name="whats_new_reading_mode_body">Appuyez sur le centre de contrôle dans n\'importe quelle application pour afficher la page en mode lecture, sans publicités ni barres de navigation.</string>
-    <string name="whats_new_reader_security_title">Lecteur sécurisé</string>
-    <string name="whats_new_reader_security_body">La vue lecteur assainit le contenu injecté en supprimant les gestionnaires d\'événements et les liens non sécurisés avant l\'affichage.</string>
-    <string name="whats_new_tor_reliability_title">Fiabilité de Tor</string>
-    <string name="whats_new_tor_reliability_body">Tor signale désormais les erreurs de connexion et impose un délai d\'expiration de 90 secondes : fini les blocages silencieux.</string>
+    <string name="whats_new_shared_sign_in_title">Connexion partagée</string>
+    <string name="whats_new_shared_sign_in_body">Connectez-vous une seule fois pour toute une catégorie. Activez l\'option dans la catégorie et ses applications partagent leurs connexions. Toutes les autres restent séparées.</string>
+    <string name="whats_new_downloads_title">Téléchargements et envois</string>
+    <string name="whats_new_downloads_body">Les fichiers téléchargés sont maintenant enregistrés dans le dossier Download de votre téléphone, et les sites peuvent vous demander de choisir des fichiers à envoyer.</string>
+    <string name="whats_new_passkeys_title">Clés d\'accès</string>
+    <string name="whats_new_passkeys_body">Connectez-vous avec une clé d\'accès sur Android 14 ou version ultérieure. Le Gestionnaire de mots de passe de Google n\'accepte pas encore Shellify. Essayez plutôt Bitwarden : sélectionnez-le dans les réglages des clés d\'accès de votre téléphone et acceptez de faire confiance à Shellify quand il le demande.</string>
+    <string name="whats_new_links_title">Liens et raccourcis</string>
+    <string name="whats_new_links_body">Partagez, copiez ou ouvrez le lien actuel depuis le centre de contrôle, et ajoutez des applications depuis le menu de raccourcis de votre lanceur.</string>
+    <string name="whats_new_tor_title">Tor plus fiable</string>
+    <string name="whats_new_tor_body">Les applications Tor restent sur Tor pendant que vous en utilisez d\'autres, et leurs icônes sont aussi chargées via Tor.</string>
 
     <string name="consent_update_title">Nous avons mis à jour nos conditions</string>
     <string name="consent_update_subtitle">Une légère mise à jour de nos Conditions d\'utilisation et de notre Politique de confidentialité. Veuillez examiner les changements et accepter pour continuer à utiliser Shellify.</string>

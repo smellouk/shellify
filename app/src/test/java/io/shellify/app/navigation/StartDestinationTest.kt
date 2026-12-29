@@ -71,6 +71,18 @@ class StartDestinationTest {
     }
 
     @Test
+    fun updateFrom143_routesToWhatsNew() {
+        assertEquals(
+            Screen.WhatsNew.route,
+            resolveStartDestination(
+                consentVersion = ThemeManager.CURRENT_CONSENT_VERSION,
+                onboardingDone = true,
+                whatsNewVersion = 2,
+            ),
+        )
+    }
+
+    @Test
     fun whatsNewGate_skippedWhenOnboardingNotDone() {
         // Onboarding gate takes priority over What's New gate.
         assertEquals(

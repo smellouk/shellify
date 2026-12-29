@@ -465,12 +465,16 @@
     <string name="whats_new_title">الجديد في Shellify</string>
     <string name="whats_new_subtitle">إليك ما أضفناه منذ آخر تحديث لك.</string>
     <string name="whats_new_got_it">فهمت</string>
-    <string name="whats_new_reading_mode_title">وضع القراءة</string>
-    <string name="whats_new_reading_mode_body">اضغط على مركز التحكم في أي تطبيق لعرض الصفحة في وضع القراءة، بدون إعلانات أو أشرطة تنقل.</string>
-    <string name="whats_new_reader_security_title">قارئ آمن</string>
-    <string name="whats_new_reader_security_body">تُعقّم طريقة عرض القارئ المحتوى المُحقن بإزالة معالجات الأحداث والروابط غير الآمنة قبل العرض.</string>
-    <string name="whats_new_tor_reliability_title">موثوقية Tor</string>
-    <string name="whats_new_tor_reliability_body">يُظهر Tor الآن أخطاء الاتصال ويفرض مهلة بدء تشغيل مدتها 90 ثانية، فلا مزيد من التوقفات الصامتة.</string>
+    <string name="whats_new_shared_sign_in_title">تسجيل دخول مشترك</string>
+    <string name="whats_new_shared_sign_in_body">سجّل الدخول مرة واحدة لفئة كاملة. فعّل الخيار في الفئة لتتشارك تطبيقاتها تسجيل الدخول، وتبقى كل التطبيقات الأخرى منفصلة.</string>
+    <string name="whats_new_downloads_title">التنزيل والرفع</string>
+    <string name="whats_new_downloads_body">تُحفظ الملفات التي تنزّلها الآن في مجلد Download على هاتفك، ويمكن للمواقع أن تطلب منك اختيار ملفات لرفعها.</string>
+    <string name="whats_new_passkeys_title">مفاتيح المرور</string>
+    <string name="whats_new_passkeys_body">سجّل الدخول بمفتاح مرور على Android 14 أو أحدث. لا يقبل مدير كلمات المرور من Google تطبيق Shellify بعد. جرّب Bitwarden بدلاً منه: اختره في إعدادات مفاتيح المرور على هاتفك ووافق على الوثوق بـ Shellify عندما يطلب ذلك.</string>
+    <string name="whats_new_links_title">الروابط والاختصارات</string>
+    <string name="whats_new_links_body">شارك الرابط الحالي أو انسخه أو افتحه من مركز التحكم، وأضف التطبيقات من قائمة الاختصارات في المشغّل.</string>
+    <string name="whats_new_tor_title">Tor أكثر موثوقية</string>
+    <string name="whats_new_tor_body">تبقى تطبيقات Tor على شبكة Tor أثناء استخدامك تطبيقات أخرى، وتُحمّل أيقوناتها عبر Tor أيضاً.</string>
 
     <string name="consent_update_title">حدّثنا الشروط</string>
     <string name="consent_update_subtitle">تحديث بسيط لشروط الخدمة وسياسة الخصوصية. يرجى مراجعة التغييرات والموافقة لمتابعة استخدام Shellify.</string>

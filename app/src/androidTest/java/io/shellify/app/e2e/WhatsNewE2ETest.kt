@@ -56,28 +56,46 @@ class WhatsNewE2ETest {
     }
 
     @Test
-    fun readingModeRow_isDisplayed() {
+    fun sharedSignInRow_isDisplayed() {
         setScreen()
         composeRule
-            .onNodeWithText(context.getString(CoreUiR.string.whats_new_reading_mode_title))
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_shared_sign_in_title))
             .performScrollTo()
             .assertIsDisplayed()
     }
 
     @Test
-    fun readerSecurityRow_isDisplayed() {
+    fun downloadsRow_isDisplayed() {
         setScreen()
         composeRule
-            .onNodeWithText(context.getString(CoreUiR.string.whats_new_reader_security_title))
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_downloads_title))
             .performScrollTo()
             .assertIsDisplayed()
     }
 
     @Test
-    fun torReliabilityRow_isDisplayed() {
+    fun passkeysRow_isDisplayed() {
         setScreen()
         composeRule
-            .onNodeWithText(context.getString(CoreUiR.string.whats_new_tor_reliability_title))
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_passkeys_title))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun linksRow_isDisplayed() {
+        setScreen()
+        composeRule
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_links_title))
+            .performScrollTo()
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun torRow_isDisplayed() {
+        setScreen()
+        composeRule
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_tor_title))
             .performScrollTo()
             .assertIsDisplayed()
     }

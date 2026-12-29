@@ -346,12 +346,16 @@
     <string name="whats_new_title">What\'s new in Shellify</string>
     <string name="whats_new_subtitle">Here\'s what we shipped since your last update.</string>
     <string name="whats_new_got_it">Got it</string>
-    <string name="whats_new_reading_mode_title">Reading Mode</string>
-    <string name="whats_new_reading_mode_body">Tap the control center in any app to strip a page down to article text: no ads, no nav bars, just the content.</string>
-    <string name="whats_new_reader_security_title">Secure Reader</string>
-    <string name="whats_new_reader_security_body">The reader view sanitizes injected content, removing event handlers and unsafe links before display.</string>
-    <string name="whats_new_tor_reliability_title">Tor Reliability</string>
-    <string name="whats_new_tor_reliability_body">Tor now reports connection errors and enforces a 90-second startup timeout, so there are no more silent hangs.</string>
+    <string name="whats_new_shared_sign_in_title">Shared sign-in</string>
+    <string name="whats_new_shared_sign_in_body">Sign in once for a whole category. Turn it on in the category, and its apps share their logins. All other apps stay separate.</string>
+    <string name="whats_new_downloads_title">Downloads and uploads</string>
+    <string name="whats_new_downloads_body">Files you download are now saved in your phone\'s Download folder, and websites can ask you to choose files to upload.</string>
+    <string name="whats_new_passkeys_title">Passkeys</string>
+    <string name="whats_new_passkeys_body">Sign in with a passkey on Android 14 or later. Google Password Manager does not accept Shellify yet. Try Bitwarden instead: select it in your phone\'s passkey settings and tap Trust when it asks.</string>
+    <string name="whats_new_links_title">Links and shortcuts</string>
+    <string name="whats_new_links_body">Share, copy or open the current link from the control center, and add apps from your launcher\'s own shortcut menu.</string>
+    <string name="whats_new_tor_title">More reliable Tor</string>
+    <string name="whats_new_tor_body">Tor apps stay on Tor while you use other apps, and their icons are loaded through Tor too.</string>
 
     <string name="consent_update_title">We\'ve updated our terms</string>
     <string name="consent_update_subtitle">A small update to our Terms of Service and Privacy Policy. Please review the changes and accept to continue using Shellify.</string>
