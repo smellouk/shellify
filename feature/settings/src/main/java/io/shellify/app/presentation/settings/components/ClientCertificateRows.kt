@@ -2,7 +2,8 @@ package io.shellify.app.presentation.settings.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material3.Icon
@@ -18,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import io.shellify.app.domain.model.ClientCertificateChoice
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.presentation.settings.CardDivider
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.core.ui.R
 
@@ -41,9 +43,9 @@ internal fun ClientCertificateRows(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(Dimens.spaceXs)) {
-                Text(stringResource(hint), style = MaterialTheme.typography.bodySmall)
+                SupportingText(stringResource(hint))
                 if (hasGeckoLimit) {
-                    Text(stringResource(R.string.settings_client_certificates_gecko), style = MaterialTheme.typography.bodySmall)
+                    SupportingText(stringResource(R.string.settings_client_certificates_gecko))
                 }
             }
         },
@@ -51,10 +53,12 @@ internal fun ClientCertificateRows(
     choices.forEach { choice ->
         val site = choice.site()
         val resetLabel = stringResource(R.string.settings_client_certificate_reset_for, site)
+        CardDivider()
         ListItem(
-            modifier = Modifier.padding(start = Dimens.spaceXxl),
+            // As wide as the icon above, so the site lines up with the title.
+            leadingContent = { Spacer(Modifier.size(Dimens.sizeXl)) },
             headlineContent = { Text(site, style = MaterialTheme.typography.bodyMedium) },
-            supportingContent = { Text(choice.alias, style = MaterialTheme.typography.bodySmall) },
+            supportingContent = { SupportingText(choice.alias) },
             trailingContent = {
                 TextButton(
                     onClick = { onReset(choice) },
@@ -64,5 +68,9 @@ internal fun ClientCertificateRows(
         )
     }
 }
+
+@Composable
+private fun SupportingText(text: String) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
 private fun ClientCertificateChoice.site() = if (port == ClientCertificateChoice.UNKNOWN_PORT) host else "$host:$port"

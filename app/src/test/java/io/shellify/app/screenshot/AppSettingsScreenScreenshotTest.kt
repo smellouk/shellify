@@ -284,6 +284,13 @@ class AppSettingsScreenScreenshotTest {
     fun clientCertificates_incognito() =
         clientCertificates(app("Nextcloud", "https://cloud.home.example").copy(alwaysIncognito = true))
 
+    @Test
+    @Config(qualifiers = "+ar-night")
+    fun clientCertificates_arabicDark() = clientCertificates(
+        app("Nextcloud", "https://cloud.home.example").copy(engineType = EngineType.GECKOVIEW),
+        ClientCertificateChoice(1L, "cloud.home.example", ClientCertificateChoice.UNKNOWN_PORT, "Phone of Sam"),
+    )
+
     private fun clientCertificates(app: WebApp, vararg choices: ClientCertificateChoice) {
         composeTestRule.setContent {
             ShellifyTheme {

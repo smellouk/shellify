@@ -1126,7 +1126,7 @@ private fun SectionLabel(text: String) =
     )
 
 @Composable
-private fun CardDivider() =
+internal fun CardDivider() =
     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
 
 @Composable

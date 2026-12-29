@@ -168,7 +168,7 @@
     <string name="settings_client_certificates">شهادات العميل</string>
     <string name="settings_client_certificates_hint">إذا طلب موقع شهادة، تختار واحدة من الشهادات المثبتة في Android. يُحفظ الاختيار هنا.</string>
     <string name="settings_client_certificates_incognito">إذا طلب موقع شهادة، تختار واحدة في كل مرة يُفتح فيها التطبيق. لا يُحفظ أي شيء.</string>
-    <string name="settings_client_certificates_gecko">مع GeckoView، لا يستطيع الموقع الذي يحدد جهات إصدار الشهادات المقبولة لديه أن يطلب شهادة. استخدم System WebView لمثل هذا الموقع.</string>
+    <string name="settings_client_certificates_gecko">مع GeckoView، لا يستطيع الموقع الذي يحدد جهات إصدار الشهادات المقبولة لديه أن يطلب شهادة. استخدم WebView النظام لمثل هذا الموقع.</string>
     <string name="settings_client_certificates_tor">لا تُرسل أبدًا، لأن الشهادة تكشف هويتك للموقع.</string>
     <string name="settings_client_certificate_reset">إعادة تعيين</string>
     <string name="settings_client_certificate_reset_for">إعادة تعيين الشهادة لـ %1$s</string>
