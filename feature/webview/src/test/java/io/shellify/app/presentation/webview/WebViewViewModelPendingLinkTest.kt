@@ -3,6 +3,7 @@ package io.shellify.app.presentation.webview
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.coVerify
+import io.mockk.verify
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.core.isolation.IsolationManager
@@ -169,6 +170,148 @@ class WebViewViewModelPendingLinkTest {
         assertTrue(loaded.isEmpty())
         assertEquals(LINK, vm.pendingLink)
         activity.cancel()
+    }
+
+    @Test
+    fun `link survives a failed start and loads once after Retry`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        torState.value = TorState.Error("no network")
+        runCurrent()
+        vm.onTorRetry()
+        torState.value = TorState.Connecting
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+        verify(exactly = 1) { torManager.retry() }
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+
+        // The page is open. Tor failing and coming back must not send the user back to the link.
+        torState.value = TorState.Error("lost")
+        runCurrent()
+        vm.onTorRetry()
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `newer link after a failed start tries Tor again and is the only page loaded`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        torState.value = TorState.Error("no network")
+        runCurrent()
+        vm.onLinkReceived(OTHER_LINK)
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+        verify(exactly = 1) { torManager.retry() }
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(OTHER_LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link for an open Tor app starts Tor again when it is down`() = scope.runTest {
+        torState.value = TorState.Ready
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(torApp)
+        runCurrent()
+        torState.value = TorState.Error("lost")
+        runCurrent()
+        vm.onLinkReceived(LINK)
+        runCurrent()
+
+        verify(exactly = 2) { torManager.ensureStarted(vm, any()) }
+        assertEquals(listOf(HOME), loaded)
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(HOME, LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `without a TorManager a Tor app loads no link`() = scope.runTest {
+        val vm = createViewModel(torApp, torManager = null)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        vm.onLinkReceived(OTHER_LINK)
+        vm.onAdBlockChanged(false)
+        vm.onClearData()
+        runCurrent()
+
+        assertTrue(loaded.isEmpty())
+        assertEquals(WebLoadError.TorUnavailable, vm.uiState.value.error)
+        activity.cancel()
+    }
+
+    @Test
+    fun `link waiting for Tor is not lost to a setting or to clearing the data`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        vm.onAdBlockChanged(false)
+        vm.onClearData()
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `Activity recreated after a failed start loads the link once after Retry`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val first = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        torState.value = TorState.Error("no network")
+        runCurrent()
+        first.cancel()
+
+        val second = startActivity(vm, vm.pendingLink)
+        vm.onAppReady(torApp)
+        vm.onTorRetry()
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        second.cancel()
+
+        val third = startActivity(vm, vm.pendingLink)
+        vm.onAppReady(torApp)
+        runCurrent()
+        assertEquals("Like any recreation after the link was opened", listOf(LINK, HOME), loaded)
+        third.cancel()
+    }
+
+    @Test
+    fun `Tor becoming ready loads nothing before the recreated app is unlocked`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val first = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        first.cancel()
+
+        val second = startActivity(vm, vm.pendingLink)
+        vm.onClearData()
+        torState.value = TorState.Ready
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+
+        vm.onAppReady(torApp)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        second.cancel()
     }
 
     @Test
@@ -377,6 +520,23 @@ class WebViewViewModelPendingLinkTest {
     }
 
     @Test
+    fun `Retry after a failed start loads nothing in a partition the app has left`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        torState.value = TorState.Error("no network")
+        runCurrent()
+        vm.onPartitionLeft()
+        vm.onTorRetry()
+        torState.value = TorState.Ready
+        runCurrent()
+
+        assertTrue(loaded.isEmpty())
+        assertEquals(LINK, vm.linkForNextSession)
+        activity.cancel()
+    }
+
+    @Test
     fun `app that returns to its partition before the restart opens the link again once`() = scope.runTest {
         val vm = createViewModel(app)
         val first = startActivity(vm, LINK)
@@ -398,7 +558,7 @@ class WebViewViewModelPendingLinkTest {
         third.cancel()
     }
 
-    private fun createViewModel(app: WebApp) = WebViewViewModel(
+    private fun createViewModel(app: WebApp, torManager: TorManager? = this.torManager) = WebViewViewModel(
         initialApp = app,
         isolationManager = mockk<IsolationManager>(relaxed = true),
         saveWebApp = saveWebApp,

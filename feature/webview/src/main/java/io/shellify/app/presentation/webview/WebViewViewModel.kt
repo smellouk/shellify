@@ -221,7 +221,8 @@ class WebViewViewModel(
         val updated = currentApp().copy(adBlockEnabled = on)
         _uiState.update { it.copy(app = updated) }
         viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
-        openAgain(updated)
+        // Takes the full path, so that a Tor app waits for Tor and a link that is still waiting is not lost.
+        onAppReady(updated)
     }
 
     fun onTranslateChanged(on: Boolean) {
@@ -245,14 +246,9 @@ class WebViewViewModel(
     fun onClearData() {
         viewModelScope.launch {
             clearSessionData()
-            openAgain(currentApp())
+            // An Activity that was recreated meanwhile and is still locked opens the page itself once unlocked.
+            if (readyApp != null) onAppReady(currentApp())
         }
-    }
-
-    // Takes the full path, so that a Tor app waits for Tor and a link that is still waiting is not lost.
-    // An Activity that was recreated meanwhile and is still locked opens the page itself once unlocked.
-    private fun openAgain(app: WebApp) {
-        if (readyApp != null) onAppReady(app)
     }
 
     /** True when the app must now run elsewhere than in the partition this session was opened with. */
