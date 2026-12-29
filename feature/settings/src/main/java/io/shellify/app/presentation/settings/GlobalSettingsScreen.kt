@@ -661,7 +661,7 @@ fun GlobalSettingsScreen(
                                     .size(Dimens.sizeIconContainer)
                                     .clip(RoundedCornerShape(Dimens.cornerMd))
                                     .background(
-                                        MaterialTheme.colorScheme.secondaryContainer.copy(
+                                        MaterialTheme.colorScheme.primaryContainer.copy(
                                             alpha = 0.4f
                                         )
                                     ),
@@ -671,7 +671,7 @@ fun GlobalSettingsScreen(
                                     Icons.Default.Info,
                                     null,
                                     modifier = Modifier.size(Dimens.sizeMd),
-                                    tint = MaterialTheme.colorScheme.secondary
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
                             }
                         },
