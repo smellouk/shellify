@@ -49,6 +49,7 @@ import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveCategoryUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
@@ -87,6 +88,7 @@ class ShellifyApplication :
 
     override val getWebApps by lazy { GetWebAppsUseCase(webAppRepository) }
     override val saveWebApp by lazy { SaveWebAppUseCase(webAppRepository) }
+    override val updateWebApp by lazy { UpdateWebAppUseCase(webAppRepository) }
     val deleteWebApp by lazy { DeleteWebAppUseCase(webAppRepository) }
     override val deleteAllApps by lazy { DeleteAllAppsUseCase(webAppRepository) }
     override val getWebAppById by lazy { GetWebAppByIdUseCase(webAppRepository) }

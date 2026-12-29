@@ -15,7 +15,7 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,7 +51,7 @@ class WebViewViewModelPanicTest {
     private val testScope = TestScope(testDispatcher)
 
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
-    private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
+    private val updateWebApp = mockk<UpdateWebAppUseCase>(relaxed = true)
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
     private val themeManager = mockk<ThemeManager>(relaxed = true)
     private val deleteAllAppsUseCase = mockk<DeleteAllAppsUseCase>(relaxed = true)
@@ -81,7 +81,7 @@ class WebViewViewModelPanicTest {
     private fun newVm(): WebViewViewModel = WebViewViewModel(
         initialApp = initialApp,
         isolationManager = isolationManager,
-        saveWebApp = saveWebApp,
+        updateWebApp = updateWebApp,
         passwordManager = passwordManager,
         deleteAllAppsUseCase = deleteAllAppsUseCase,
         dataCleaner = IsolatedDataCleaner(

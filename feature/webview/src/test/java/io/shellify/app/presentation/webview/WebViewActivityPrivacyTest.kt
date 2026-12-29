@@ -7,7 +7,7 @@ import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +25,7 @@ class WebViewActivityPrivacyTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
-    private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
+    private val updateWebApp = mockk<UpdateWebAppUseCase>(relaxed = true)
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
 
     @Before
@@ -51,7 +51,7 @@ class WebViewActivityPrivacyTest {
         return WebViewViewModel(
             initialApp = app,
             isolationManager = isolationManager,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
         )
     }

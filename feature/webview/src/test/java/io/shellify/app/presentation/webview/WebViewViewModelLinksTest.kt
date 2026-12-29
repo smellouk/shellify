@@ -49,7 +49,7 @@ class WebViewViewModelLinksTest {
     private fun newVm(initialApp: WebApp = app) = WebViewViewModel(
         initialApp = initialApp,
         isolationManager = mockk(relaxed = true),
-        saveWebApp = mockk(relaxed = true),
+        updateWebApp = mockk(relaxed = true),
         passwordManager = passwordManager,
         torManager = torManager,
     )

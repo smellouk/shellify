@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.webview
 
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.coVerify
@@ -10,7 +11,8 @@ import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.repository.WebAppRepository
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,8 +42,10 @@ class WebViewViewModelPendingLinkTest {
     private val torManager = mockk<TorManager>(relaxed = true) {
         every { torState } returns this@WebViewViewModelPendingLinkTest.torState
     }
-    private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
     private val app = WebApp(id = 1L, name = "App", url = HOME, lockType = LockType.NONE)
+    private val repository = mockk<WebAppRepository>(relaxed = true) {
+        coEvery { getById(1L) } returns app
+    }
     private val torApp = app.copy(useTor = true)
 
     /** What the engine was told to load, in order. */
@@ -77,8 +81,8 @@ class WebViewViewModelPendingLinkTest {
         vm.onAdBlockChanged(false)
         runCurrent()
 
-        coVerify(timeout = SAVE_TIMEOUT_MS, exactly = 2) { saveWebApp(match { it.url == HOME }) }
-        coVerify(exactly = 0) { saveWebApp(match { it.url != HOME }) }
+        coVerify(timeout = SAVE_TIMEOUT_MS, exactly = 2) { repository.save(match { it.url == HOME }) }
+        coVerify(exactly = 0) { repository.save(match { it.url != HOME }) }
         assertEquals(HOME, vm.uiState.value.app?.url)
         activity.cancel()
     }
@@ -561,7 +565,7 @@ class WebViewViewModelPendingLinkTest {
     private fun createViewModel(app: WebApp, torManager: TorManager? = this.torManager) = WebViewViewModel(
         initialApp = app,
         isolationManager = mockk<IsolationManager>(relaxed = true),
-        saveWebApp = saveWebApp,
+        updateWebApp = UpdateWebAppUseCase(repository),
         passwordManager = mockk<PasswordManager>(relaxed = true) {
             every { passwordHash } returns MutableStateFlow(null)
         },

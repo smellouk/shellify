@@ -113,6 +113,7 @@ interface WebViewServiceProvider {
     val isolationManager: IsolationManager
     val dataCleaner: IsolatedDataCleaner
     val saveWebApp: SaveWebApp
+    val updateWebApp: UpdateWebApp
     val getWebAppById: GetWebAppById
     val downloads: DownloadController
 }
@@ -216,6 +217,8 @@ An engine keeps the partition it was created with, and reopening an app only bri
 Both new sessions resolve the user agent again before their first load. A user agent change alone reloads the page on return; when the partition changed too, only the restart loads it. A load that is due on return, such as a link opened from another app, waits for that check, so it is sent once, with the new user agent, and no reload cancels it. While Tor is down, the page keeps its content and is loaded again once Tor is back (`onUserAgentChanged()`).
 
 ### Control center rows
+
+A setting changed here, the notification permission and *wipe and unlock* are saved with `UpdateWebAppUseCase`: one change at a time, in the order they were made, and only that field. The open app is an older copy, so saving it whole would undo what the settings screens saved meanwhile, a lock included.
 
 `WebViewControlCenterSheet` gained two new rows:
 - **Stealth mode** — `Switch` bound to `app.stealthMode`, callback `onStealthModeChanged` → `viewModel.onStealthModeChanged(on)` → saves updated app.

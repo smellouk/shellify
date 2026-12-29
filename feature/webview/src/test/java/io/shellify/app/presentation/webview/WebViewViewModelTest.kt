@@ -10,7 +10,8 @@ import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.repository.WebAppRepository
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -36,7 +37,7 @@ class WebViewViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
-    private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
+    private val repository = mockk<WebAppRepository>(relaxed = true)
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
 
     private val app = WebApp(id = 1L, name = "Test", url = "https://test.com", lockType = LockType.NONE)
@@ -56,7 +57,7 @@ class WebViewViewModelTest {
     private fun newVm(initialApp: WebApp = app) = WebViewViewModel(
         initialApp = initialApp,
         isolationManager = isolationManager,
-        saveWebApp = saveWebApp,
+        updateWebApp = UpdateWebAppUseCase(repository),
         passwordManager = passwordManager,
     )
 
@@ -329,10 +330,11 @@ class WebViewViewModelTest {
 
     @Test
     fun `saving an app that runs in a shared space keeps its private isolation id`() = runTest {
+        coEvery { repository.getById(1L) } returns app.copy(isolationId = "private")
         val vm = newSharedVm()
         vm.onAdBlockChanged(true)
-        coVerify(timeout = 2_000) { saveWebApp(match { it.isolationId == "private" }) }
-        coVerify(exactly = 0) { saveWebApp(match { it.isolationId != "private" }) }
+        coVerify(timeout = 2_000) { repository.save(match { it.isolationId == "private" }) }
+        coVerify(exactly = 0) { repository.save(match { it.isolationId != "private" }) }
     }
 
     @Test
@@ -381,7 +383,7 @@ class WebViewViewModelTest {
     ) = WebViewViewModel(
         initialApp = initialApp,
         isolationManager = isolationManager,
-        saveWebApp = saveWebApp,
+        updateWebApp = UpdateWebAppUseCase(repository),
         passwordManager = passwordManager,
         sessionIsolationId = sessionIsolationId,
     )

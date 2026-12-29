@@ -21,6 +21,7 @@ import io.shellify.app.domain.usecase.ObserveSessionPartitionUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.flow.StateFlow
 
 interface WebViewServiceProvider {
@@ -32,6 +33,7 @@ interface WebViewServiceProvider {
     val adBlocker: AdBlocker
     val getWebAppById: GetWebAppByIdUseCase
     val saveWebApp: SaveWebAppUseCase
+    val updateWebApp: UpdateWebAppUseCase
     val deleteAllApps: DeleteAllAppsUseCase
     val notificationDispatcher: PwaNotificationDispatcher?
     val getCategoryById: GetCategoryByIdUseCase

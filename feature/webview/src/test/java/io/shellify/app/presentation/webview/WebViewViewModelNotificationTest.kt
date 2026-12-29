@@ -8,7 +8,8 @@ import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.WebApp
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.repository.WebAppRepository
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher.DispatchResult
 import io.shellify.app.presentation.webview.WebViewViewModel.PermissionDialogState
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +32,7 @@ class WebViewViewModelNotificationTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
-    private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
+    private val repository = mockk<WebAppRepository>(relaxed = true)
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
     private val dispatcher = mockk<PwaNotificationDispatcher>(relaxed = true)
 
@@ -45,6 +46,7 @@ class WebViewViewModelNotificationTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        coEvery { repository.getById(1L) } returns notAskedApp
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
         every { passwordManager.wipeOnFailedAttempts } returns MutableStateFlow(false)
     }
@@ -57,7 +59,7 @@ class WebViewViewModelNotificationTest {
     private fun vmWith(app: WebApp) = WebViewViewModel(
         initialApp = app,
         isolationManager = isolationManager,
-        saveWebApp = saveWebApp,
+        updateWebApp = UpdateWebAppUseCase(repository),
         passwordManager = passwordManager,
         notificationDispatcher = dispatcher,
     )
@@ -107,7 +109,7 @@ class WebViewViewModelNotificationTest {
         advanceUntilIdle()
 
         assertEquals(true, callbackResult)
-        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.notificationPermission == NotificationPermission.GRANTED }) }
+        coVerify(timeout = SAVE_TIMEOUT_MS) { repository.save(match { it.notificationPermission == NotificationPermission.GRANTED }) }
         assertTrue(vm.permissionDialog.value is PermissionDialogState.Hidden)
     }
 
@@ -121,7 +123,7 @@ class WebViewViewModelNotificationTest {
         advanceUntilIdle()
 
         assertEquals(false, callbackResult)
-        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.notificationPermission == NotificationPermission.DENIED }) }
+        coVerify(timeout = SAVE_TIMEOUT_MS) { repository.save(match { it.notificationPermission == NotificationPermission.DENIED }) }
         assertTrue(vm.permissionDialog.value is PermissionDialogState.Hidden)
     }
 
@@ -157,7 +159,7 @@ class WebViewViewModelNotificationTest {
         advanceUntilIdle()
 
         assertEquals(NotificationPermission.NOT_ASKED, vm.uiState.value.app?.notificationPermission)
-        coVerify(exactly = 0) { saveWebApp(any()) }
+        coVerify(exactly = 0) { repository.save(any()) }
     }
 
     @Test

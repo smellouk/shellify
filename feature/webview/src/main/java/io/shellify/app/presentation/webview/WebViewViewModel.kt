@@ -18,7 +18,8 @@ import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.WebLinkResult
 import io.shellify.app.domain.usecase.DeleteAllAppsUseCase
 import io.shellify.app.domain.usecase.ParseWebLinkUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -32,11 +33,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class WebViewViewModel(
     private val initialApp: WebApp,
     private val isolationManager: IsolationManager,
-    private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     private val passwordManager: PasswordManager,
     private val notificationDispatcher: PwaNotificationDispatcher? = null,
     private val deleteAllAppsUseCase: DeleteAllAppsUseCase? = null,
@@ -45,8 +48,7 @@ class WebViewViewModel(
     private val torManager: TorManager? = null,
     /**
      * The partition this session runs in: private, shared by the category, or ephemeral. Kept apart
-     * from [WebApp.isolationId] because the app is saved back to the database as a whole, and the
-     * session's id must never replace the stored one.
+     * from [WebApp.isolationId] because the session's id must never replace the stored one.
      */
     val sessionIsolationId: String = initialApp.isolationId,
 ) : ViewModel() {
@@ -71,6 +73,9 @@ class WebViewViewModel(
 
     // Holds the pending callback from the engine until the user answers the dialog.
     private var pendingPermissionResult: ((Boolean) -> Unit)? = null
+
+    // An update reads the stored app and saves it again, so two at once could undo each other.
+    private val saveLock = Mutex()
 
     private var loadFailed = false
     private val visitedUrls = mutableSetOf<String>()
@@ -236,29 +241,21 @@ class WebViewViewModel(
     }
 
     fun onAdBlockChanged(on: Boolean) {
-        val updated = currentApp().copy(adBlockEnabled = on)
-        _uiState.update { it.copy(app = updated) }
-        viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
+        changeApp { it.copy(adBlockEnabled = on) }
         // Takes the full path, so that a Tor app waits for Tor and a link that is still waiting is not lost.
-        onAppReady(updated)
+        onAppReady(currentApp())
     }
 
     fun onTranslateChanged(on: Boolean) {
-        val updated = currentApp().copy(translateEnabled = on)
-        _uiState.update { it.copy(app = updated) }
-        viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
+        changeApp { it.copy(translateEnabled = on) }
     }
 
     fun onFullscreenChanged(on: Boolean) {
-        val updated = currentApp().copy(isFullscreen = on)
-        _uiState.update { it.copy(app = updated) }
-        viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
+        changeApp { it.copy(isFullscreen = on) }
     }
 
     fun onLockChanged(on: Boolean) {
-        val updated = currentApp().copy(lockType = if (on) LockType.PASSWORD else LockType.NONE)
-        _uiState.update { it.copy(app = updated) }
-        viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
+        changeApp { it.copy(lockType = if (on) LockType.PASSWORD else LockType.NONE) }
     }
 
     fun onClearData() {
@@ -546,7 +543,7 @@ class WebViewViewModel(
     fun onWipeAndUnlock() {
         viewModelScope.launch(Dispatchers.IO) {
             clearSessionData()
-            saveWebApp(initialApp.copy(lockType = LockType.NONE))
+            saveChange { it.copy(lockType = LockType.NONE) }
             _commands.emit(WebViewCommand.Finish)
         }
     }
@@ -581,9 +578,7 @@ class WebViewViewModel(
         val cb = pendingPermissionResult
         pendingPermissionResult = null
         val newPermission = if (granted) NotificationPermission.GRANTED else NotificationPermission.DENIED
-        val updated = currentApp().copy(notificationPermission = newPermission)
-        _uiState.update { it.copy(app = updated) }
-        viewModelScope.launch(Dispatchers.IO) { saveWebApp(updated) }
+        changeApp { it.copy(notificationPermission = newPermission) }
         cb?.invoke(granted)
         _permissionDialog.value = PermissionDialogState.Hidden
     }
@@ -660,6 +655,21 @@ class WebViewViewModel(
 
     private fun currentApp(): WebApp = _uiState.value.app ?: initialApp
 
+    /**
+     * Changes the open app and, separately, the stored one, whose other settings may be newer by now.
+     * The running page does not take those over.
+     */
+    private fun changeApp(change: (WebApp) -> WebApp) {
+        val updated = change(currentApp())
+        _uiState.update { it.copy(app = updated) }
+        // Undispatched: takes its place in the queue at once, so changes are saved in the order they were made.
+        viewModelScope.launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { saveChange(change) }
+    }
+
+    private suspend fun saveChange(change: (WebApp) -> WebApp) {
+        saveLock.withLock { updateWebApp(initialApp.id, change) }
+    }
+
     companion object {
         /**
          * Maximum time to wait for [TorState.Ready] or [TorState.Error] before aborting.
@@ -679,7 +689,7 @@ class WebViewViewModel(
             WebViewViewModel(
                 initialApp = app,
                 isolationManager = services.isolationManager,
-                saveWebApp = services.saveWebApp,
+                updateWebApp = services.updateWebApp,
                 passwordManager = services.passwordManager,
                 notificationDispatcher = services.notificationDispatcher,
                 deleteAllAppsUseCase = services.deleteAllApps,

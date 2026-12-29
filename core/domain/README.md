@@ -44,7 +44,9 @@ Every other module depends on `core:domain`, either to consume its models or to 
 
 ### Use Cases (10+)
 
-`GetWebApps`, `GetWebAppById`, `SaveWebApp`, `DeleteAllApps`, `GetCategories`, `SaveCategory`, `DeleteCategory`, and several more — each wrapping a single repository operation to keep features thin.
+`GetWebApps`, `GetWebAppById`, `SaveWebApp`, `UpdateWebApp`, `DeleteAllApps`, `GetCategories`, `SaveCategory`, `DeleteCategory`, and several more — each wrapping a single repository operation to keep features thin.
+
+`UpdateWebAppUseCase` changes single settings of the stored app and keeps the rest. Use it instead of `SaveWebAppUseCase` wherever the app in memory may be older than the stored one. It saves nothing when the app is not stored.
 
 `ParseWebLinkUseCase` reads a link typed or pasted by the user. It accepts http and https only and adds https when there is no scheme (http for a bare `.onion` host).
 
