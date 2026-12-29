@@ -23,7 +23,7 @@
 | `BackupCrypto` | PBKDF2-HMAC-SHA256 key derivation (100,000 iterations) + AES-256-GCM encrypt/decrypt. Intentionally separate from `core:crypto` (which is Keystore-bound and non-exportable). The salt is random for each backup and stored unencrypted at the start of the file. |
 | `BackupSettings` | DataStore-backed preferences for backup schedule: `NONE` (manual only), `WEEKLY`, or `MONTHLY`. |
 | `BackupScheduler` | Registers or cancels the WorkManager job for the chosen schedule. |
-| `BackupWorker` | The `CoroutineWorker` that calls `BackupManager.backup()`. |
+| `BackupWorker` | The `CoroutineWorker` that calls `BackupManager.backup()`. Gets its services by casting the application to `BackupServiceProvider`. |
 
 ### `.pwab` archive format
 

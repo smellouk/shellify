@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.backup.BackupManager
+import io.shellify.app.core.backup.BackupServiceProvider
 import io.shellify.app.core.backup.BackupSettings
 import io.shellify.app.core.clientcert.ClientCertificateChoices
 import io.shellify.app.core.clientcert.ClientCertificateManager
@@ -85,7 +86,8 @@ class ShellifyApplication :
     Application(),
     WebViewServiceProvider,
     LinkDispatcherServiceProvider,
-    CreateShortcutServiceProvider {
+    CreateShortcutServiceProvider,
+    BackupServiceProvider {
     val pendingDeepLink = MutableSharedFlow<Pair<String, String>>(replay = 1)
 
     private val applicationScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -119,8 +121,8 @@ class ShellifyApplication :
 
     override val themeManager by lazy { ThemeManager(this) }
     override val passwordManager by lazy { PasswordManager(this) }
-    val backupSettings by lazy { BackupSettings(this, cryptoManager) }
-    val backupManager by lazy {
+    override val backupSettings by lazy { BackupSettings(this, cryptoManager) }
+    override val backupManager by lazy {
         BackupManager(
             this,
             database,
