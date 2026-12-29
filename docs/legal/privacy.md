@@ -138,6 +138,8 @@ You may optionally set a local password or biometric lock in Shellify. If set:
 
 If you sign in to a website with a passkey, Android and the password manager you chose handle it. Shellify never sees or stores the private key.
 
+If a website asks for a client certificate, Android shows its own chooser, and the certificate you pick identifies you to that website. Shellify remembers only its name in Android, for that web app and website, in the encrypted database and never in a backup. The private key stays in Android.
+
 ---
 
 ## 11. Children
