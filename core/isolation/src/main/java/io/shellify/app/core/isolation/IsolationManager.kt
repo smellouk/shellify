@@ -77,6 +77,11 @@ class IsolationManager(
         }
     }
 
+    /** Ends an ephemeral session: its partition is deleted instead of saved. */
+    fun discardSession(isolationId: String) {
+        scope.launch { clearData(isolationId) }
+    }
+
     suspend fun clearData(isolationId: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             WebViewProfileManager.deleteProfile(isolationId)

@@ -1,6 +1,7 @@
 package io.shellify.app.core.isolation
 
 import android.os.Build
+import android.util.Log
 import android.webkit.WebView
 import androidx.annotation.RequiresApi
 import androidx.webkit.ProfileStore
@@ -18,9 +19,9 @@ object WebViewProfileManager {
     fun applyProfile(webView: WebView, isolationId: String) {
         runCatching {
             val store = ProfileStore.getInstance()
-            val profileName = "pwa_$isolationId"
-            val profile = store.getOrCreateProfile(profileName)
-            WebViewCompat.setProfile(webView, profileName)
+            val name = profileName(isolationId)
+            val profile = store.getOrCreateProfile(name)
+            WebViewCompat.setProfile(webView, name)
             // Each profile owns a separate CookieManager. WebViewManager.configure() enabled
             // third-party cookies on the DEFAULT profile's manager before this switch, so they
             // must be re-enabled here on the profile actually backing the WebView. OAuth/SSO
@@ -38,27 +39,33 @@ object WebViewProfileManager {
      * the same profile (shared-space category) after a process restart.
      */
     suspend fun flush(isolationId: String) {
-        val store = runCatching { ProfileStore.getInstance() }.getOrNull() ?: return
         runCatching {
-            withContext(Dispatchers.IO) {
-                store.getOrCreateProfile("pwa_$isolationId").cookieManager.flush()
-            }
-        }
+            // getProfile, not getOrCreateProfile: a late flush must not bring back a deleted profile.
+            val profile = withContext(Dispatchers.Main) {
+                ProfileStore.getInstance().getProfile(profileName(isolationId))
+            } ?: return
+            withContext(Dispatchers.IO) { profile.cookieManager.flush() }
+        }.onFailure { Log.w(TAG, "Could not flush profile cookies", it) }
     }
 
-    suspend fun deleteProfile(isolationId: String) {
-        val profileName = "pwa_$isolationId"
-        val store = runCatching { ProfileStore.getInstance() }.getOrNull() ?: return
-        runCatching {
-            withContext(Dispatchers.IO) { store.deleteProfile(profileName) }
-        }.onFailure {
-            // Profile is in use by a live WebView — clear its data in-place.
+    // ProfileStore is @UiThread: called from elsewhere it throws, and the data would silently stay.
+    suspend fun deleteProfile(isolationId: String) = withContext(Dispatchers.Main) {
+        val store = runCatching { ProfileStore.getInstance() }.getOrNull() ?: return@withContext
+        val name = profileName(isolationId)
+        runCatching { store.deleteProfile(name) }.onFailure {
+            // The profile is loaded in this process, so it cannot be deleted — clear it in place.
             runCatching {
-                val profile = store.getOrCreateProfile(profileName)
-                profile.webStorage.deleteAllData()
-                profile.cookieManager.removeAllCookies(null)
-                profile.cookieManager.flush()
-            }
+                store.getProfile(name)?.run {
+                    webStorage.deleteAllData()
+                    cookieManager.removeAllCookies(null)
+                    cookieManager.flush()
+                }
+            }.onFailure { error -> Log.e(TAG, "Could not clear profile data", error) }
         }
+        Unit
     }
+
+    private fun profileName(isolationId: String) = "pwa_$isolationId"
+
+    private const val TAG = "WebViewProfileManager"
 }

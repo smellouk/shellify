@@ -23,6 +23,9 @@
 | `IsolationManager` | Central coordinator. Selects the isolation strategy at runtime based on the device API level and exposes a single, unified API for all callers. |
 | `WebViewProfileManager` | Android 13+ only. Calls `WebView.setProfileDirectoryPath()` to assign a dedicated on-disk profile directory per `isolationId`. Cookies, localStorage, IndexedDB, and the HTTP cache are all scoped to that directory automatically by WebKit. |
 | `CookieJarManager` | API 23–32 fallback. Encrypts cookies using `CryptoManager` (from `core:crypto`) and persists them to a per-`isolationId` SQLite table. Restores cookies before each page load and saves them after each session end. |
+| `IsolatedDataCleaner` | Decides which partitions a "remove data" action clears: the app's private one, its category's shared space, or all of them. Clear/delete/wipe actions outside the running session go through it, not through `IsolationManager.clearData` directly. |
+
+`ProfileStore` is `@UiThread`: `WebViewProfileManager` always calls it on `Dispatchers.Main`. Called elsewhere it throws, and the data would silently stay on disk.
 
 ### IsolationManager API
 
@@ -35,6 +38,9 @@ suspend fun restoreSession(isolationId: String)
 
 // Call when user navigates away or the activity pauses
 suspend fun onSessionEnd(isolationId: String, visitedUrls: List<String>)
+
+// Ends an alwaysIncognito session: deletes its ephemeral partition instead of saving it
+fun discardSession(isolationId: String)
 
 // Wipes the entire profile/cookie jar for this app
 suspend fun clearData(isolationId: String)
@@ -51,7 +57,7 @@ attachProfile(webView, id) → restoreSession(id) → loadUrl(...) → onSession
 ```kotlin
 // core/isolation/build.gradle.kts
 dependencies {
-    api(project(":core:domain"))
+    implementation(project(":core:domain"))
     implementation(project(":core:crypto"))
     implementation(project(":core:engine"))
     implementation("androidx.webkit:webkit:<version>")
@@ -124,4 +130,15 @@ flowchart TD
 | `isolationId` format | UUID assigned at PWA creation time; stored in `core:domain` `WebApp` entity |
 | Shared space (per category) | When a `Category` has `sharedSpace = true`, `ResolveIsolationIdUseCase` (in `core:domain`) returns the category's `cat_<id>` partition key instead of the app's own `isolationId`, so all apps in that category share cookies/storage. Resolution happens in `feature:webview` before the profile is attached; the manager itself is unchanged. `alwaysIncognito` overrides shared space (ephemeral wins). |
 
-**Consumers:** `feature:webview` (attaches profiles and restores sessions), `feature:settings` (clear data action), `core:backup` (exports/imports cookie jars and WebView profiles).
+### What gets cleared
+
+| Action | Private partition | Shared space |
+|---|---|---|
+| Clear data (home, settings, control center), wipe-and-unlock, remove password | yes | yes, if the app uses it (siblings are logged out too) |
+| Delete app | yes | only when no other app uses it |
+| Delete category / all categories | no | yes |
+| Delete all apps, panic wipe | all | all, including categories whose toggle is now off |
+| Restore a backup | no | all (a restored category can reuse a local category's id) |
+| Turn the toggle off, or move an app out | no | no |
+
+**Consumers:** `feature:home` and `feature:category` (via `IsolatedDataCleaner`), `feature:webview` (attaches profiles and restores sessions), `feature:settings` (clear data action), `core:backup` (exports/imports cookie jars and WebView profiles).
