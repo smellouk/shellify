@@ -63,10 +63,7 @@ class WebViewConfigChangeE2ETest {
     }
 
     @Test
-    fun foldingAndUnfolding_keepsPageState() = assertStateSurvives(
-        "wm size 1800x2000",
-        "wm size 900x2000",
-    )
+    fun foldingAndUnfolding_keepsPageState() = assertStateSurvives(*foldChanges())
 
     @Test
     fun displaySizeChange_keepsPageState() = assertStateSurvives("wm density 300")
@@ -100,7 +97,7 @@ class WebViewConfigChangeE2ETest {
             loads.set(0)
             var created = 0
             scenario.onActivity { created = System.identityHashCode(it) }
-            ALL_CHANGES.forEach { change ->
+            (foldChanges() + OTHER_CHANGES).forEach { change ->
                 scenario.applyAndAwait(change)
                 scenario.onActivity {
                     assertEquals("Activity must not be recreated by: $change", created, System.identityHashCode(it))
@@ -108,6 +105,13 @@ class WebViewConfigChangeE2ETest {
                 assertEquals("page must not be reloaded by: $change", 0, loads.get())
             }
         }
+    }
+
+    /** Relative to the real screen: Android caps a forced size at twice that, which made fixed sizes equal on CI. */
+    private fun foldChanges(): Array<String> {
+        val (width, height) = device.executeShellCommand("wm size")
+            .substringAfter("Physical size: ").lineSequence().first().trim().split("x").map(String::toInt)
+        return arrayOf("wm size ${width * 5 / 3}x$height", "wm size ${width * 5 / 6}x$height")
     }
 
     private fun ActivityScenario<WebViewActivity>.splashGone(): Boolean {
@@ -190,9 +194,7 @@ class WebViewConfigChangeE2ETest {
         const val TIMEOUT_MS = 30_000L
         const val SETTLE_MS = 2_500L
         const val POLL_MS = 100L
-        val ALL_CHANGES = listOf(
-            "wm size 1800x2000",
-            "wm size 900x2000",
+        val OTHER_CHANGES = arrayOf(
             "wm density 300",
             "cmd uimode night yes",
             "cmd uimode night no",
