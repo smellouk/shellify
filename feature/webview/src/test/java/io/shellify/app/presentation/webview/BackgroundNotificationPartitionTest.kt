@@ -1,0 +1,232 @@
+package io.shellify.app.presentation.webview
+
+import android.app.Application
+import android.content.Intent
+import android.os.Looper
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import io.shellify.app.domain.model.SessionPartition
+import io.shellify.app.domain.model.WebApp
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mozilla.geckoview.GeckoSession
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
+import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import java.util.concurrent.CopyOnWriteArrayList
+
+/** The background session follows the partition of its app, and a Tor app passes the Tor gate every time. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = BackgroundNotificationPartitionTest.ProviderApplication::class)
+class BackgroundNotificationPartitionTest {
+
+    private class Opened(val contextId: String?, val session: GeckoSession)
+
+    private val provider get() = RuntimeEnvironment.getApplication() as ProviderApplication
+    private val opened = CopyOnWriteArrayList<Opened>()
+    private lateinit var service: BackgroundNotificationService
+
+    @Before
+    fun setUp() {
+        checkNotNull(torManager)
+        checkNotNull(torExit)
+        service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
+        service.sessionFactory = { settings ->
+            mockk<GeckoSession>(relaxed = true).also { opened += Opened(settings.contextId, it) }
+        }
+    }
+
+    @Test
+    fun `a change while the Tor app waits for Tor abandons that attempt`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { waits.size == 2 }
+        released(waits[0])
+        waits[0].isReady.complete(true)
+        settle()
+        assertTrue("Nothing may open before Tor is ready for the new attempt", opened.isEmpty())
+
+        waits[1].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+        settle()
+        assertEquals(listOf("cat_1"), opened.map { it.contextId })
+        released(waits[1], times = 0)
+    }
+
+    @Test
+    fun `a change while the Tor app is open closes it and passes the Tor gate again`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { waits.size == 2 }
+        verify(exactly = 1) { opened[0].session.close() }
+        released(waits[0])
+        assertEquals("Nothing may open before Tor is ready again", 1, opened.size)
+
+        waits[1].isReady.complete(true)
+        waitUntil { opened.size == 2 }
+        assertEquals(listOf("private", "cat_1"), opened.map { it.contextId })
+        released(waits[1], times = 0)
+    }
+
+    @Test
+    fun `a Tor app without a route after the change stays closed`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { waits.size == 2 }
+        waits[1].isReady.complete(false)
+        waitUntil { isStopped }
+
+        assertEquals(1, opened.size)
+        released(waits[1])
+    }
+
+    @Test
+    fun `an app switched to Tor in the meantime does not come back without it`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = true)
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { waits.size == 1 }
+
+        settle()
+        assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun `a removed app loses its session and stops the service`() = endsWith(null)
+
+    @Test
+    fun `an app that became incognito loses its session and stops the service`() =
+        endsWith(SessionPartition("private", isIncognito = true))
+
+    private fun endsWith(next: SessionPartition?) {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+
+        partition.value = next
+        waitUntil { isStopped }
+
+        verify(exactly = 1) { opened[0].session.close() }
+        released(waits[0])
+        assertEquals(1, waits.size)
+    }
+
+    @Test
+    fun `the same command again keeps the running session`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+
+        start(useTor = false, startId = 2)
+        settle()
+
+        assertEquals(1, opened.size)
+        verify(exactly = 0) { opened[0].session.close() }
+    }
+
+    @Test
+    fun `closing Shellify during a start waits until the start is settled`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+
+        service.onTaskRemoved(null)
+        verify(exactly = 0) { torExit.exitIfUnused() }
+
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+        settle()
+        verify(exactly = 1) { torExit.exitIfUnused() }
+
+        service.onTaskRemoved(null)
+        verify(exactly = 2) { torExit.exitIfUnused() }
+    }
+
+    private val partition get() = provider.partition
+    private val waits get() = provider.waits
+
+    // Read outside of verify {}, which would count the reads as well.
+    private val torManager by lazy { provider.torManager }
+    private val torExit by lazy { provider.torExit }
+
+    private val isStopped get() = Shadows.shadowOf(service).isStoppedBySelf
+
+    private fun released(wait: Wait, times: Int = 1) = verify(exactly = times) { torManager.release(wait.token) }
+
+    private fun start(useTor: Boolean, startId: Int = 1) {
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor)
+        val intent = Intent(provider, BackgroundNotificationService::class.java)
+            .putExtra(BackgroundNotificationService.EXTRA_APP_ID, APP_ID)
+        service.onStartCommand(intent, 0, startId)
+        // The shadow also counts stopSelf(id), which only ends earlier commands.
+        ReflectionHelpers.setField(Shadows.shadowOf(service), "selfStopped", false)
+    }
+
+    private fun webApp(useTor: Boolean) =
+        WebApp(id = APP_ID, name = "App", url = "https://example.com", isolationId = "private", useTor = useTor)
+
+    /** The service works on the main looper and on a background dispatcher in turn. */
+    private fun waitUntil(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TIMEOUT_NS
+        while (!condition()) {
+            assertTrue("Timed out", System.nanoTime() < deadline)
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(POLL_MS)
+        }
+    }
+
+    /** Gives anything unexpected the time to happen. */
+    private fun settle() = repeat(SETTLE_ROUNDS) {
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(POLL_MS)
+    }
+
+    class Wait(val token: Any, val isReady: CompletableDeferred<Boolean> = CompletableDeferred())
+
+    class ProviderApplication private constructor(
+        provider: WebViewServiceProvider,
+        val partition: MutableStateFlow<SessionPartition?>,
+        val waits: CopyOnWriteArrayList<Wait>,
+    ) : Application(), WebViewServiceProvider by provider {
+
+        constructor() : this(mockk(relaxed = true), MutableStateFlow(SessionPartition("private", isIncognito = false)), CopyOnWriteArrayList())
+
+        init {
+            every { provider.torManager.isSharedByAllApps } returns MutableStateFlow(false)
+            coEvery { provider.torManager.awaitReady(any(), any(), any()) } coAnswers {
+                Wait(firstArg()).also { waits += it }.isReady.await()
+            }
+            coEvery { provider.geckoEngineManager.torRouting.enter() } returns true
+            every { provider.activeWebViewApps } returns MutableStateFlow(emptySet())
+            every { provider.observeSessionPartition(APP_ID) } returns partition
+        }
+    }
+
+    private companion object {
+        const val APP_ID = 42L
+        const val TIMEOUT_NS = 10_000_000_000L
+        const val POLL_MS = 10L
+        const val SETTLE_ROUNDS = 20
+    }
+}

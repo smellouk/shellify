@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.os.IBinder
 import android.util.Log
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.engine.BrowserEngineCallback
@@ -55,6 +56,10 @@ class BackgroundNotificationService : Service() {
     private var backgroundSession: GeckoSession? = null
     private var backgroundAppId: Long = -1L
     private var backgroundIsolationId: String? = null
+
+    // Overridden in tests: Gecko itself does not run on the JVM.
+    @VisibleForTesting
+    internal var sessionFactory: (GeckoSessionSettings) -> GeckoSession = { GeckoSession(it) }
 
     // Stands for the background session in the list of open Tor sessions. One object per attempt, so
     // that an abandoned attempt cannot release Tor for the one that replaced it.
@@ -247,7 +252,7 @@ class BackgroundNotificationService : Service() {
         val settings = GeckoSessionSettings.Builder()
             .contextId(isolationId)
             .build()
-        val session = GeckoSession(settings)
+        val session = sessionFactory(settings)
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
         session.loadUri(webApp.url)

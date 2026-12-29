@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.webview
 
+import androidx.lifecycle.ViewModelStore
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -93,7 +94,11 @@ class WebViewViewModelTorTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel(app: WebApp, torManager: TorManager? = this.torManager): WebViewViewModel =
+    private fun createViewModel(
+        app: WebApp,
+        torManager: TorManager? = this.torManager,
+        sessionIsolationId: String = app.isolationId,
+    ): WebViewViewModel =
         WebViewViewModel(
             initialApp = app,
             isolationManager = isolationManager,
@@ -102,6 +107,7 @@ class WebViewViewModelTorTest {
             deleteAllAppsUseCase = deleteAllApps,
             dataCleaner = dataCleaner,
             torManager = torManager,
+            sessionIsolationId = sessionIsolationId,
         )
 
     /**
@@ -416,5 +422,56 @@ class WebViewViewModelTorTest {
         runCurrent()
         system.onError(-1, "net::ERR_CONNECTION_REFUSED")
         assertEquals(WebLoadError.CannotReach, system.uiState.value.error)
+    }
+
+    /** What the Activity does when it is created again for another partition. */
+    private fun TestScope.moveTo(isolationId: String, old: WebViewViewModel, commands: MutableList<WebViewCommand>): WebViewViewModel {
+        val store = ViewModelStore().apply { put("vm", old) }
+        old.onSessionEnd()
+        store.clear()
+        val new = createViewModel(torApp, sessionIsolationId = isolationId)
+        backgroundScope.launch { new.commands.collect { commands += it } }
+        new.onAppReady(torApp)
+        runCurrent()
+        return new
+    }
+
+    @Test
+    fun `a partition change while the app waits for Tor starts a new wait and drops the old one`() = testScope.runTest {
+        torStateFlow.value = TorState.Connecting
+        val old = createViewModel(torApp)
+        val oldCommands = mutableListOf<WebViewCommand>()
+        backgroundScope.launch { old.commands.collect { oldCommands += it } }
+        old.onAppReady(torApp)
+        runCurrent()
+
+        val newCommands = mutableListOf<WebViewCommand>()
+        val new = moveTo("cat_1", old, newCommands)
+        verify(atLeast = 1) { torManager.release(old) }
+        verify(exactly = 1) { torManager.ensureStarted(new, any()) }
+        assertTrue(newCommands.isEmpty())
+
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+        assertTrue("The abandoned session must not load anything", oldCommands.isEmpty())
+        assertEquals(listOf(WebViewCommand.LoadUrl(torApp.url)), newCommands)
+        verify(exactly = 0) { torManager.release(new) }
+    }
+
+    @Test
+    fun `a partition change of an open app passes the Tor gate again before anything loads`() = testScope.runTest {
+        val old = loadedViewModel(mutableListOf())
+        // Without a session left, the daemon is replaced.
+        every { torManager.release(old) } answers { torStateFlow.value = TorState.Connecting }
+
+        val newCommands = mutableListOf<WebViewCommand>()
+        val new = moveTo("cat_1", old, newCommands)
+        verify(exactly = 1) { torManager.ensureStarted(new, any()) }
+        assertTrue(newCommands.isEmpty())
+
+        torStateFlow.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(WebViewCommand.LoadUrl(torApp.url)), newCommands)
+        verify(exactly = 0) { torManager.release(new) }
     }
 }

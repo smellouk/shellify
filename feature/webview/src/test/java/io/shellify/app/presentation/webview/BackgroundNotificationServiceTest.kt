@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import io.shellify.core.ui.R
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -125,6 +126,7 @@ class BackgroundNotificationServiceTest {
         fun provider() = mockk<WebViewServiceProvider>(relaxed = true) {
             every { torManager.isSharedByAllApps } returns ProviderApplication.isOnTor
             coEvery { getWebAppById(any()) } returns null
+            every { observeSessionPartition(any()) } returns flowOf(null)
         }
     }
 }
