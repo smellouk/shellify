@@ -217,7 +217,6 @@ class WebViewDownloadE2ETest {
         return scenario
     }
 
-    /** Real gesture, repeated because the page may not be laid out yet when the first tap lands. */
     /** Gecko reports the refused load only after it has started the new window, which takes seconds on a slow device. */
     private fun waitUntilNoPopup(scenario: ActivityScenario<WebViewActivity>): Long {
         val start = SystemClock.elapsedRealtime()
@@ -235,6 +234,7 @@ class WebViewDownloadE2ETest {
         return popups
     }
 
+    /** Real gesture, repeated because the page may not be laid out yet when the first tap lands. */
     private fun tapUntil(scenario: ActivityScenario<WebViewActivity>, isDone: () -> Boolean) {
         repeat(TAP_ATTEMPTS) {
             tapCenter(scenario)
