@@ -107,7 +107,7 @@ class WebViewViewModelNotificationTest {
         advanceUntilIdle()
 
         assertEquals(true, callbackResult)
-        coVerify { saveWebApp(match { it.notificationPermission == NotificationPermission.GRANTED }) }
+        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.notificationPermission == NotificationPermission.GRANTED }) }
         assertTrue(vm.permissionDialog.value is PermissionDialogState.Hidden)
     }
 
@@ -121,7 +121,7 @@ class WebViewViewModelNotificationTest {
         advanceUntilIdle()
 
         assertEquals(false, callbackResult)
-        coVerify { saveWebApp(match { it.notificationPermission == NotificationPermission.DENIED }) }
+        coVerify(timeout = SAVE_TIMEOUT_MS) { saveWebApp(match { it.notificationPermission == NotificationPermission.DENIED }) }
         assertTrue(vm.permissionDialog.value is PermissionDialogState.Hidden)
     }
 
@@ -176,5 +176,10 @@ class WebViewViewModelNotificationTest {
         assertEquals(true, results[0])
         // State from the first (granted) call must not be overwritten by the second (denied)
         assertEquals(NotificationPermission.GRANTED, vm.uiState.value.app?.notificationPermission)
+    }
+
+    private companion object {
+        // The save runs on the real Dispatchers.IO, which advanceUntilIdle() does not wait for.
+        const val SAVE_TIMEOUT_MS = 5_000L
     }
 }
