@@ -70,7 +70,7 @@ dependencies {
 
 Navigation targets (runtime, not compile-time):
 
-- `feature:webview` — optional "Preview" action after save (navigates with new `webAppId`)
+- `feature:webview` — "Run" previews the address in a plain session with default settings, without saving. It is not offered for a saved Tor or always-incognito app (`AddUiState.canPreview`)
 
 ## Usage / How to navigate here
 

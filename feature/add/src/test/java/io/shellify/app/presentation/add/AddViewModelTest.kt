@@ -491,4 +491,26 @@ class AddViewModelTest {
         assertNull(vm.uiState.value.pendingManifest)
         assertNull(vm.uiState.value.pendingIconPath)
     }
+
+    // ── Preview ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun `preview is offered for a new app`() = runTest {
+        val vm = newVm(url = "https://example.com", name = "Example")
+        vm.run()
+        assertTrue(vm.uiState.value.canPreview)
+        assertEquals("https://example.com", vm.uiState.value.previewUrl)
+    }
+
+    @Test
+    fun `preview is not offered for a saved Tor or incognito app`() = runTest {
+        val app = WebApp(id = 1L, name = "Example", url = "https://example.com")
+        listOf(app.copy(useTor = true), app.copy(alwaysIncognito = true)).forEach { saved ->
+            coEvery { getWebAppById(1L) } returns saved
+            val vm = newVm(appId = 1L)
+            vm.run()
+            assertFalse(vm.uiState.value.canPreview)
+            assertNull(vm.uiState.value.previewUrl)
+        }
+    }
 }

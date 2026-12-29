@@ -95,6 +95,8 @@ data class AddUiState(
     val saved: Boolean = false,
     // Non-null after save-and-run — signals screen to launch WebViewActivity
     val previewUrl: String? = null,
+    // The preview is a plain session, so it must not stand in for an app that is set to be private
+    val canPreview: Boolean = true,
     // Icon pack picker
     val showIconPackPicker: Boolean = false,
     val iconPackAvailable: Boolean = false,
@@ -168,6 +170,7 @@ class AddViewModel(
                         notificationsEnabled = app.notificationPermission != NotificationPermission.DENIED,
                         lockType = app.lockType,
                         wipeOnFailedAttempts = app.wipeOnFailedAttempts,
+                        canPreview = !app.useTor && !app.alwaysIncognito,
                     )
                 }
             }
@@ -415,6 +418,7 @@ class AddViewModel(
     }
 
     fun run() {
+        if (!_state.value.canPreview) return
         val url = validate() ?: return
         _state.update { it.copy(previewUrl = url) }
     }

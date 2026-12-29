@@ -206,7 +206,8 @@ fun AddScreen(
                 },
                 actions = {
                     val canRun =
-                        state.url.isNotBlank() && state.name.isNotBlank() && !state.isSaving && state.duplicateError == null
+                        state.url.isNotBlank() && state.name.isNotBlank() && !state.isSaving &&
+                            state.duplicateError == null && state.canPreview
                     IconButton(
                         onClick = { viewModel.run() },
                         enabled = canRun,
