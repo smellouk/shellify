@@ -14,6 +14,7 @@
 <meta name="theme-color" content="#6200EE" media="(prefers-color-scheme: light)">
 
 <!-- iOS / Safari PWA meta -->
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Shellify Tools">
@@ -351,7 +352,7 @@
       </span>
       Page State
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-cookies" data-tab="cookies" onclick="switchTab('cookies')">
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-shared-storage" data-tab="shared-storage" onclick="switchTab('shared-storage')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
       </span>
@@ -584,7 +585,8 @@
   </div><!-- /#panel-state -->
 
   <!-- ── Cookie Sharing panel ─────────────────────────── -->
-  <div class="tab-panel" id="panel-cookies" role="tabpanel">
+  <!-- Not "panel-cookies": ad blockers hide that id as a cookie banner. -->
+  <div class="tab-panel" id="panel-shared-storage" role="tabpanel">
 
     <!-- Verdict pill -->
     <div class="status-pill" id="share-verdict">
@@ -639,7 +641,7 @@
       <div id="share-log">Ready. Set this app's name, then Write or Check a marker.</div>
     </div>
 
-  </div><!-- /#panel-cookies -->
+  </div><!-- /#panel-shared-storage -->
 
   <!-- ── Links panel ──────────────────────────────────── -->
   <div class="tab-panel" id="panel-links" role="tabpanel">
