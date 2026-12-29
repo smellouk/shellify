@@ -1,0 +1,41 @@
+Vous voulez un réseau social, un forum ou une messagerie sur votre téléphone, mais pas son application. Shellify place le site web sur votre écran d'accueil comme une application. Chacune garde ses propres connexions, séparées de votre navigateur et de vos autres applis web.
+
+Sans compte, sans cloud, sans outil d'analyse. Gratuit et open source (Apache 2.0).
+
+SÉPARER LES SITES
+- Chaque appli web a ses propres cookies : vous pouvez utiliser le même site avec deux comptes
+- Avec Android 13 ou plus récent, ou avec le moteur GeckoView, le stockage et le cache sont aussi séparés
+- Les applis d'une même catégorie peuvent partager leurs connexions si vous le souhaitez
+- Toujours en navigation privée : les données du site sont oubliées à la fermeture
+- Tor pour certaines applis web, sites .onion compris (nécessite le moteur GeckoView)
+
+BLOQUER ET PROTÉGER
+- Une petite liste intégrée bloque des serveurs courants de publicité et de pistage, activable par appli (moteur System WebView)
+- Verrouillage par mot de passe, empreinte ou visage
+- Protection facultative contre les captures d'écran
+- Journal réseau : voyez quelles adresses une appli web a contactées
+- Effacement d'urgence : supprime toutes les applis web et leurs données
+
+LE WEB COMME UNE APPLI
+- Raccourcis sur l'écran d'accueil avec l'icône du site, une icône de marque ou votre propre image
+- Téléchargements et envoi de fichiers
+- Partager, copier ou ouvrir un lien dans l'appli web
+- Notifications par appli avec heures calmes (en arrière-plan, GeckoView est nécessaire)
+- Mode lecture, plein écran, tirer pour actualiser, choix de l'agent utilisateur
+- Traduction facultative des pages
+
+GARDER VOS RÉGLAGES
+- Sauvegarde chiffrée, manuelle, hebdomadaire ou mensuelle
+- Partage d'une appli web par lien ou code QR
+- Catégories, thème clair et sombre, Material You
+- Anglais, français et arabe
+
+BON À SAVOIR
+- Les publicités servies par le site lui-même, comme les publications sponsorisées d'un fil, ne sont pas bloquées.
+- Les sites ne peuvent pas utiliser la caméra, le micro ni votre position.
+- Dès que vous ouvrez une appli Tor, toutes les applis GeckoView passent par Tor jusqu'à la fermeture complète de Shellify.
+- GeckoView est un téléchargement facultatif depuis Mozilla (maven.mozilla.org).
+- La traduction est désactivée par défaut. Si vous l'activez, le texte de la page est envoyé à Google Traduction.
+- Une icône peut être chargée depuis le service d'icônes de Google si le site n'en a pas, et les icônes de marque depuis cdn.jsdelivr.net.
+
+Shellify est un projet indépendant, sans lien avec les sites que vous utilisez avec lui.

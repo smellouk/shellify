@@ -1,0 +1,41 @@
+You want a social network, a forum or a web mail on your phone, but not its app. Shellify puts the website on your home screen as an app instead. Each one keeps its own logins, away from your browser and from your other web apps.
+
+No account, no cloud, no analytics. Free and open source (Apache 2.0).
+
+KEEP SITES APART
+- Every web app has its own cookies, so you can use the same site with two accounts
+- On Android 13 or later, or with the GeckoView engine, storage and cache are separate too
+- Let the apps of one category share their logins if you want to
+- Always incognito: forget the site's data when the app is closed
+- Tor for single web apps, .onion sites included (needs the GeckoView engine)
+
+BLOCK AND PROTECT
+- A small built-in list blocks common ad and tracking hosts, on or off per app (System WebView engine)
+- Lock an app with a password, your fingerprint or your face
+- Optional protection against screenshots
+- Network log: see which addresses a web app contacted
+- Emergency wipe: delete all web apps and their data
+
+USE THE WEB LIKE AN APP
+- Home screen shortcuts with the site's icon, a brand icon or your own image
+- Downloads and file uploads
+- Share, copy or open a link inside the web app
+- Notifications per app with quiet hours (background notifications need GeckoView)
+- Reading mode, fullscreen, pull to refresh, user agent choice
+- Optional page translation
+
+KEEP YOUR SETUP
+- Encrypted backup, by hand, weekly or monthly
+- Share a web app as a link or QR code
+- Categories, light and dark theme, Material You
+- English, French and Arabic
+
+GOOD TO KNOW
+- Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
+- Websites can't use the camera, the microphone or your location.
+- Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely.
+- GeckoView is an optional download from Mozilla (maven.mozilla.org).
+- Translation is off by default. If you turn it on, the text of the page is sent to Google Translate.
+- Icons may be loaded from Google's icon service when a website has none, and brand icons from cdn.jsdelivr.net.
+
+Shellify is an independent project. It is not connected to the websites you use with it.
