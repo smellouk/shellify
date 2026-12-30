@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Emits the partition an app should run in, and again whenever that changes: sharing switched on or
- * off, the app moved to another category, its category deleted, or incognito toggled. Emits null
+ * off, the app moved to another category, its category deleted, or incognito or Tor toggled. Emits null
  * once the app no longer exists.
  *
  * A session keeps the partition it was opened with, so whoever holds one open must follow this flow.

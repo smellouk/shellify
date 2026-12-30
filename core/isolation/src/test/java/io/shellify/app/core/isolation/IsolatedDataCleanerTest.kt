@@ -53,6 +53,13 @@ class IsolatedDataCleanerTest {
     }
 
     @Test
+    fun `clearApp of a Tor app leaves its category's shared space alone`() = runTest {
+        val tor = gmail.copy(useTor = true)
+        cleaner(tor, drive).clearApp(tor)
+        verifyCleared("iso-gmail")
+    }
+
+    @Test
     fun `clearDeletedApp keeps the shared space while a sibling uses it`() = runTest {
         cleaner(gmail, drive).clearDeletedApp(gmail)
         verifyCleared("iso-gmail")

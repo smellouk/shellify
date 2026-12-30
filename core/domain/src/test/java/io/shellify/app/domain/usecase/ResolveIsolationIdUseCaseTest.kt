@@ -40,6 +40,15 @@ class ResolveIsolationIdUseCaseTest {
     }
 
     @Test
+    fun `returns app isolation id for a Tor app in a shared category`() {
+        val category = Category(id = 7, name = "Google", sharedSpace = true)
+
+        val result = useCase(app("app-uuid").copy(useTor = true), category)
+
+        assertEquals("app-uuid", result)
+    }
+
+    @Test
     fun `returns app isolation id when app has no category`() {
         val result = useCase(app("app-uuid"), null)
 

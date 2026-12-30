@@ -60,6 +60,12 @@ class ObserveSessionPartitionUseCaseTest {
         }
 
     @Test
+    fun `follows Tor being switched on and off again`() = assertEmits(sharedPartition, privatePartition, sharedPartition) {
+        apps.value = listOf(app.copy(useTor = true))
+        apps.value = listOf(app)
+    }
+
+    @Test
     fun `emits null when the app is deleted`() = assertEmits(sharedPartition, null) {
         apps.value = emptyList()
     }

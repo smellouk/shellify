@@ -126,7 +126,7 @@ Each website you access is governed by that website's own privacy policy.
 
 ## 9. Cookies and WebView Storage
 
-Cookies are enabled in WebView to support full PWA functionality. Each web app has its own isolated cookie jar and, on Android 13+, its own isolated WebView profile (preventing cross-site tracking between your apps). If you turn on the shared space of a category, the web apps in that category share their logins and data with each other.
+Cookies are enabled in WebView to support full PWA functionality. Each web app has its own isolated cookie jar and, on Android 13+, its own isolated WebView profile (preventing cross-site tracking between your apps). If you turn on the shared space of a category, the web apps in that category share their logins and data with each other. Web apps that are always incognito or use Tor are never included.
 
 Shellify encrypts cookies before storing them locally. It does not read, analyze, or transmit cookie contents.
 
