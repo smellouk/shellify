@@ -671,6 +671,7 @@
     <string name="webview_error_route_title">يجب إعادة تشغيل Shellify</string>
     <string name="webview_error_route_body">تتشارك كل تطبيقات GeckoView اتصالًا واحدًا، ويستخدم تطبيق آخر اتصالًا مختلفًا. لم يُحمَّل أي شيء. يمكن فتح هذا التطبيق بعد إعادة التشغيل. ستُغلق تطبيقات الويب الأخرى المفتوحة، وتتوقف تنزيلاتها وإشعاراتها في الخلفية.</string>
     <string name="webview_error_route_restart">إعادة التشغيل</string>
+    <string name="webview_error_route_busy">لا يزال Shellify مشغولًا بنسخ احتياطي أو تثبيت. أعد المحاولة بعد قليل.</string>
     <string name="webview_tor_error_prefix">خطأ Tor: </string>
     <string name="webview_tor_error_chip">فشل Tor</string>
     <string name="webview_tor_retry">إعادة المحاولة</string>

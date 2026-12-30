@@ -1416,13 +1416,18 @@ class WebViewActivity : FragmentActivity() {
             viewModel.uiState.value.app?.let {
                 // Never for incognito: the service would reopen the site in the app's persistent partition.
                 it.notificationPermission == NotificationPermission.GRANTED && !it.alwaysIncognito
-            } == true &&
-            (application as? WebViewServiceProvider)?.torExit?.isExiting != true
+            } == true && !isProcessEnding()
         ) {
             val svcIntent = android.content.Intent(this, BackgroundNotificationService::class.java)
                 .apply { putExtra(BackgroundNotificationService.EXTRA_APP_ID, appId) }
             startForegroundService(svcIntent)
         }
+    }
+
+    // A service started now would come back in the new process, and could take the route of the app that needs it.
+    private fun isProcessEnding(): Boolean {
+        val provider = application as? WebViewServiceProvider ?: return false
+        return provider.torExit.isExiting || provider.processRestart.isRestarting
     }
 
     override fun onResume() {

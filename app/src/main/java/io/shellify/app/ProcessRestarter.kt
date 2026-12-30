@@ -6,11 +6,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Process
 import android.util.Log
+import android.widget.Toast
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.presentation.ReopenActivity
 import io.shellify.app.presentation.webview.BackgroundNotificationService
 import io.shellify.app.presentation.webview.ProcessRestart
 import io.shellify.app.presentation.webview.WebViewActivity
+import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal class ProcessRestarter(
     private val app: ShellifyApplication,
     private val scope: CoroutineScope,
+    private val showBusy: () -> Unit = { Toast.makeText(app, R.string.webview_error_route_busy, Toast.LENGTH_LONG).show() },
     private val killProcess: () -> Unit = { Process.killProcess(Process.myPid()) },
 ) : ProcessRestart {
 
@@ -34,7 +37,9 @@ internal class ProcessRestarter(
     private val startedActivities = MutableStateFlow<Set<Activity>>(emptySet())
 
     // Main thread only.
-    private var isRestarting = false
+    override var isRestarting = false
+        private set
+    private var isWaiting = false
 
     init {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
@@ -56,13 +61,19 @@ internal class ProcessRestarter(
             !app.geckoEngineManager.installState.value.isBusy && !BackgroundNotificationService.isRunning && !app.torExit.isExiting
 
     override fun restart(activity: Activity, target: Intent) {
-        if (isRestarting) return
-        isRestarting = true
+        if (isWaiting || isRestarting) return
+        isWaiting = true
         scope.launch(Dispatchers.Main) {
+            val isIdle = awaitIdle()
+            isWaiting = false
+            if (!isIdle) {
+                Log.w(TAG, "Not restarting: still busy after $BUSY_TIMEOUT_MS ms")
+                showBusy()
+                return@launch
+            }
+            isRestarting = true
             // Android would start it again by itself, and it would take the route before the new app can.
             app.stopService(Intent(app, BackgroundNotificationService::class.java))
-            app.backupManager.awaitIdle()
-            app.geckoEngineManager.installState.first { !it.isBusy }
             (openWebApps.value - activity).forEach(Activity::finishAndRemoveTask)
             attempt(CLOSE_TIMEOUT_MS) { openWebApps.first { (it - activity).isEmpty() } }
             // Android forgets a screen that has not saved its state yet when the process ends.
@@ -81,6 +92,12 @@ internal class ProcessRestarter(
         }
     }
 
+    /** Ending the process in the middle of a backup, a restore or an installation could leave broken files behind. */
+    private suspend fun awaitIdle(): Boolean = withTimeoutOrNull(BUSY_TIMEOUT_MS) {
+        app.backupManager.awaitIdle()
+        app.geckoEngineManager.installState.first { !it.isBusy }
+    } != null
+
     private val GeckoInstallState.isBusy get() = this is GeckoInstallState.Downloading || this is GeckoInstallState.Installing
 
     private suspend fun attempt(timeoutMs: Long, step: suspend () -> Unit) {
@@ -88,9 +105,11 @@ internal class ProcessRestarter(
             .onFailure { Log.w(TAG, "Could not finish before the process ends", it) }
     }
 
-    // Everything after ReopenActivity has started must take less time than it waits.
     private companion object {
         const val TAG = "ProcessRestarter"
+        const val BUSY_TIMEOUT_MS = 30_000L
+
+        // Everything after ReopenActivity has started must take less time than it waits.
         const val CLOSE_TIMEOUT_MS = 1_000L
         const val SAVE_TIMEOUT_MS = 2_000L
         const val GECKO_TIMEOUT_MS = 3_000L

@@ -18,6 +18,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -51,6 +52,7 @@ class ProcessRestarterTest {
     private val web = webActivity()
     private val target = Intent("target")
     private var kills = 0
+    private var busyMessages = 0
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -60,7 +62,7 @@ class ProcessRestarterTest {
 
     private fun webActivity() = mockk<WebViewActivity>(relaxed = true) { every { packageName } returns "io.shellify.app" }
 
-    private fun TestScope.restarter() = ProcessRestarter(app, this) { kills++ }.also { open(web) }
+    private fun TestScope.restarter() = ProcessRestarter(app, this, showBusy = { busyMessages++ }) { kills++ }.also { open(web) }
 
     private fun open(activity: Activity) {
         lifecycle.captured.onActivityCreated(activity, null)
@@ -118,14 +120,47 @@ class ProcessRestarterTest {
         val restarter = restarter()
         open(other)
         restarter.restart(web, target)
-        advanceUntilIdle()
+        restarter.restart(web, target)
+        advanceTimeBy(20_000)
         verify(exactly = 0) { other.finishAndRemoveTask() }
+        // The background service is still needed: the restart may be given up.
+        verify(exactly = 0) { app.stopService(any()) }
+        assertFalse(restarter.isRestarting)
         assertEquals(0, kills)
 
         backup.complete(Unit)
         advanceUntilIdle()
         verify(exactly = 1) { other.finishAndRemoveTask() }
         assertEquals(1, kills)
+        assertEquals(0, busyMessages)
+    }
+
+    @Test
+    fun `a backup that does not end is not cut off, and the restart can be asked for again`() = runTest(dispatcher) {
+        coEvery { app.backupManager.awaitIdle() } coAnswers { awaitCancellation() }
+        val restarter = restarter()
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        assertEquals(1, busyMessages)
+        assertFalse(restarter.isRestarting)
+        verify(exactly = 0) { app.stopService(any()) }
+        verify(exactly = 0) { web.startActivity(any()) }
+        assertEquals(0, kills)
+
+        coEvery { app.backupManager.awaitIdle() } returns Unit
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        assertEquals(1, kills)
+    }
+
+    @Test
+    fun `the background service is told to stay away before it is stopped`() = runTest(dispatcher) {
+        val restarter = restarter()
+        val states = mutableListOf<Boolean>()
+        every { app.stopService(any()) } answers { states += restarter.isRestarting; true }
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        assertEquals(listOf(true), states)
     }
 
     @Test

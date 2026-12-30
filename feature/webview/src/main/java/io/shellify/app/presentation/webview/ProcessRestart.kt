@@ -14,6 +14,12 @@ interface ProcessRestart {
      */
     fun isUnnoticed(activity: Activity): Boolean
 
-    /** Ends the process, and opens [target] in a new one. Repeated calls do nothing. */
+    /** True once nothing can stop the restart any more. [BackgroundNotificationService] must not start again then. */
+    val isRestarting: Boolean
+
+    /**
+     * Ends the process, and opens [target] in a new one. Repeated calls do nothing. If a backup or an installation
+     * is still running after half a minute, nothing happens but a message, and the user can try again.
+     */
     fun restart(activity: Activity, target: Intent)
 }

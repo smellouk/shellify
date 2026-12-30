@@ -109,6 +109,12 @@ class BackgroundNotificationService : Service() {
             return START_NOT_STICKY
         }
 
+        // Asked for just before the restart: Android would deliver a sticky command to the new process.
+        if ((application as? WebViewServiceProvider)?.processRestart?.isRestarting == true) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         // Whatever is still waiting for Tor was meant for the previous command.
         sessionJob?.cancel()
         isStarting = false

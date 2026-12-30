@@ -103,9 +103,21 @@ class BackgroundNotificationServiceTest {
         verify(exactly = 1) { (service.application as ProviderApplication).torExit.exitNow(any()) }
     }
 
+    @Test
+    fun `a command that arrives during a restart does not follow into the new process`() {
+        ProviderApplication.isRestarting = true
+        val service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
+
+        val result = service.onStartCommand(intentFor(appId = 42L), 0, 1)
+
+        assertEquals(Service.START_NOT_STICKY, result)
+        assertTrue(Shadows.shadowOf(service).isStoppedBySelf)
+    }
+
     @Before
     fun setUp() {
         ProviderApplication.isOnTor.value = false
+        ProviderApplication.isRestarting = false
     }
 
     private fun intentFor(appId: Long) =
@@ -119,12 +131,14 @@ class BackgroundNotificationServiceTest {
     class ProviderApplication : Application(), WebViewServiceProvider by provider() {
         companion object {
             val isOnTor = MutableStateFlow(false)
+            var isRestarting = false
         }
     }
 
     private companion object {
         fun provider() = mockk<WebViewServiceProvider>(relaxed = true) {
             every { torManager.isSharedByAllApps } returns ProviderApplication.isOnTor
+            every { processRestart.isRestarting } answers { ProviderApplication.isRestarting }
             coEvery { getWebAppById(any()) } returns null
             every { observeSessionPartition(any()) } returns flowOf(null)
         }

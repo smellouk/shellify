@@ -304,7 +304,7 @@ A setting changed here, the notification permission and *wipe and unlock* are sa
 **Another route is in use:** A process has one route: a proxy, or Tor and the direct one. An app that needs another one cannot load anything (`GeckoRoute` in `core/engine/README.md`) and needs a new process, which `ProcessRestart` provides:
 
 - `initWithApp()` restarts at once, before anything is shown, if nobody can notice it: no other web app is open, and no download, backup, installation or background notification is under way.
-- Otherwise the app shows `WebLoadError.RouteTaken` with a *Restart* button. It closes the other web apps and `BackgroundNotificationService`, waits for a backup, and opens the app, with its link, in the new process.
+- Otherwise the app shows `WebLoadError.RouteTaken` with a *Restart* button. It waits up to half a minute for a backup or an installation, and gives up with a message if that is not enough. Then it closes the other web apps and `BackgroundNotificationService`, and opens the app, with its link, in the new process. From then on (`isRestarting`) neither `onStop()` nor a late command starts the service again: it could take the route first in the new process.
 - A preview never restarts by itself, because the form it belongs to is still being filled in.
 
 **Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup, downloads that go on without their page, and pending database and cookie writes are done, in two cases:

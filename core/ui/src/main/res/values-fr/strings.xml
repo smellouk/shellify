@@ -668,6 +668,7 @@
     <string name="webview_error_route_title">Shellify doit redémarrer</string>
     <string name="webview_error_route_body">Toutes les applications GeckoView partagent une seule connexion, et une autre application en utilise une différente. Rien n\'a été chargé. Cette application pourra s\'ouvrir après un redémarrage. Les autres applications web ouvertes se ferment, et leurs téléchargements et notifications en arrière-plan s\'arrêtent.</string>
     <string name="webview_error_route_restart">Redémarrer</string>
+    <string name="webview_error_route_busy">Shellify est encore occupé par une sauvegarde ou une installation. Réessayez dans un instant.</string>
     <string name="webview_tor_error_prefix">Erreur Tor : </string>
     <string name="webview_tor_error_chip">Tor a échoué</string>
     <string name="webview_tor_retry">Réessayer</string>

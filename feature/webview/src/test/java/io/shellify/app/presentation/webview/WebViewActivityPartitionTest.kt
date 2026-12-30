@@ -12,9 +12,11 @@ import io.mockk.mockk
 import io.mockk.verify
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
+import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.core.theme.ThemeMode
 import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.UserAgentMode
@@ -77,6 +79,19 @@ class WebViewActivityPartitionTest {
         verify(exactly = 0) { engines.single().destroy() }
     }
 
+    @Test
+    fun `leaving an app starts the notification service, but not while the process is about to end`() {
+        assertEquals(1, serviceStarts())
+
+        every { provider.processRestart.isRestarting } returns true
+        controller.start().resume().pause().stop()
+        assertEquals("The new process would get the service, too", 0, serviceStarts())
+    }
+
+    /** Since the last call, without the requests to stop it. */
+    private fun serviceStarts(): Int = generateSequence { Shadows.shadowOf(provider).nextStartedService }
+        .count { it.component?.className == BackgroundNotificationService::class.java.name && it.action == null }
+
     private fun endsAtOnce(changed: SessionPartition) {
         val old = engines.single()
         provider.partition.value = changed
@@ -91,7 +106,8 @@ class WebViewActivityPartitionTest {
 
     private fun newEngine(): BrowserEngine {
         val view = FrameLayout(RuntimeEnvironment.getApplication())
-        return mockk(relaxed = true) {
+        // The background service is for Gecko only.
+        return mockk<GeckoViewEngine>(relaxed = true) {
             every { createView(any<Context>(), any<WebApp>(), any<BrowserEngineCallback>()) } returns view
             every { getView() } returns view
         }
@@ -120,6 +136,7 @@ class WebViewActivityPartitionTest {
         init {
             coEvery { provider.getWebAppById(APP_ID) } returns
                 WebApp(id = APP_ID, name = "App", url = "https://site.test/", isolationId = DIRECT.isolationId)
+                    .copy(notificationPermission = NotificationPermission.GRANTED)
             every { provider.resolveIsolationId(any(), any()) } returns DIRECT.isolationId
             every { provider.observeSessionPartition(APP_ID) } returns partition
             every { provider.passwordManager.screenshotProtection } returns MutableStateFlow(false)

@@ -728,6 +728,7 @@
     <string name="webview_error_route_title">Shellify must restart</string>
     <string name="webview_error_route_body">All GeckoView apps share one connection, and another app is using a different one. Nothing was loaded. After a restart this app can open. Other open web apps close, and their downloads and background notifications stop.</string>
     <string name="webview_error_route_restart">Restart</string>
+    <string name="webview_error_route_busy">Shellify is still busy with a backup or an installation. Try again in a moment.</string>
     <string name="webview_tor_error_prefix">Tor error: </string>
     <string name="webview_tor_error_chip">Tor failed</string>
     <string name="webview_tor_retry">Retry</string>
