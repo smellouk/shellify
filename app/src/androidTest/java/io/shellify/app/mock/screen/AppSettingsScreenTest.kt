@@ -147,6 +147,20 @@ class AppSettingsScreenTest {
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_proxy_password)).assertDoesNotExist()
     }
 
+    // ─── Background audio ─────────────────────────────────────────────────────
+
+    @Test
+    fun backgroundAudio_isShownAndCanBeToggled() {
+        val viewModel = buildViewModel(AppSettingsUiState(app = FakeData.webApp(), isLoading = false))
+        composeTestRule.setContent {
+            ShellifyTheme { AppSettingsScreen(viewModel = viewModel, onBack = {}, onDeleted = {}) }
+        }
+        val label = context.getString(CoreUiR.string.settings_background_audio)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).performClick()
+        verify(exactly = 1) { viewModel.toggleBackgroundAudio() }
+    }
+
     // ─── Client certificates ──────────────────────────────────────────────────
 
     @Test

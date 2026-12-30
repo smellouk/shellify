@@ -2,6 +2,7 @@ package io.shellify.app.core.engine
 
 import android.graphics.Bitmap
 import android.view.View
+import io.shellify.app.core.audio.PageAudio
 import io.shellify.app.core.clientcert.ClientCertificateRequest
 import io.shellify.app.core.download.DownloadRequest
 
@@ -35,6 +36,9 @@ interface BrowserEngineCallback {
     fun onNotificationPermissionRequested(onResult: (Boolean) -> Unit)
 
     fun onRequestIntercepted(url: String, blocked: Boolean) {}
+
+    /** What the page and its popups play has changed. Only for apps with background audio. */
+    fun onAudioChanged(audio: PageAudio) {}
 
     /**
      * A page opened a new window (`window.open()` / `target="_blank"`), typically an OAuth /

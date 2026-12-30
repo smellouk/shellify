@@ -158,6 +158,8 @@
     <string name="settings_translate_configure">تكوين اللغة</string>
     <string name="settings_translate_lang">لغة الترجمة</string>
     <string name="settings_swipe_to_refresh">اسحب للتحديث</string>
+    <string name="settings_background_audio">الصوت في الخلفية</string>
+    <string name="settings_background_audio_desc">يستمر التشغيل عند إطفاء الشاشة أو فتح تطبيق آخر. يستهلك المزيد من البطارية</string>
     <string name="settings_shortcut">الاختصار</string>
     <string name="settings_create_shortcut">إضافة إلى الشاشة الرئيسية</string>
     <string name="settings_create_shortcut_desc">إنشاء اختصار على مشغِّل التطبيقات</string>
@@ -472,6 +474,13 @@
     <string name="webview_download_failed">تعذّر تنزيل %1$s</string>
     <string name="webview_download_permission_denied">لم يتم حفظ %1$s. اسمح بالوصول إلى التخزين لتنزيل الملفات.</string>
     <string name="webview_download_channel">التنزيلات</string>
+    <string name="webview_audio_playing">يجري تشغيل الصوت</string>
+    <string name="webview_audio_paused">الصوت متوقف مؤقتًا</string>
+    <string name="webview_audio_play">تشغيل</string>
+    <string name="webview_audio_pause">إيقاف مؤقت</string>
+    <string name="webview_audio_stop">إيقاف</string>
+    <string name="webview_audio_next">التالي</string>
+    <string name="webview_audio_previous">السابق</string>
     <string name="webview_download_progress">%1$s من %2$s</string>
     <string name="webview_download_notification_saved">تم الحفظ في التنزيلات</string>
     <string name="webview_download_notification_failed">فشل التنزيل</string>

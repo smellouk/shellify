@@ -181,6 +181,27 @@ class AppSettingsScreenScreenshotTest {
     }
 
     @Test
+    fun backgroundAudioToggle_enabled() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(
+                            app = app("Radio", "https://radio.example").copy(backgroundAudioEnabled = true),
+                            isLoading = false,
+                        )
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val label = ApplicationProvider.getApplicationContext<Context>().getString(CoreUiR.string.settings_background_audio)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).assertIsOn()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
     fun torSection_useTorEnabled_geckoView() {
         composeTestRule.setContent {
             ShellifyTheme {

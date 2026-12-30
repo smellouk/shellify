@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
@@ -497,6 +498,20 @@ fun AppSettingsScreen(
                     checked = app.swipeToRefreshEnabled,
                     onToggle = viewModel::toggleSwipeToRefresh,
                     icon = { Icon(Icons.Default.Refresh, null) },
+                )
+                CardDivider()
+                ToggleListItem(
+                    label = stringResource(R.string.settings_background_audio),
+                    checked = app.backgroundAudioEnabled,
+                    onToggle = viewModel::toggleBackgroundAudio,
+                    icon = { Icon(Icons.Default.Headphones, null) },
+                    supportingContent = {
+                        Text(
+                            stringResource(R.string.settings_background_audio_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
                 )
                 CardDivider()
                 ListItem(

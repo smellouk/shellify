@@ -18,6 +18,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import io.shellify.app.core.adblock.AdBlockRules
 import io.shellify.app.core.adblock.AdBlocker
+import io.shellify.app.core.audio.AudioCommand
+import io.shellify.app.core.audio.SystemWebViewAudio
 import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.download.SystemWebViewDownloads
 import io.shellify.app.core.webview.WebViewManager
@@ -73,7 +75,7 @@ class SystemWebViewEngine internal constructor(
     constructor(adBlocker: AdBlocker) : this(adBlocker, WebViewCertificateGuard.shared)
 
     override val engineType = EngineType.SYSTEM_WEBVIEW
-    private var webView: WebView? = null
+    private var webView: FontScaledWebView? = null
     private val pageFinder = WebViewPageFinder { webView }
     private var userAgent = UserAgentMode.CHROME_MOBILE
     private var storedCallback: BrowserEngineCallback? = null
@@ -81,11 +83,15 @@ class SystemWebViewEngine internal constructor(
 
     // Popup WebViews created for window.open() / OAuth flows. Tracked so they can be destroyed
     // with the engine even if the page never fires onCloseWindow.
-    private val popups = mutableListOf<WebView>()
+    private val popups = mutableListOf<FontScaledWebView>()
 
     private val httpGuard = PlainHttpGuard()
     private val downloads = SystemWebViewDownloads(httpGuard::isBlocked) { storedCallback?.onDownload(it) ?: it.discard() }
     private var isPageScriptInstalled = false
+    private val audio = SystemWebViewAudio { storedCallback?.onAudioChanged(it) }
+    private var hasBackgroundAudio = false
+    private var isKeptInFront = false
+    private var fullScreenFrame: FullScreenFrame? = null
     private var certificates: WebViewClientCertificates? = null
 
     // Read on WebView's own threads, while the user changes the switches.
@@ -99,6 +105,7 @@ class SystemWebViewEngine internal constructor(
         this.certificates = certificates
         applyAdBlock(app)
         applyAllowHttp(app)
+        hasBackgroundAudio = app.backgroundAudioEnabled
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate
         val wv = PullAwareWebView(context, gate)
@@ -139,6 +146,7 @@ class SystemWebViewEngine internal constructor(
                 }
                 httpGuard.onPageStarted(url)
                 downloads.onPageStarted(view)
+                audio.onPageStarted(view)
                 callback.onPageStarted(url)
             }
 
@@ -174,10 +182,13 @@ class SystemWebViewEngine internal constructor(
                 callback.onTitleChanged(title)
 
             override fun onShowCustomView(view: View, cb: CustomViewCallback) =
-                callback.onShowCustomView(view, cb)
+                callback.onShowCustomView(if (hasBackgroundAudio) frameOf(view) else view, cb)
 
-            override fun onHideCustomView() =
+            override fun onHideCustomView() {
                 callback.onHideCustomView()
+                fullScreenFrame?.removeAllViews()
+                fullScreenFrame = null
+            }
 
             override fun onCreateWindow(
                 view: WebView,
@@ -214,13 +225,15 @@ class SystemWebViewEngine internal constructor(
         if (!app.useTor) downloads.listenTo(popup, opener) { closePopup(popup, callback) }
         callback.onShowPopup(popup)
         downloads.installPageScript(popup)
+        if (hasBackgroundAudio) audio.install(popup)
+        popup.isKeptInFront = isKeptInFront
         val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
         transport.webView = popup
         resultMsg.sendToTarget()
         return true
     }
 
-    private fun createPopupWebView(context: Context, app: WebApp, callback: BrowserEngineCallback): WebView {
+    private fun createPopupWebView(context: Context, app: WebApp, callback: BrowserEngineCallback): FontScaledWebView {
         val popup = FontScaledWebView(context)
         WebViewManager.configure(popup, userAgent)
         popup.webViewClient = object : WebViewClient() {
@@ -238,7 +251,9 @@ class SystemWebViewEngine internal constructor(
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                if (!stopsPopup(view, url, callback)) downloads.onPageStarted(view)
+                if (stopsPopup(view, url, callback)) return
+                downloads.onPageStarted(view)
+                audio.onPageStarted(view)
             }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -286,6 +301,7 @@ class SystemWebViewEngine internal constructor(
 
     private fun closePopup(popup: WebView, callback: BrowserEngineCallback) {
         popups.remove(popup)
+        audio.forget(popup)
         callback.onClosePopup(popup)
         popup.stopLoading()
         popup.destroy()
@@ -323,6 +339,34 @@ class SystemWebViewEngine internal constructor(
         httpGuard.isAllowed = app.allowHttp
     }
 
+    override val hasOwnAudioFocus = true
+
+    override fun applyBackgroundAudio(app: WebApp): Boolean {
+        if (app.backgroundAudioEnabled == hasBackgroundAudio) return false
+        hasBackgroundAudio = app.backgroundAudioEnabled
+        if (!hasBackgroundAudio) {
+            audio.uninstall()
+            return false
+        }
+        // Before the first page there is nothing to load again: loadUrl() installs the script.
+        if (!isPageScriptInstalled) return false
+        (listOfNotNull(webView) + popups).forEach(audio::install)
+        return true
+    }
+
+    override fun controlAudio(command: AudioCommand) = audio.control(command)
+
+    override fun keepInFront(isKept: Boolean) {
+        isKeptInFront = isKept
+        (listOfNotNull(webView) + popups).forEach { it.isKeptInFront = isKept }
+        fullScreenFrame?.isKeptInFront = isKept
+    }
+
+    private fun frameOf(video: View): View = FullScreenFrame(video).also {
+        it.isKeptInFront = isKeptInFront
+        fullScreenFrame = it
+    }
+
     // An empty answer, so that nothing is sent.
     private fun blockPlainHttp(request: WebResourceRequest): WebResourceResponse? =
         if (httpGuard.isBlocked(request.url.toString())) {
@@ -336,7 +380,10 @@ class SystemWebViewEngine internal constructor(
         if (httpGuard.stops(url, storedCallback)) return
         httpGuard.onPageStarted(url)
         // Not in createView: touching the page before the host sets the isolated profile makes that fail.
-        if (!isPageScriptInstalled) downloads.installPageScript(view)
+        if (!isPageScriptInstalled) {
+            downloads.installPageScript(view)
+            if (hasBackgroundAudio) audio.install(view)
+        }
         isPageScriptInstalled = true
         whenCertificatesAreOwn { it.loadUrl(url) }
     }
@@ -383,6 +430,7 @@ class SystemWebViewEngine internal constructor(
     override fun destroy() {
         certificates?.release()
         certificates = null
+        (popups + listOfNotNull(webView)).forEach(audio::forget)
         popups.toList().forEach { it.stopLoading(); it.removeAllViews(); it.destroy() }
         popups.clear()
         webView?.apply { stopLoading(); clearHistory(); removeAllViews(); destroy() }

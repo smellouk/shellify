@@ -73,6 +73,17 @@
 - [x] **NOTF-03**: User can manage per-PWA notification permission (allow / block) from the app's settings
 - [x] **NOTF-04**: User can configure per-app notification DND hours to suppress notifications during a configurable time window
 
+### Background audio
+
+- [ ] **BGA-01**: User can turn on background audio per app; it is off by default
+- [ ] **BGA-02**: Audio of such an app keeps playing with the screen off or behind another app, on both engines
+- [ ] **BGA-03**: A notification and headset buttons offer play, pause and stop, and previous and next where the page supports them
+- [ ] **BGA-04**: Playback pauses for calls, other players and unplugged headphones
+- [ ] **BGA-05**: The notification shows no name, title or icon of locked, incognito and Tor apps, and is hidden on the lock screen for them
+- [ ] **BGA-06**: A tap on the notification opens the right app and does not bypass its lock
+- [ ] **BGA-07**: Playback ends when the app is closed, swiped away, deleted or its data is cleared
+- [ ] **BGA-08**: Playback works within the limits of Android 12 and later for foreground services and their types
+
 ## v2 Requirements
 
 ### Cloud & Sync
@@ -151,10 +162,18 @@
 | NOTF-02 | Phase 6 | Done |
 | NOTF-03 | Phase 6 | Done |
 | NOTF-04 | Phase 6 | Done |
+| BGA-01 | Phase 7 | Partly done: the switch is not stored yet |
+| BGA-02 | Phase 7 | Built, not tested on a phone |
+| BGA-03 | Phase 7 | Built, not tested on a phone |
+| BGA-04 | Phase 7 | Built, not tested on a phone |
+| BGA-05 | Phase 7 | Built, not tested on a phone |
+| BGA-06 | Phase 7 | Built, not tested on a phone |
+| BGA-07 | Phase 7 | Built, not tested on a phone |
+| BGA-08 | Phase 7 | Built, not tested on a phone |
 
 **Coverage:**
-- v1 requirements: 44 total (18 done, 3 partly done)
-- Mapped to phases: 44
+- v1 requirements: 52 total (18 done, 4 partly done)
+- Mapped to phases: 52
 - Unmapped: 0 ✓
 
 ---

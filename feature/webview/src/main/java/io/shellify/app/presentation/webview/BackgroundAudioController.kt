@@ -1,0 +1,157 @@
+package io.shellify.app.presentation.webview
+
+import io.shellify.app.core.audio.AudioCommand
+import io.shellify.app.core.audio.AudioStatus
+import io.shellify.app.core.audio.PageAudio
+import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.WebApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** An open web app whose page can play in the background. */
+interface AudioHost {
+    val appId: Long
+    val app: WebApp
+
+    /** Whether its engine already pauses for other apps and for calls. */
+    val hasOwnAudioFocus: Boolean
+
+    fun control(command: AudioCommand)
+    fun keepInFront(isKept: Boolean)
+    fun usesPartition(isolationId: String): Boolean
+}
+
+/** What the notification may show. For a private app that is only whether something plays. */
+data class AudioSession(
+    val appId: Long,
+    val isPrivate: Boolean,
+    val appName: String?,
+    val iconPath: String?,
+    val audio: PageAudio,
+) {
+    val isPlaying: Boolean get() = audio.status == AudioStatus.PLAYING
+
+    companion object {
+        fun of(appId: Long, app: WebApp, audio: PageAudio): AudioSession {
+            val isPrivate = app.lockType != LockType.NONE || app.alwaysIncognito || app.useTor
+            return if (isPrivate) {
+                AudioSession(appId, isPrivate = true, appName = null, iconPath = null, PageAudio(audio.status))
+            } else {
+                AudioSession(appId, isPrivate = false, app.name, app.iconPath, audio)
+            }
+        }
+    }
+}
+
+/**
+ * Keeps the sound of one web app at a time going while it is out of sight. The page stays in its activity,
+ * and [BackgroundAudioService] shows the [session] and keeps the process alive. Used on the main thread only.
+ *
+ * [startService] returns false if Android does not allow the service now.
+ */
+class BackgroundAudioController(
+    private val scope: CoroutineScope,
+    private val startService: () -> Boolean,
+    createInterruptions: (onInterrupted: () -> Unit, onOver: () -> Unit) -> AudioInterruptions,
+) {
+    private val interruptions = createInterruptions(
+        { current?.control(AudioCommand.PAUSE) },
+        { current?.control(AudioCommand.PLAY) },
+    )
+    private val _session = MutableStateFlow<AudioSession?>(null)
+    val session: StateFlow<AudioSession?> = _session.asStateFlow()
+
+    private var current: AudioHost? = null
+    private var ending: Job? = null
+
+    fun onAudioChanged(host: AudioHost, audio: PageAudio) {
+        when {
+            audio.status == AudioStatus.PLAYING -> onPlaying(host, audio)
+            host !== current -> Unit
+            audio.status == AudioStatus.PAUSED -> {
+                interruptions.onPaused()
+                show(host, audio)
+                endAfter(PAUSED_LIMIT_MS)
+            }
+            // Also between two tracks of a playlist, so nothing changes yet.
+            else -> endAfter(SILENCE_LIMIT_MS)
+        }
+    }
+
+    /** The settings of the app changed, so there may be more or less to hide. */
+    fun onAppChanged(host: AudioHost) {
+        val audio = _session.value?.audio
+        if (host !== current || audio == null) return
+        // What a private app plays was never kept, so its title comes back with the next change of the page.
+        show(host, audio)
+    }
+
+    /** Does what a button of the notification, a headset or the lock screen asks for. */
+    fun control(command: AudioCommand) {
+        val host = current ?: return
+        // The user decided: what was interrupted before must not start again by itself.
+        if (command == AudioCommand.PAUSE || command == AudioCommand.STOP) interruptions.release()
+        host.control(command)
+        if (command == AudioCommand.STOP) end()
+    }
+
+    /** Stops the sound of [host], which may be gone right after. */
+    fun stop(host: AudioHost) {
+        if (host === current) control(AudioCommand.STOP)
+    }
+
+    /** The data in this partition is being removed, so whatever still plays with it has to stop. */
+    fun stopPartition(isolationId: String) {
+        current?.takeIf { it.usesPartition(isolationId) }?.let(::stop)
+    }
+
+    /** Without the service Android would freeze the page at some point, in the middle of the sound. */
+    fun onServiceRefused() = pauseAndEnd()
+
+    private fun onPlaying(host: AudioHost, audio: PageAudio) {
+        val isResumed = host !== current || _session.value?.isPlaying != true
+        if (host !== current) {
+            pauseAndEnd()
+            current = host
+            host.keepInFront(true)
+        }
+        ending?.cancel()
+        show(host, audio)
+        if (isResumed && !(interruptions.onPlaying(needsFocus = !host.hasOwnAudioFocus) && startService())) pauseAndEnd()
+    }
+
+    private fun show(host: AudioHost, audio: PageAudio) {
+        _session.value = AudioSession.of(host.appId, host.app, audio)
+    }
+
+    private fun endAfter(delayMs: Long) {
+        ending?.cancel()
+        ending = scope.launch {
+            delay(delayMs)
+            end()
+        }
+    }
+
+    private fun pauseAndEnd() {
+        current?.control(AudioCommand.PAUSE)
+        end()
+    }
+
+    private fun end() {
+        ending?.cancel()
+        interruptions.release()
+        current?.keepInFront(false)
+        current = null
+        _session.value = null
+    }
+
+    private companion object {
+        const val PAUSED_LIMIT_MS = 10 * 60_000L
+        const val SILENCE_LIMIT_MS = 15_000L
+    }
+}

@@ -211,6 +211,7 @@ class AppSettingsViewModel(
     fun toggleTranslate() = update { it.copy(translateEnabled = !it.translateEnabled) }
     fun toggleControlCenter() = update { it.copy(showControlCenter = !it.showControlCenter) }
     fun toggleSwipeToRefresh() = update { it.copy(swipeToRefreshEnabled = !it.swipeToRefreshEnabled) }
+    fun toggleBackgroundAudio() = update { it.copy(backgroundAudioEnabled = !it.backgroundAudioEnabled) }
 
     // ── Privacy ───────────────────────────────────────────────────────────────
 

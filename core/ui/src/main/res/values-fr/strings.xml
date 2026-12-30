@@ -158,6 +158,8 @@
     <string name="settings_translate_configure">Configurer la langue</string>
     <string name="settings_translate_lang">Langue de traduction</string>
     <string name="settings_swipe_to_refresh">Glisser pour actualiser</string>
+    <string name="settings_background_audio">Audio en arrière-plan</string>
+    <string name="settings_background_audio_desc">Continue la lecture quand l\'écran est éteint ou qu\'une autre application est ouverte. Consomme plus de batterie</string>
     <string name="settings_shortcut">Raccourci</string>
     <string name="settings_create_shortcut">Ajouter à l\'écran d\'accueil</string>
     <string name="settings_create_shortcut_desc">Crée un raccourci sur votre lanceur</string>
@@ -472,6 +474,13 @@
     <string name="webview_download_failed">Échec du téléchargement de %1$s</string>
     <string name="webview_download_permission_denied">%1$s n\'a pas été enregistré. Autorisez l\'accès au stockage pour télécharger des fichiers.</string>
     <string name="webview_download_channel">Téléchargements</string>
+    <string name="webview_audio_playing">Lecture audio en cours</string>
+    <string name="webview_audio_paused">Lecture audio en pause</string>
+    <string name="webview_audio_play">Lire</string>
+    <string name="webview_audio_pause">Pause</string>
+    <string name="webview_audio_stop">Arrêter</string>
+    <string name="webview_audio_next">Suivant</string>
+    <string name="webview_audio_previous">Précédent</string>
     <string name="webview_download_progress">%1$s sur %2$s</string>
     <string name="webview_download_notification_saved">Enregistré dans Téléchargements</string>
     <string name="webview_download_notification_failed">Échec du téléchargement</string>

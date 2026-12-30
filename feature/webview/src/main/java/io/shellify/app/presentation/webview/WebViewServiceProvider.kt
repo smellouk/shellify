@@ -19,6 +19,7 @@ import io.shellify.app.domain.usecase.GetNotificationsUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.LogNetworkRequestUseCase
 import io.shellify.app.domain.usecase.ObserveSessionPartitionUseCase
+import io.shellify.app.domain.usecase.ObserveWebAppUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
@@ -33,6 +34,7 @@ interface WebViewServiceProvider {
     val themeManager: ThemeManager
     val adBlocker: AdBlocker
     val getWebAppById: GetWebAppByIdUseCase
+    val observeWebApp: ObserveWebAppUseCase
     val saveWebApp: SaveWebAppUseCase
     val updateWebApp: UpdateWebAppUseCase
     val deleteAllApps: DeleteAllAppsUseCase
@@ -52,6 +54,7 @@ interface WebViewServiceProvider {
     val torExit: TorExit
     val processRestart: ProcessRestart
     val downloads: DownloadController
+    val backgroundAudio: BackgroundAudioController
     val clientCertificates: ClientCertificateManager
 
     // Active-app tracking: called by WebViewActivity to coordinate with BackgroundNotificationService.

@@ -85,6 +85,7 @@ You can switch between these files later: install the other one over it, and you
 
 - **Home-screen shortcuts** with the site's icon, a brand icon or your own image
 - **Notifications** per app, with quiet hours and a history
+- **Background audio** per app: music, radio and podcasts go on with the screen off, with buttons in the notification. Off by default
 - **Downloads with a progress notification, and file uploads**
 - **Links**: share, copy or open one, continue a page in your browser, or send a link from another app to the matching web app
 - **Find in page** with the number of matches
@@ -109,6 +110,7 @@ You can switch between these files later: install the other one over it, and you
 - **Tor needs GeckoView.** Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely. Tor hides your IP address, not who you are on a site where you sign in.
 - **A proxy needs GeckoView**, which can log in to an HTTP proxy, but not to a SOCKS5 proxy. All open GeckoView apps share one connection, so Shellify restarts when you switch between apps with different ones.
 - **Background notifications need GeckoView** and a permanent notification.
+- **Background audio follows the sound of audio and video players**, for one web app at a time. Sounds shorter than 3 seconds, and sound that a page makes without a player, as many games do, are left out. With System WebView it needs version 88 or later.
 - **Clearing data after 3 wrong passwords** is optional, and also removes the lock of that app.
 
 ## Privacy

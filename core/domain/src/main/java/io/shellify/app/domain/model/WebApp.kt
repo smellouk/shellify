@@ -45,6 +45,8 @@ data class WebApp(
     val dndEndHour: Int = -1,
     val backgroundNotificationsEnabled: Boolean = false,
     val swipeToRefreshEnabled: Boolean = true,
+    /** Keeps the sound of this app playing while the screen is off or another app is in front. */
+    val backgroundAudioEnabled: Boolean = false,
     // Privacy
     val stealthMode: Boolean = false,
     val cookieAutoWipe: Boolean = false,

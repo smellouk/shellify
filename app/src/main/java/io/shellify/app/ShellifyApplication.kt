@@ -63,6 +63,7 @@ import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
 import io.shellify.app.domain.usecase.LogNetworkRequestUseCase
 import io.shellify.app.domain.usecase.ObserveSessionPartitionUseCase
+import io.shellify.app.domain.usecase.ObserveWebAppUseCase
 import io.shellify.app.domain.usecase.ResolveIsolationIdUseCase
 import io.shellify.app.domain.usecase.SaveCategoryUseCase
 import io.shellify.app.domain.usecase.SaveClientCertificateUseCase
@@ -73,6 +74,9 @@ import io.shellify.app.presentation.linkdispatcher.LinkDispatcherServiceProvider
 import io.shellify.app.presentation.recovery.RecoveryActivity
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
+import io.shellify.app.presentation.webview.AudioInterruptions
+import io.shellify.app.presentation.webview.BackgroundAudioController
+import io.shellify.app.presentation.webview.BackgroundAudioService
 import io.shellify.app.presentation.webview.DownloadController
 import io.shellify.app.presentation.webview.ProcessRestart
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher
@@ -118,6 +122,7 @@ class ShellifyApplication :
     val deleteWebApp by lazy { DeleteWebAppUseCase(webAppRepository) }
     override val deleteAllApps by lazy { DeleteAllAppsUseCase(webAppRepository) }
     override val getWebAppById by lazy { GetWebAppByIdUseCase(webAppRepository) }
+    override val observeWebApp by lazy { ObserveWebAppUseCase(webAppRepository) }
     val getWebAppByName by lazy { GetWebAppByNameUseCase(webAppRepository) }
     override val findAppsForUrl by lazy { FindAppsForUrlUseCase(webAppRepository) }
     override val webViewIntentFactory: WebViewIntentFactory by lazy { WebViewIntentFactoryImpl() }
@@ -167,7 +172,14 @@ class ShellifyApplication :
     val simpleIconsManager by lazy { SimpleIconsManager(this) }
     override val isolationManager by lazy { IsolationManager(this, cryptoManager, geckoEngineManager) }
     override val dataCleaner by lazy {
-        IsolatedDataCleaner(isolationManager, getWebApps, getCategories, resolveIsolationId, clientCertificates::clear)
+        IsolatedDataCleaner(
+            isolationManager,
+            getWebApps,
+            getCategories,
+            resolveIsolationId,
+            onClearing = { MainScope().launch { backgroundAudio.stopPartition(it) } },
+            clearClientCertificates = clientCertificates::clear,
+        )
     }
 
     private val clientCertificateChoices by lazy {
@@ -209,6 +221,14 @@ class ShellifyApplication :
     internal suspend fun awaitDatabaseWrites() = database.awaitWrites()
 
     override val downloads by lazy { DownloadController(this, PublicDownloadStore(this)) }
+
+    override val backgroundAudio by lazy {
+        BackgroundAudioController(
+            scope = MainScope(),
+            startService = { BackgroundAudioService.start(this) },
+            createInterruptions = { onInterrupted, onOver -> AudioInterruptions(this, onInterrupted, onOver) },
+        )
+    }
 
     val notificationRepository by lazy { NotificationRepositoryImpl(database.notificationDao()) }
     override val saveNotification by lazy { SaveNotificationUseCase(notificationRepository) }

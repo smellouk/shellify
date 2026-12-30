@@ -20,7 +20,7 @@ In order of work. No target date is set.
 | 3 | Find in page | 15 | In progress |
 | 4 | Close and update notifications when the website does so | follow-up to 6 | In progress |
 | 5 | Custom proxy per app | 18 | In progress |
-| 6 | Background audio | 7 | Planned |
+| 6 | Background audio | 7 | In progress |
 
 ---
 
@@ -48,7 +48,7 @@ In order of work. No target date is set.
 | 4 | Platform & Discovery | Shellify as a full Android citizen | PLAT-01–06, DISC-01–03 (9) | Not started | - |
 | 5 | E2E Test Migration | Replace Espresso E2E tests with Maestro | TEST-01–05 (5) | Not started | - |
 | 6 | PWA Notification Handling | Complete in-app notification experience for PWAs | NOTF-01–04 (4) | Complete, gap below | 2026-05-24 |
-| 7 | Run Music in the Background | Keep audio playing from PWAs when the screen is off or the app is backgrounded | TBD | Planned for 1.6.0 | - |
+| 7 | Run Music in the Background | Keep audio playing from PWAs when the screen is off or the app is backgrounded | BGA-01 to BGA-08 | In progress for 1.6.0 | - |
 | 8 | Swipe to Refresh in WebViewActivity | Pull down to reload a page, with a per-app switch | STR-01–06 (6) | Complete | 2026-05-24 |
 | 9 | Inject JS Script to Website for PWA Editing | Allow users to inject custom JavaScript into any PWA for per-app page customisation | TBD | Not started | - |
 | 10 | Browser Fingerprint Hard Ghosting | Spoof or randomise browser fingerprint signals per PWA to prevent cross-site tracking | TBD | Not started | - |
@@ -283,17 +283,19 @@ Plans:
 
 **Goal:** Keep audio playing from PWAs when the screen is off or the app is backgrounded: enabling Spotify, YouTube Music, podcast, and radio PWAs to behave like native media apps.
 
-**Status:** Not started, planned for 1.6.0. Earlier versions of `STATE.md` and `PROJECT.md` listed this phase as complete, but no commit or code for it exists: the only media setting is `mediaPlaybackRequiresUserGesture = false`. Missing are a media playback service (with the `mediaPlayback` type and permission), a media session for both engines, a notification with playback controls, audio focus and a per-app switch.
+**Status:** In progress for 1.6.0. Everything is built except storing the switch: `WebApp.backgroundAudioEnabled` has no database column yet, so it always reads as off. Left: the column with its migration and mapper (backups copy all columns, so they follow), and a test on a phone.
 
-**Requirements:** TBD, run `/gsd-plan-phase 7` to define
+**Requirements:** BGA-01, BGA-02, BGA-03, BGA-04, BGA-05, BGA-06, BGA-07, BGA-08
 
 **Depends on:** None
 
-**Plans:**
-- TBD
-
 **Success Criteria:**
-1. TBD
+1. With the switch on, music in a System WebView app and in a GeckoView app goes on for at least 30 minutes with the screen off
+2. The notification and a headset can pause, resume and stop it; previous and next are there only if the page supports them
+3. A call or another player pauses the sound, and so do unplugged headphones
+4. The notification of a locked, incognito or Tor app shows no name, title or icon, and is not on the lock screen
+5. The sound and the notification end when the web app is closed, swiped away or deleted
+6. With the switch off, an app behaves as before
 
 ---
 

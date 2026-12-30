@@ -128,6 +128,7 @@ graph TD
 | Version name / code | `app/build.gradle.kts` → `defaultConfig` | Taken from git: the code is the number of commits, the name is the latest `v*` tag. Don't set them by hand |
 | ProGuard rules | `app/proguard-rules.pro` | Applied in `release` build type only |
 | Network security | `res/xml/network_security_config.xml` | Permits cleartext traffic, because Android has no setting per web app. Shellify blocks it itself for every app without **Allow HTTP**, see `core/engine/README.md` |
+| Background audio | `AndroidManifest.xml` | `BackgroundAudioService` has the type `mediaPlayback` and needs `FOREGROUND_SERVICE_MEDIA_PLAYBACK`. Google Play asks for a declaration of that use |
 | File sharing | `res/xml/file_paths.xml` | Required for backup file export via `FileProvider` |
 | Detekt | `config/detekt/detekt.yml` (root) | Applied via `detekt { }` block in `build.gradle.kts` |
 | Lint | `config/lint/lint.xml` (root) | Applied via `lint { lintConfig = ... }` |

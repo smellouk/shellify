@@ -18,6 +18,7 @@ class IsolatedDataCleanerTest {
     private val isolationManager = mockk<IsolationManager>(relaxed = true)
 
     private val withoutCertificates = mutableListOf<Long>()
+    private val announced = mutableListOf<String>()
 
     private val shared = Category(id = 1L, name = "Google", sharedSpace = true)
     private val notShared = Category(id = 2L, name = "News", sharedSpace = false)
@@ -116,11 +117,19 @@ class IsolatedDataCleanerTest {
         val getCategories = mockk<GetCategoriesUseCase>()
         every { getWebApps() } returns flowOf(apps.toList())
         every { getCategories() } returns flowOf(listOf(shared, notShared))
-        return IsolatedDataCleaner(isolationManager, getWebApps, getCategories, ResolveIsolationIdUseCase()) { withoutCertificates += it }
+        return IsolatedDataCleaner(
+            isolationManager,
+            getWebApps,
+            getCategories,
+            ResolveIsolationIdUseCase(),
+            onClearing = { announced += it },
+            clearClientCertificates = { withoutCertificates += it },
+        )
     }
 
     private fun verifyCleared(vararg ids: String) {
         ids.forEach { id -> coVerify(exactly = 1) { isolationManager.clearData(id) } }
         coVerify(exactly = ids.size) { isolationManager.clearData(any()) }
+        assertEquals("pages that use the data are told", ids.toSet(), announced.toSet())
     }
 }

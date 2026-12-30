@@ -27,7 +27,7 @@ See: `.planning/PROJECT.md` (updated 2026-12-30)
 **Release:** 1.6.0, see the list in `.planning/ROADMAP.md`
 **Status:** Items 1 to 4 in progress (HTTP per app, open in browser, find in page, notification updates)
 **Last Activity:** 2026-12-30
-**Next action:** Phase 7 (background audio)
+**Next action:** Test the custom proxy and background audio on a phone, then release 1.6.0
 
 ## Phase History
 
@@ -52,7 +52,8 @@ See: `.planning/PROJECT.md` (updated 2026-12-30)
 - Phases 11–23 added: web casting, PiP video, app shortcuts, notification badges, find in page, shareable configs, reading mode, per-app proxy, usage limits, bookmark import, profiles, network log, console log viewer
 - Phase 24 added: Community Plugin Engine for PWA Apps (depends on Phase 9 JS injection)
 - 1.5.0 added features outside the phases: downloads (PROD-05), passkeys, client certificates, shared sign-ins per category, choice of ad blockers, recovery screen, sign-ins in backups
-- Phase 7 set back to not started on 2026-12-30: it was listed as complete, but no code for it exists
+- Phase 7 set back to not started on 2026-12-30: it was listed as complete, but no code for it existed
+- Phase 7 built after that, without storing its switch: the database column comes once version 10 is merged
 - Gaps in completed phases are listed in the roadmap (INTG-01, INTG-04, INTG-08, PRIV-01, PRIV-02, NOTF-01)
 
 ## Decisions Log

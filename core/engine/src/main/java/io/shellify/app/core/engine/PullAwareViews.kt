@@ -5,8 +5,12 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.View
 import android.webkit.WebView
+import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import org.mozilla.geckoview.GeckoSession
+import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.PanZoomController
 import kotlin.math.roundToInt
@@ -16,9 +20,22 @@ import kotlin.math.roundToInt
  *
  * WebView reads the font scale only once, on creation. The Activity keeps it across a font scale change,
  * so without this the page text would stay at the old size until the web app is reopened.
+ *
+ * It can also be kept in front. Otherwise a page is told that it is hidden once its window is, and then
+ * WebView pauses its videos and slows its timers, so a playlist would stop after the current track.
  */
 internal open class FontScaledWebView(context: Context) : WebView(context) {
     private var fontScale = context.resources.configuration.fontScale
+
+    var isKeptInFront = false
+        set(value) {
+            if (field == value) return
+            field = value
+            super.onWindowVisibilityChanged(if (value) VISIBLE else windowVisibility)
+        }
+
+    override fun onWindowVisibilityChanged(visibility: Int) =
+        super.onWindowVisibilityChanged(if (isKeptInFront) VISIBLE else visibility)
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
@@ -29,6 +46,44 @@ internal open class FontScaledWebView(context: Context) : WebView(context) {
 
     private companion object {
         const val DEFAULT_TEXT_ZOOM = 100
+    }
+}
+
+/** Holds a full screen video, which WebView draws in a view of its own, and keeps it in front like [FontScaledWebView]. */
+@SuppressLint("ViewConstructor")
+internal class FullScreenFrame(content: View) : FrameLayout(content.context) {
+    init {
+        addView(content)
+    }
+
+    var isKeptInFront = false
+        set(value) {
+            if (field == value) return
+            field = value
+            super.dispatchWindowVisibilityChanged(if (value) VISIBLE else windowVisibility)
+        }
+
+    override fun dispatchWindowVisibilityChanged(visibility: Int) =
+        super.dispatchWindowVisibilityChanged(if (isKeptInFront) VISIBLE else visibility)
+}
+
+/**
+ * GeckoSession that can be kept in front. GeckoView sets a session inactive as soon as its surface is gone,
+ * and Gecko then tells the page that it is hidden and slows its timers.
+ */
+internal class KeepableGeckoSession(settings: GeckoSessionSettings) : GeckoSession(settings) {
+    private var isWantedActive = true
+
+    var isKeptInFront = false
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!isWantedActive) super.setActive(value)
+        }
+
+    override fun setActive(active: Boolean) {
+        isWantedActive = active
+        if (active || !isKeptInFront) super.setActive(active)
     }
 }
 

@@ -41,6 +41,7 @@
 | `WebViewCertificateGuard` | Keeps WebView's process-wide client certificate list to one app at a time. |
 | `GeckoCertificatePromptDelegate` | GeckoView `PromptDelegate` for certificate requests. `GeckoFilePromptDelegate` extends it. |
 | `PasskeySupport` | Turns WebAuthn on for each engine only where Android's Credential Manager can answer. |
+| `PageAudio` / `AudioCommand` | What a page plays, and what can be asked of it, the same for both engines. See *Background audio*. |
 | `PlainHttpGuard` | Keeps one engine from opening plain HTTP pages, unless its app allows it. See *Plain HTTP*. |
 | `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |
 | `AdBlocker` | Blocks sub-resources in the System WebView engine. `shouldBlock(request, trackerBlockingEnabled)` returns an empty response for a blocked address, or null. Never blocks the main page. |
@@ -232,6 +233,27 @@ Each provider decides whether it trusts Shellify as a browser. Bitwarden asks th
 `GeckoNotificationDelegate` hands the notifications of all sites to one `BrowserEngineCallback`: `onNotificationReceived` for a new one or a replacement, `onNotificationClosed` when the site calls `close()`. It is set on the `GeckoRuntime`, so the engine or service that set it last gets everything.
 
 Gecko 140 does not pass on the tag the site chose, but a hash of origin, context id and tag (or a random id). It is never empty, and the same value means the same notification. Gecko does not say whether the site set `renotify`, so every replacement alerts again. Closing or leaving the page closes no notifications.
+
+## Background audio
+
+With `WebApp.backgroundAudioEnabled` an engine reports what its page plays (`onAudioChanged(PageAudio)`), takes commands (`controlAudio`), and can keep the page visible while it is out of sight (`keepInFront`). The host decides when, see `feature/webview/README.md`. Without the option nothing of this is attached.
+
+| | System WebView | GeckoView 140 |
+|---|---|---|
+| In the background without this | Audio goes on, media with a picture is paused by Chromium. The process can be frozen at any time | Media goes on, but the page is told that it is hidden. The process can be frozen at any time |
+| Reports playback | `AudioPageScript`, a page script that also supplies the Media Session API, which WebView switches off | `MediaSession.Delegate` (`GeckoAudio`) |
+| `keepInFront` | Hides the change of window visibility from the WebView | Keeps the session active when its surface goes away |
+| Audio focus | Taken by Chromium itself (`hasOwnAudioFocus`) | Not taken, so the host does |
+| Unplugged headphones | Not handled, so the host does | Not handled, so the host does |
+
+`PageAudioSources` picks one player when the page, its frames and popups have several.
+
+Known limits:
+
+- Only audio and video elements count, not sound made with Web Audio alone. Muted media and sounds shorter than 3 seconds are ignored.
+- System WebView needs `DOCUMENT_START_SCRIPT` and `WEB_MESSAGE_LISTENER` (version 88 or so). A player inside a shadow DOM is missed when the user starts it with the browser's own controls.
+- A page trusts nothing here, and neither does Shellify: a page can report any title, so titles are cut and shown as text only.
+- An open System WebView page has to load again after the option is turned on.
 
 ## Safe Browsing (GeckoView)
 

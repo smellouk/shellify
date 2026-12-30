@@ -69,6 +69,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.withStarted
+import io.shellify.app.core.audio.PageAudio
 import io.shellify.app.core.clientcert.ClientCertificateRequest
 import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.download.DownloadRequest
@@ -171,6 +172,7 @@ class WebViewActivity : FragmentActivity() {
     }
 
     private lateinit var engine: BrowserEngine
+    private lateinit var audio: WebAppAudio
     private lateinit var progressBar: ProgressBar
     private lateinit var container: FrameLayout
     @VisibleForTesting
@@ -392,6 +394,11 @@ class WebViewActivity : FragmentActivity() {
             pwaApp.engineType == EngineType.GECKOVIEW && app.geckoEngineManager.isInstalled() ->
                 GeckoViewEngine(this, app.geckoEngineManager)
             else -> SystemWebViewEngine(app.adBlocker)
+        }
+        audio = WebAppAudio(engine, app.backgroundAudio, appId, pwaApp, sessionIsolationId)
+        if (appId != -1L && webAppOverride == null) {
+            // Not only while started: the settings change, and apps are deleted, while this one plays in the background.
+            lifecycleScope.launch { app.observeWebApp(appId).collect(audio::onAppChanged) }
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -925,7 +932,7 @@ class WebViewActivity : FragmentActivity() {
     private var userAgentCheck: Job? = null
 
     // Settings can change while this activity stays open in the background (launching the app again
-    // only brings it to the front), so check on return and reload only if the user agent differs.
+    // only brings it to the front), so check on return and reload only if the page needs it to follow them.
     private fun refreshUserAgent() {
         val openApp = viewModel.uiState.value.app ?: return
         val provider = application as WebViewServiceProvider
@@ -935,7 +942,9 @@ class WebViewActivity : FragmentActivity() {
             if (partition != null && viewModel.hasLeftPartition(partition)) return@launch
             val stored = provider.getWebAppById(openApp.id) ?: openApp
             engine.applyAllowHttp(stored)
-            if (applyUserAgent(stored) && engine.getCurrentUrl() != null && viewModel.onUserAgentChanged()) engine.reload()
+            val isUserAgentNew = applyUserAgent(stored)
+            val isReloadNeeded = engine.applyBackgroundAudio(stored) || isUserAgentNew
+            if (isReloadNeeded && engine.getCurrentUrl() != null && viewModel.onUserAgentChanged()) engine.reload()
         }
     }
 
@@ -1167,6 +1176,8 @@ class WebViewActivity : FragmentActivity() {
 
             override fun onDownload(request: DownloadRequest) = downloads.launch(request)
 
+            override fun onAudioChanged(audio: PageAudio) = this@WebViewActivity.audio.onAudioChanged(audio)
+
             override fun onClientCertificateRequested(request: ClientCertificateRequest) = certificates.request(request)
 
             override fun onConnectionRefused(url: String) = certificates.onConnectionRefused(url)
@@ -1342,6 +1353,7 @@ class WebViewActivity : FragmentActivity() {
             app.observeSessionPartition(appId).filterNotNull().first { viewModel.hasLeftPartition(it) }
             findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
             viewModel.onPartitionLeft()
+            audio.stop()
             lifecycle.withStarted { recreate() }
         }
     }
@@ -1363,7 +1375,9 @@ class WebViewActivity : FragmentActivity() {
         if (::viewModel.isInitialized) viewModel.onSessionStart()
         val appId = appIdOf(intent)
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
-        if (::engine.isInitialized && ::viewModel.isInitialized) refreshUserAgent()
+        if (::engine.isInitialized && ::viewModel.isInitialized) {
+            if (audio.isAppDeleted) leaveDeletedApp(appId) else refreshUserAgent()
+        }
         if (::engine.isInitialized && engine is GeckoViewEngine) {
             // Reclaim the runtime-scoped WebNotificationDelegate that the background service may
             // have overwritten so notifications route through the ViewModel (in-app handling).
@@ -1372,6 +1386,13 @@ class WebViewActivity : FragmentActivity() {
             val stopIntent = android.content.Intent(this, BackgroundNotificationService::class.java)
                 .apply { action = BackgroundNotificationService.ACTION_STOP }
             startService(stopIntent)
+        }
+    }
+
+    /** Its page was emptied when the app was deleted. A restored backup can have brought the app back since. */
+    private fun leaveDeletedApp(appId: Long) {
+        lifecycleScope.launch {
+            if ((application as WebViewServiceProvider).getWebAppById(appId) == null) closeMissingApp() else recreate()
         }
     }
 
@@ -1436,6 +1457,7 @@ class WebViewActivity : FragmentActivity() {
         networkRequestLogger?.cancel()
         // unregisterActiveApp was already called in onStop(); engine.destroy() closes the session.
         fileChooser.cancelPending()
+        if (::audio.isInitialized) audio.close()
         if (::engine.isInitialized) engine.destroy()
         if (::certificates.isInitialized && !isChangingConfigurations) certificates.endSession()
         super.onDestroy()

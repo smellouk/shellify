@@ -138,6 +138,15 @@ class AppSettingsViewModelPrivacyTest {
     }
 
     @Test
+    fun `toggleBackgroundAudio flips backgroundAudioEnabled and saves`() = runTest {
+        assertFalse(viewModel.uiState.value.app?.backgroundAudioEnabled ?: true)
+        viewModel.toggleBackgroundAudio()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.app?.backgroundAudioEnabled ?: false)
+        coVerify(exactly = 1) { saveWebApp(match { it.backgroundAudioEnabled }) }
+    }
+
+    @Test
     fun `remembered client certificates are shown until they are gone`() = runTest {
         assertEquals(listOf(choice), viewModel.uiState.value.clientCertificates)
         rememberedCertificates.value = emptyList()

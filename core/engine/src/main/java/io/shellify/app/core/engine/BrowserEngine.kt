@@ -2,6 +2,7 @@ package io.shellify.app.core.engine
 
 import android.content.Context
 import android.view.View
+import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -24,6 +25,24 @@ interface BrowserEngine {
 
     /** Takes over whether [app] may use plain HTTP, for requests from now on. */
     fun applyAllowHttp(app: WebApp) {}
+
+    /**
+     * Whether this engine takes audio focus itself, so that other apps pause when a page starts to play and
+     * the page pauses for a call.
+     */
+    val hasOwnAudioFocus: Boolean get() = false
+
+    /**
+     * Takes over whether [app] plays in the background. While it does, the engine reports its sound through
+     * [BrowserEngineCallback.onAudioChanged]. Returns true if the open page has to load again for that.
+     */
+    fun applyBackgroundAudio(app: WebApp): Boolean = false
+
+    /** Does to the sound of the page and its popups what a button of the notification asks for. */
+    fun controlAudio(command: AudioCommand) {}
+
+    /** While true, the page and its popups are treated as visible even when they are not, so that they play on. */
+    fun keepInFront(isKept: Boolean) {}
 
     fun loadUrl(url: String)
     fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)? = null)

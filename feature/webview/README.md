@@ -118,12 +118,25 @@ Both engines end in `PwaNotificationDispatcher`, which checks permission, quiet 
 
 Files from incognito and Tor apps stay in Downloads after the session ends.
 
+**Background audio**
+
+For an app with `backgroundAudioEnabled`, sound goes on when the screen is off or another app is in front. The page stays in its Activity: nothing is moved to the service.
+
+- `WebAppAudio` connects the engine of one Activity with `BackgroundAudioController`, which belongs to the process (`WebViewServiceProvider.backgroundAudio`). One web app plays at a time: a second one pauses the first.
+- `BackgroundAudioService` is a foreground service (type `mediaPlayback`). It shows the notification and holds the media session for headsets, and keeps Android from freezing or ending the process. It starts as soon as something plays, while the app is still in front, because Android 12 and later refuse a start from the background. If it is refused, the page is paused.
+- `AudioInterruptions` pauses the page when headphones are unplugged. It takes audio focus only for GeckoView, because Chromium does so itself.
+- It ends when the user taps stop or swipes the notification away, 10 minutes after a pause, after 15 seconds without a next track, when the web app is closed or its task is removed, when the option is turned off, and when the app is deleted or its data is cleared.
+- A deleted app that is still open loads an empty page at once, with or without the option.
+- **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text.
+- A tap opens the Activity through `launchIntent`, so an app that has to be unlocked still asks for it.
+
 **Feature toggles applied in `onCreate`**
 
 | Feature | Condition | Call |
 |---|---|---|
 | Ad-block | always | `browserEngine.applyAdBlock(webApp)`; see `core/engine/README.md` for what each engine does |
 | Plain HTTP | always | `browserEngine.applyAllowHttp(webApp)`, set by the engine itself in `createView` |
+| Background audio | `webApp.backgroundAudioEnabled` | `browserEngine.applyBackgroundAudio(webApp)`; a change is taken over when the app returns to the front |
 | Translation | `webApp.translationConfig.enabled` | `translateBridge.attach(engineView, targetLanguage)` |
 | Fullscreen | `webApp.fullscreen` | `WindowInsetsControllerCompat.hide(SYSTEM_BARS)` |
 | Engine type | `webApp.engineType == GECKO` | swap `GeckoViewEngine` for `SystemWebViewEngine` |
@@ -143,7 +156,9 @@ interface WebViewServiceProvider {
     val saveWebApp: SaveWebApp
     val updateWebApp: UpdateWebApp
     val getWebAppById: GetWebAppById
+    val observeWebApp: ObserveWebApp
     val downloads: DownloadController
+    val backgroundAudio: BackgroundAudioController
     val clientCertificates: ClientCertificateManager
     val isRecoveryNeeded: Boolean
 }

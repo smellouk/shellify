@@ -6,6 +6,8 @@ import android.net.Uri
 import android.util.Log
 import android.view.View
 import android.view.ViewConfiguration
+import io.shellify.app.core.audio.AudioCommand
+import io.shellify.app.core.audio.GeckoAudio
 import io.shellify.app.core.download.toDownloadRequest
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
@@ -105,6 +107,8 @@ class GeckoViewEngine(
     private var geckoScrollY: Int = 0
     private var pullGate: PullToRefreshGate? = null
     private val httpGuard = PlainHttpGuard()
+    private val audio = GeckoAudio { callback?.onAudioChanged(it) }
+    private var isKeptInFront = false
 
     // For crash recovery
     private var userAgent = UserAgentMode.CHROME_MOBILE
@@ -160,7 +164,7 @@ class GeckoViewEngine(
             .contextId(contextId)
             .build()
 
-        val s = GeckoSession(settings)
+        val s = newSession(settings)
         s.settings.applyUserAgent(userAgent)
 
         // Otherwise it stays closed until loadUrl() has the route confirmed: opening one is enough
@@ -294,6 +298,11 @@ class GeckoViewEngine(
         return s
     }
 
+    private fun newSession(settings: GeckoSessionSettings): GeckoSession = KeepableGeckoSession(settings).also {
+        it.isKeptInFront = isKeptInFront
+        if (lastApp?.backgroundAudioEnabled == true) audio.listenTo(it)
+    }
+
     // Without a session Gecko opens no window, so nothing empty is left on the screen.
     private fun openPopup(parent: GeckoSession, uri: String): GeckoResult<GeckoSession>? =
         if (httpGuard.stops(uri, callback)) null else GeckoResult.fromValue(openPopupSession(parent))
@@ -304,7 +313,7 @@ class GeckoViewEngine(
     // "Sign in with Google" cookies it sets are visible to the page that requested the popup.
     private fun openPopupSession(parent: GeckoSession): GeckoSession {
         val cb = callback
-        val popupSession = GeckoSession(parent.settings)
+        val popupSession = newSession(parent.settings)
         val popupView = ResizedGeckoView(context)
         val handle = PopupHandle(popupSession, popupView)
 
@@ -378,6 +387,7 @@ class GeckoViewEngine(
     private fun closePopup(session: GeckoSession) {
         val handle = popups.firstOrNull { it.session === session } ?: return
         popups.remove(handle)
+        audio.forget(session)
         callback?.onClosePopup(handle.view)
         handle.view.releaseSession()
         try {
@@ -399,6 +409,7 @@ class GeckoViewEngine(
 
     private fun destroyPopups() {
         popups.toList().forEach { handle ->
+            audio.forget(handle.session)
             handle.view.releaseSession()
             try {
                 handle.session.close()
@@ -414,6 +425,7 @@ class GeckoViewEngine(
         val cb = callback ?: return
         val urlToRestore = currentUrl
         try {
+            session?.let(audio::forget)
             try {
                 session?.close()
             } catch (_: Exception) {
@@ -445,14 +457,30 @@ class GeckoViewEngine(
 
     override fun applyAdBlock(app: WebApp) {
         lastApp = lastApp?.copy(adBlockEnabled = app.adBlockEnabled) ?: return
-        (listOfNotNull(session) + popups.map { it.session })
-            .forEach { it.settings.useTrackingProtection = app.adBlockEnabled }
+        allSessions().forEach { it.settings.useTrackingProtection = app.adBlockEnabled }
         if (canUseAddons()) engineManager.adBlockAddons.follow(app.adBlockEnabled)
     }
 
     override fun applyAllowHttp(app: WebApp) {
         httpGuard.isAllowed = app.allowHttp
     }
+
+    override fun applyBackgroundAudio(app: WebApp): Boolean {
+        if (lastApp?.backgroundAudioEnabled == app.backgroundAudioEnabled) return false
+        lastApp = lastApp?.copy(backgroundAudioEnabled = app.backgroundAudioEnabled) ?: return false
+        allSessions().forEach { if (app.backgroundAudioEnabled) audio.listenTo(it) else audio.forget(it) }
+        // Gecko reports what already plays, so the page can stay.
+        return false
+    }
+
+    override fun controlAudio(command: AudioCommand) = audio.control(command)
+
+    override fun keepInFront(isKept: Boolean) {
+        isKeptInFront = isKept
+        allSessions().forEach { (it as? KeepableGeckoSession)?.isKeptInFront = isKept }
+    }
+
+    private fun allSessions(): List<GeckoSession> = listOfNotNull(session) + popups.map { it.session }
 
     // An incognito session never gets an add-on, and next to a Tor app or a proxy they are off for everyone.
     private fun canUseAddons(): Boolean = lastApp?.let { !it.alwaysIncognito && route() == GeckoRoute.Direct } ?: false
@@ -541,6 +569,7 @@ class GeckoViewEngine(
 
     override fun destroy() {
         destroyPopups()
+        session?.let(audio::forget)
         try {
             session?.close()
         } catch (e: Exception) {

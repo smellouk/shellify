@@ -44,6 +44,7 @@ class AppSettingsViewModel(
 | Delete | `deleteWebApp(webAppId)` → emit `NavigateToHome` |
 | **Always incognito** | `update { it.copy(alwaysIncognito = !it.alwaysIncognito) }`: every launch uses an ephemeral session |
 | **Tracker blocking** | `update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }`: enables EasyPrivacy domain list in `AdBlocker`. Hidden for GeckoView apps, where the ad-block switch also blocks trackers |
+| **Background audio** | `toggleBackgroundAudio()`: sound goes on with the screen off or behind another app. An open app takes it over on return |
 | **Allow HTTP** | `toggleAllowHttp()`: lets the app use plain HTTP. An open app takes it over on return or Retry |
 
 ### Privacy section in `AppSettingsScreen` (Phase 2)

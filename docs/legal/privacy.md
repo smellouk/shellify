@@ -45,6 +45,8 @@ This includes:
 
 Files you download from a website are the exception: they are saved to your device's public Downloads folder, are not encrypted by Shellify, and remain there until you delete them, including files downloaded in incognito mode.
 
+When you turn on "Background audio" for a web app, the title and artist of what it plays appear in a notification, also on the lock screen, together with the name and icon of the web app. Android and apps to which you gave access to notifications can read them. For web apps that are locked, always incognito or use Tor, only a neutral text is shown, and not on the lock screen. None of this is stored or sent by Shellify.
+
 The App's database is encrypted at rest using SQLCipher (AES-256). Cryptographic keys are protected by the Android Keystore system, which uses hardware-backed key storage on supported devices.
 
 ---

@@ -180,6 +180,13 @@
     <string name="webview_download_failed">Couldn\'t download %1$s</string>
     <string name="webview_download_permission_denied">%1$s wasn\'t saved. Allow storage access to download files.</string>
     <string name="webview_download_channel">Downloads</string>
+    <string name="webview_audio_playing">Audio is playing</string>
+    <string name="webview_audio_paused">Audio is paused</string>
+    <string name="webview_audio_play">Play</string>
+    <string name="webview_audio_pause">Pause</string>
+    <string name="webview_audio_stop">Stop</string>
+    <string name="webview_audio_next">Next</string>
+    <string name="webview_audio_previous">Previous</string>
     <string name="webview_download_progress">%1$s of %2$s</string>
     <string name="webview_download_notification_saved">Saved to Downloads</string>
     <string name="webview_download_notification_failed">Download failed</string>
@@ -209,6 +216,8 @@
     <string name="settings_translate_configure">Configure language</string>
     <string name="settings_translate_lang">Translation language</string>
     <string name="settings_swipe_to_refresh">Swipe to refresh</string>
+    <string name="settings_background_audio">Background audio</string>
+    <string name="settings_background_audio_desc">Keep playing when the screen is off or another app is open. Uses more battery</string>
     <string name="settings_shortcut">Shortcut</string>
     <string name="settings_create_shortcut">Add to home screen</string>
     <string name="settings_create_shortcut_desc">Creates a shortcut on your launcher</string>
