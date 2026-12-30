@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import io.shellify.app.core.theme.ThemeManager
 import io.shellify.app.presentation.onboarding.WhatsNewScreen
 import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.core.ui.R as CoreUiR
@@ -21,6 +22,7 @@ import org.junit.runner.RunWith
  * Covered scenarios:
  *  - Title is displayed
  *  - The changes in behavior come first: visible without scrolling, each row reachable
+ *  - Users of 1.5.0 only see what came after it
  *  - The feature rows are reachable and displayed
  *  - "Got it" button calls onDismissed
  */
@@ -32,10 +34,10 @@ class WhatsNewE2ETest {
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun setScreen(onDismissed: () -> Unit = {}) {
+    private fun setScreen(seenVersion: Int = 0, onDismissed: () -> Unit = {}) {
         composeRule.setContent {
             ShellifyTheme {
-                WhatsNewScreen(onDismissed = onDismissed)
+                WhatsNewScreen(seenVersion = seenVersion, onDismissed = onDismissed)
             }
         }
     }
@@ -73,12 +75,28 @@ class WhatsNewE2ETest {
             CoreUiR.string.whats_new_changed_ad_blocking_title,
             CoreUiR.string.whats_new_changed_user_agent_title,
             CoreUiR.string.whats_new_changed_tor_title,
+            CoreUiR.string.whats_new_changed_tor_privacy_title,
         ).forEach { title ->
             composeRule
                 .onNodeWithText(context.getString(title))
                 .performScrollTo()
                 .assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun updateFrom150_showsOnlyTheNewsAfterIt() {
+        setScreen(seenVersion = ThemeManager.WHATS_NEW_VERSION_1_5_0)
+        composeRule
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_changed_tor_privacy_title))
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_features_heading))
+            .assertDoesNotExist()
+        composeRule
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_changed_backup_title))
+            .assertDoesNotExist()
     }
 
     @Test

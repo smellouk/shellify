@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -405,7 +406,10 @@ fun AppNavigation(
             }
 
             composable(Screen.WhatsNew.route) {
+                // Kept, because "Got it" stores the new version while the screen is still fading out.
+                val seenVersion = rememberSaveable { whatsNewVersion!! }
                 WhatsNewScreen(
+                    seenVersion = seenVersion,
                     onDismissed = {
                         coroutineScope.launch {
                             app.themeManager.setWhatsNewVersion(ThemeManager.CURRENT_WHATS_NEW_VERSION)
