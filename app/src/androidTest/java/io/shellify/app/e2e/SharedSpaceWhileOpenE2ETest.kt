@@ -52,7 +52,10 @@ class SharedSpaceWhileOpenE2ETest {
                 put("Set-Cookie", "$LOGIN=${logins.incrementAndGet()}; Max-Age=3600; Path=/")
             }
         }
-        LocalTestServer.Response(body = "<title>Login</title>".toByteArray(), headers = headers)
+        LocalTestServer.Response(
+            body = "<title>Login</title><script>fetch('$FINISHED')</script>".toByteArray(),
+            headers = headers,
+        )
     }
 
     @Before
@@ -110,13 +113,13 @@ class SharedSpaceWhileOpenE2ETest {
 
         ContextCompat.startForegroundService(app, service)
         try {
-            assertNull("First login must be a new one", loginOf(awaitPage()))
+            assertNull("First login must be a new one", loginOf(awaitFinishedPage()))
 
             runBlocking { app.saveCategory(category.copy(sharedSpace = false)) }
-            assertNull("The shared login must not follow the app", loginOf(awaitPage()))
+            assertNull("The shared login must not follow the app", loginOf(awaitFinishedPage()))
 
             runBlocking { app.saveCategory(category) }
-            assertEquals("The shared login must be back", "1", loginOf(awaitPage()))
+            assertEquals("The shared login must be back", "1", loginOf(awaitFinishedPage()))
         } finally {
             app.stopService(service)
         }
@@ -256,6 +259,16 @@ class SharedSpaceWhileOpenE2ETest {
         return checkNotNull(request)
     }
 
+    /**
+     * The server sees a request before the engine has stored the login of its answer, so a session that is
+     * closed at once loses it. Only a script of the page can tell here that the answer has arrived.
+     */
+    private fun awaitFinishedPage(): LocalTestServer.Request {
+        val request = awaitPage()
+        assertNotNull("Page must finish", server.awaitRequest("GET", FINISHED, timeoutSeconds = LOAD_SECONDS))
+        return request
+    }
+
     /** The ViewModel is created only after the app was read from the database, so it may be missing. */
     private fun <T> ActivityScenario<WebViewActivity>.read(block: (WebViewViewModel?) -> T): T? {
         var result: T? = null
@@ -320,6 +333,7 @@ class SharedSpaceWhileOpenE2ETest {
 
     private companion object {
         const val LOGIN = "login"
+        const val FINISHED = "/finished"
         const val LOAD_SECONDS = 30L
         const val QUIET_SECONDS = 5L
         const val TIMEOUT_MS = 30_000L
