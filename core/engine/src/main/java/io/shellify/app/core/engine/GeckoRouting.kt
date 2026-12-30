@@ -284,13 +284,19 @@ class GeckoRouting internal constructor(
             "network.proxy.allow_bypass" to false,
         ) + bypassPrefs(isAllowed = false) + (PROXY_TYPE to PROXY_TYPE_MANUAL)
 
-        // All of these go around a proxy: Gecko sends UDP to none, and it leaves HLS streams to an Android player
-        // with connections of its own. Without that player, pages load a stream through Gecko, as in Firefox on a PC.
+        /** What would reach the internet without the proxy of Gecko, which has all of it on by itself. */
         private fun bypassPrefs(isAllowed: Boolean): List<Pair<String, Any>> = listOf(
+            // Gecko sends UDP to no proxy.
             "media.peerconnection.enabled" to isAllowed,
             "network.webtransport.enabled" to isAllowed,
             "network.http.http3.enable" to isAllowed,
+            // Gecko hands the address of an HLS stream to ExoPlayer, which is Java and does not know its proxy.
+            // Without it, pages load a stream through Gecko, as in Firefox on a PC.
             "media.hls.enabled" to isAllowed,
+            // The text goes to the speech engine of the device, another app that may send it to its own server.
+            "media.webspeech.synth.enabled" to isAllowed,
+            // Android fetches the certificate that DRM needs by itself. NotificationDelegateFactory refuses DRM anyway.
+            "media.eme.enabled" to isAllowed,
         )
     }
 }

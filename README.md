@@ -106,8 +106,8 @@ You can switch between these files later: install the other one over it, and you
 - **Ad blocking is basic.** System WebView uses a small built-in list, GeckoView uses Mozilla's tracking protection. For GeckoView apps you can add uBlock Origin in the settings, except for incognito apps and apps with Tor or a proxy. Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
 - **No camera, microphone or location** for websites, so voice and video calls don't work.
 - **Isolation depends on your phone.** On Android 8 to 12 with System WebView, only cookies are separate. On Android 13 or later, or with GeckoView, storage and cache are separate too.
-- **Tor needs GeckoView.** Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely. Tor hides your IP address, not who you are on a site where you sign in.
-- **A proxy needs GeckoView**, which can log in to an HTTP proxy, but not to a SOCKS5 proxy. All open GeckoView apps share one connection, so Shellify restarts when you switch between apps with different ones.
+- **Tor needs GeckoView.** Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely. Videos that a site gives as an HLS address (`.m3u8`) without its own player do not play in them. Tor hides your IP address, not who you are on a site where you sign in.
+- **A proxy needs GeckoView**, which can log in to an HTTP proxy, but not to a SOCKS5 proxy. All open GeckoView apps share one connection, so Shellify restarts when you switch between apps with different ones. As with Tor, HLS videos without a player of the site do not play, and sites cannot read text aloud.
 - **Background notifications need GeckoView** and a permanent notification.
 - **Clearing data after 3 wrong passwords** is optional, and also removes the lock of that app.
 

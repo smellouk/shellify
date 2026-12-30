@@ -41,8 +41,23 @@ class GeckoRoutingTest {
         assertEquals(9050, prefs.values["network.proxy.socks_port"])
         assertEquals(true, prefs.values["network.proxy.socks_remote_dns"])
         assertEquals(false, prefs.values["network.proxy.failover_direct"])
-        assertEquals(false, prefs.values["media.peerconnection.enabled"])
-        assertEquals(false, prefs.values["media.hls.enabled"])
+        unproxied.forEach { assertEquals(it, false, prefs.values[it]) }
+    }
+
+    @Test
+    fun `an app is refused if anything that would go around its route stays on`() = runTest {
+        listOf(GeckoRoute.Tor, GeckoRoute.Proxy(socks), GeckoRoute.Proxy(http)).forEach { route ->
+            unproxied.forEach { name ->
+                // Gecko's own value, which it then keeps.
+                prefs.values[name] = true
+                prefs.ignored = name
+                val routing = routing()
+
+                assertEquals("$name on $route", RouteEntry.REFUSED, routing.enter(route))
+                assertFalse(name, routing.isTor.value)
+                assertFalse(name, isOnTor())
+            }
+        }
     }
 
     @Test
@@ -215,14 +230,8 @@ class GeckoRoutingTest {
         assertEquals(5, prefs.values["network.proxy.socks_version"])
         assertEquals("", prefs.values["network.proxy.no_proxies_on"])
         listOf("network.proxy.socks_remote_dns", "network.proxy.socks5_remote_dns").forEach { assertEquals(it, true, prefs.values[it]) }
-        listOf(
-            "network.proxy.failover_direct",
-            "network.proxy.allow_bypass",
-            "media.peerconnection.enabled",
-            "network.webtransport.enabled",
-            "network.http.http3.enable",
-            "media.hls.enabled",
-        ).forEach { assertEquals(it, false, prefs.values[it]) }
+        (unproxied + listOf("network.proxy.failover_direct", "network.proxy.allow_bypass"))
+            .forEach { assertEquals(it, false, prefs.values[it]) }
     }
 
     @Test
@@ -361,7 +370,16 @@ class GeckoRoutingTest {
 
         const val ONE_DAY_MS = 86_400_000L
 
-        // Read from an untouched GeckoView 140 runtime.
+        val unproxied = listOf(
+            "media.peerconnection.enabled",
+            "network.webtransport.enabled",
+            "network.http.http3.enable",
+            "media.hls.enabled",
+            "media.webspeech.synth.enabled",
+            "media.eme.enabled",
+        )
+
+        // Read from an untouched GeckoView 140 runtime, the last three from its lists of defaults.
         val original = mapOf<String, Any>(
             "network.proxy.type" to 5,
             "network.proxy.socks" to "",
@@ -379,8 +397,9 @@ class GeckoRoutingTest {
             "media.peerconnection.enabled" to true,
             "network.webtransport.enabled" to true,
             "network.http.http3.enable" to true,
-            // Not read there, but from its list of defaults for a release.
             "media.hls.enabled" to true,
+            "media.webspeech.synth.enabled" to true,
+            "media.eme.enabled" to true,
         )
     }
 }
