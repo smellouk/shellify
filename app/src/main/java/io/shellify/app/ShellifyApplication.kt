@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.core.app.NotificationManagerCompat
 import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.backup.BackupManager
+import io.shellify.app.core.backup.BackupScheduler
 import io.shellify.app.core.backup.BackupServiceProvider
 import io.shellify.app.core.backup.BackupSettings
 import io.shellify.app.core.clientcert.ClientCertificateChoices
@@ -239,6 +240,7 @@ class ShellifyApplication :
         if (work.isMainProcess) {
             pruneDatabase()
             followSafeBrowsingSetting()
+            applicationScope.launch { BackupScheduler.follow(this@ShellifyApplication) { backupSettings } }
         }
     }
 

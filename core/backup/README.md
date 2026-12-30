@@ -22,7 +22,7 @@
 | `BackupManager` | Orchestrates backup creation and restoration. Accepts a user-supplied password; derives a 256-bit key via PBKDF2; encrypts the payload with AES-256-GCM; writes the result to a `.pwab` file via Android SAF. Restore reverses the process, and first clears every local shared space so that a restored category reusing a local id does not inherit its logins. Both operations are `suspend` functions that run to the end once started, even if the caller is cancelled; `awaitIdle()` waits for them. |
 | `BackupCrypto` | PBKDF2-HMAC-SHA256 key derivation (100,000 iterations) + AES-256-GCM encrypt/decrypt. Intentionally separate from `core:crypto` (which is Keystore-bound and non-exportable). The salt is random for each backup and stored unencrypted at the start of the file. |
 | `BackupSettings` | DataStore-backed preferences for backup schedule: `NONE` (manual only), `WEEKLY`, or `MONTHLY`. |
-| `BackupScheduler` | Registers or cancels the WorkManager job for the chosen schedule. |
+| `BackupScheduler` | Registers or cancels the WorkManager job. The application lets it `follow()` the settings, so no screen has to call it. There is a job only while backups are on and an interval, a folder and a readable password are set. |
 | `BackupWorker` | The `CoroutineWorker` that calls `BackupManager.backup()`. Gets its services by casting the application to `BackupServiceProvider`. |
 
 ### `.pwab` archive format
@@ -88,7 +88,7 @@ backupManager.restore(password = "hunter2", sourceUri = pickedFileUri)
 
 ```kotlin
 backupSettings.setSchedule(BackupSchedule.WEEKLY)
-// BackupScheduler registers/cancels the WorkManager job automatically
+// BackupScheduler follows the settings and registers or cancels the WorkManager job
 ```
 
 **Cancelling a scheduled backup:**

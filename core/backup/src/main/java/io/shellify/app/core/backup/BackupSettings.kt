@@ -15,7 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.io.File
 
@@ -32,7 +35,12 @@ class BackupSettings(private val context: Context, private val crypto: CryptoMan
     private val keyLastBackup = longPreferencesKey("last_backup")
 
     val enabled: Flow<Boolean> = context.backupStore.data.map { it[keyEnabled] ?: false }
-    val hasPassword: Flow<Boolean> = context.backupStore.data.map { it[keyPasswordEnc] != null }
+
+    /** False too for a password from another installation, which cannot be read here. */
+    val hasPassword: Flow<Boolean> = context.backupStore.data.map { it[keyPasswordEnc] }
+        .distinctUntilChanged()
+        .map { it != null && decrypt(it) != null }
+        .flowOn(Dispatchers.IO)
     val directoryUri: Flow<String?> = context.backupStore.data.map { it[keyDirectoryUri] }
     val schedule: Flow<BackupSchedule> = context.backupStore.data.map {
         runCatching {
@@ -42,6 +50,12 @@ class BackupSettings(private val context: Context, private val crypto: CryptoMan
         }.getOrDefault(BackupSchedule.NONE)
     }
     val lastBackupTime: Flow<Long> = context.backupStore.data.map { it[keyLastBackup] ?: 0L }
+
+    /** The schedule to follow now: [BackupSchedule.NONE] while backups are off or something they need is missing. */
+    val activeSchedule: Flow<BackupSchedule> =
+        combine(enabled, schedule, directoryUri, hasPassword) { isEnabled, schedule, folder, hasPassword ->
+            activeSchedule(isEnabled, schedule, hasFolder = folder != null, hasPassword)
+        }.distinctUntilChanged()
 
     suspend fun setEnabled(v: Boolean) = context.backupStore.edit { it[keyEnabled] = v }
     suspend fun setDirectoryUri(uri: String) =
@@ -63,8 +77,10 @@ class BackupSettings(private val context: Context, private val crypto: CryptoMan
 
     suspend fun getPassword(): String? {
         val enc = context.backupStore.data.first()[keyPasswordEnc] ?: return null
-        return runCatching { crypto.decryptString(enc) }.getOrNull()
+        return decrypt(enc)
     }
+
+    private fun decrypt(encrypted: String): String? = runCatching { crypto.decryptString(encrypted) }.getOrNull()
 
     /** Returns the raw Keystore-encrypted password string for inclusion in a backup. */
     suspend fun getEncryptedPassword(): String? =
@@ -93,5 +109,10 @@ class BackupSettings(private val context: Context, private val crypto: CryptoMan
             tempFile.delete()
             scope.cancel()
         }
+    }
+
+    internal companion object {
+        fun activeSchedule(isEnabled: Boolean, schedule: BackupSchedule, hasFolder: Boolean, hasPassword: Boolean): BackupSchedule =
+            if (isEnabled && hasFolder && hasPassword) schedule else BackupSchedule.NONE
     }
 }

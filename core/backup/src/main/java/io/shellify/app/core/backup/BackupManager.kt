@@ -73,6 +73,10 @@ class BackupManager(
                     error("Wrong password or corrupted backup")
                 }
                 applyZipArchive(zipBytes)
+                // Another installation cannot read the stored password, but the user just typed the same one.
+                if (backupSettings.getEncryptedPassword() != null && backupSettings.getPassword() == null) {
+                    backupSettings.setPassword(password)
+                }
             }
         }
 

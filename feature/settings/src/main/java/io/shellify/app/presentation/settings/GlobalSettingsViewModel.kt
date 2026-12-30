@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.shellify.app.core.backup.BackupManager
 import io.shellify.app.core.backup.BackupSchedule
-import io.shellify.app.core.backup.BackupScheduler
 import io.shellify.app.core.backup.BackupSettings
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.core.engine.GeckoEngineManager
@@ -273,7 +272,6 @@ class GlobalSettingsViewModel(
 
     fun setBackupEnabled(v: Boolean) = viewModelScope.launch {
         backupSettings.setEnabled(v)
-        if (!v) BackupScheduler.schedule(context, BackupSchedule.NONE)
     }
 
     fun setBackupPassword(password: String) = viewModelScope.launch {
@@ -282,17 +280,17 @@ class GlobalSettingsViewModel(
     }
 
     fun setBackupDirectory(uri: Uri) = viewModelScope.launch {
-        backupSettings.setDirectoryUri(uri.toString())
         context.contentResolver.takePersistableUriPermission(
             uri,
             android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         )
+        // Last, because it can start a backup.
+        backupSettings.setDirectoryUri(uri.toString())
     }
 
     fun setBackupSchedule(s: BackupSchedule) = viewModelScope.launch {
         backupSettings.setSchedule(s)
-        BackupScheduler.schedule(context, s)
     }
 
     fun backupNow() = viewModelScope.launch {

@@ -18,6 +18,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
         val uri = runCatching { Uri.parse(uriString) }.getOrElse { return Result.failure() }
 
+        // Restoring the settings can start this job before the rest is restored.
+        manager.awaitIdle()
         return manager.backup(password, uri).fold(
             onSuccess = {
                 settings.setLastBackupTime(System.currentTimeMillis())
