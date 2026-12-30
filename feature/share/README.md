@@ -10,6 +10,7 @@
 
 - Generate a scannable QR code from a `WebApp`'s URL and name using ZXing via `QrCodeGenerator`.
 - Provide "Copy link" and "Share" (OS share sheet) actions for the generated deep-link URI.
+- Share the plain website address as an alternative to the Shellify link.
 - Surface a visible privacy warning so users understand that sharing exposes the PWA's URL to the recipient.
 - Enforce that the user has confirmed the sharing disclosure (a legal requirement tracked in `core:security`).
 
@@ -34,6 +35,7 @@ A `ModalBottomSheet` Composable. Internal structure:
 | URI label | Selectable text showing the `shellify://add?url=...&name=...` URI |
 | Copy button | `ClipboardManager.setPrimaryClip(...)` |
 | Share button | `Intent.ACTION_SEND` with `text/plain` MIME; opens OS share chooser |
+| Share website address button | The same chooser with the plain address of the website, for people without Shellify |
 | Disclosure notice | Amber warning card: "Sharing this link will expose the app URL to the recipient." |
 | Close | Sheet drag-to-dismiss or explicit close icon |
 
@@ -134,6 +136,10 @@ sequenceDiagram
     else Share
         User->>Sheet: taps Share
         Sheet->>OS: Intent.ACTION_SEND(uri)
+        OS-->>User: OS share chooser
+    else Share website address
+        User->>Sheet: taps Share website address
+        Sheet->>OS: Intent.ACTION_SEND(appUrl)
         OS-->>User: OS share chooser
     else Close
         User->>Sheet: dismisses sheet

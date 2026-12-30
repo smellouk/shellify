@@ -108,12 +108,30 @@ class WebViewViewModelLinksTest {
     }
 
     @Test
+    fun `the browser gets the current page, but never one of a tor app`() = runTest(dispatcher) {
+        val vm = newVm()
+        val events = eventsOf(vm)
+        vm.onOpenInBrowser("https://test.com/spa/route")
+        vm.onOpenInBrowser("about:blank")
+        assertEquals(
+            listOf(WebViewLinkEvent.OpenInBrowser("https://test.com/spa/route"), WebViewLinkEvent.NothingToShare),
+            events,
+        )
+
+        val torVm = newVm(app.copy(useTor = true))
+        val torEvents = eventsOf(torVm)
+        torVm.onOpenInBrowser("https://test.com")
+        assertTrue(torEvents.isEmpty())
+    }
+
+    @Test
     fun `a locked app reveals and loads nothing until it is unlocked`() = runTest(dispatcher) {
         listOf(LockType.PASSWORD, LockType.SYSTEM).forEach { lock ->
             val vm = newVm(app.copy(lockType = lock))
             val events = eventsOf(vm)
             vm.onShareLink("https://test.com/private")
             vm.onCopyLink("https://test.com/private")
+            vm.onOpenInBrowser("https://test.com/private")
             vm.onOpenLinkClicked()
             vm.onOpenLinkSubmitted("https://example.com")
             assertTrue(events.isEmpty())
@@ -200,6 +218,7 @@ class WebViewViewModelLinksTest {
 
         vm.onShareLink("https://test.com/private")
         vm.onCopyLink("https://test.com/private")
+        vm.onOpenInBrowser("https://test.com/private")
         vm.onOpenLinkClicked()
         vm.onOpenLinkSubmitted("https://example.com")
         assertTrue(events.isEmpty())

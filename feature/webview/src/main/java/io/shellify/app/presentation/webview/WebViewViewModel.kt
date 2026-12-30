@@ -638,6 +638,11 @@ class WebViewViewModel(
         WebViewLinkEvent.Copy(url, isSensitive = app.alwaysIncognito || app.useTor)
     }
 
+    /** Never for a Tor app: the browser would contact the site with the user's real address. */
+    fun onOpenInBrowser(currentUrl: String?) {
+        if (!currentApp().useTor) emitLinkEvent(currentUrl) { WebViewLinkEvent.OpenInBrowser(it) }
+    }
+
     private fun emitLinkEvent(currentUrl: String?, event: (String) -> WebViewLinkEvent) {
         if (!canUseLinks()) return
         // about:blank, data: and engine-internal pages have no address that works elsewhere.

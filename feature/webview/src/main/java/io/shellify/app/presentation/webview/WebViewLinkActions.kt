@@ -24,7 +24,7 @@ import io.shellify.core.ui.R
 import kotlinx.coroutines.launch
 
 /**
- * System UI side of the control center's link actions: share sheet, clipboard and open-link dialog.
+ * System UI side of the control center's link actions: share sheet, clipboard, browser and open-link dialog.
  *
  * [currentUrl] must read the engine at the moment of the tap, because single-page apps change their
  * address without a page load.
@@ -39,6 +39,8 @@ internal class WebViewLinkActions(
     fun share() = viewModel.onShareLink(currentUrl())
 
     fun copy() = viewModel.onCopyLink(currentUrl())
+
+    fun openInBrowser() = viewModel.onOpenInBrowser(currentUrl())
 
     fun attach(container: FrameLayout) {
         activity.lifecycleScope.launch {
@@ -81,6 +83,7 @@ internal class WebViewLinkActions(
         when (event) {
             is WebViewLinkEvent.Share -> attempt { startShareSheet(event.url) }
             is WebViewLinkEvent.Copy -> attempt { copyToClipboard(event.url, event.isSensitive) }
+            is WebViewLinkEvent.OpenInBrowser -> attempt { openInBrowser(event.url) }
             WebViewLinkEvent.NothingToShare -> toast(R.string.webview_link_none)
         }
     }
@@ -99,6 +102,11 @@ internal class WebViewLinkActions(
             .setType("text/plain")
             .putExtra(Intent.EXTRA_TEXT, url)
         activity.startActivity(Intent.createChooser(send, null))
+    }
+
+    private fun openInBrowser(url: String) {
+        val intent = ExternalBrowser(activity).intentFor(url)
+        if (intent != null) activity.startActivity(intent) else toast(R.string.webview_browser_none)
     }
 
     private fun copyToClipboard(url: String, isSensitive: Boolean) {

@@ -3,8 +3,11 @@ package io.shellify.app.screenshot
 import android.graphics.Color as AndroidColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.domain.model.EngineType
@@ -12,10 +15,12 @@ import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.app.presentation.webview.WebViewControlCenter
 import io.shellify.app.presentation.webview.WebViewControlCenterSheet
+import io.shellify.core.ui.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -283,8 +288,37 @@ class WebViewControlCenterScreenshotTest {
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 
+    @Test
+    @Config(qualifiers = TALL_SCREEN)
+    fun openInBrowser_incognitoWarning() = captureIncognitoWarning()
+
+    @Test
+    @Config(qualifiers = "+ar-ldrtl-$TALL")
+    fun openInBrowser_incognitoWarning_arabic() = captureIncognitoWarning()
+
+    private fun captureIncognitoWarning() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                WebViewControlCenterSheet(
+                    pwaApp = pwaAppNoTheme.copy(alwaysIncognito = true),
+                    hasGlobalPassword = true,
+                    onAdBlockChanged = {},
+                    onTranslateChanged = {},
+                    onFullscreenChanged = {},
+                    onLockChanged = {},
+                    onClearData = {},
+                    onNetworkLogClick = {},
+                )
+            }
+        }
+        val label = RuntimeEnvironment.getApplication().getString(R.string.webview_open_in_browser)
+        composeTestRule.onNodeWithText(label).performClick()
+        composeTestRule.onNode(isDialog()).captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
     private companion object {
         // Tall enough for every row of the sheet, which scrolls on a small screen.
-        const val TALL_SCREEN = "+h1000dp"
+        const val TALL = "h1000dp"
+        const val TALL_SCREEN = "+$TALL"
     }
 }

@@ -574,6 +574,7 @@
     <string name="share_copy_link">Copy link</string>
     <string name="share_button">Share</string>
     <string name="share_copy_app_link">Copy app link</string>
+    <string name="share_website_address">Share website address</string>
 
     <!-- Link Dispatcher -->
     <string name="link_dispatcher_chooser_title">Open with</string>
@@ -632,6 +633,10 @@
     <string name="webview_link_dialog_confirm">Open</string>
     <string name="webview_link_error_scheme">Only http:// and https:// links can be opened here.</string>
     <string name="webview_link_error_tor">Tor isn\'t connected yet. Try again once it is.</string>
+    <string name="webview_open_in_browser">Open in browser</string>
+    <string name="webview_browser_none">No browser found on this device.</string>
+    <string name="webview_browser_incognito_title">Leave incognito mode?</string>
+    <string name="webview_browser_incognito_body">The page opens in your browser, outside this private session. The browser may keep it in its history and use the accounts you are signed in to there.</string>
     <string name="webview_control_network_log">Network log</string>
     <string name="webview_control_reading_mode">Reading mode</string>
     <string name="webview_control_reading_mode_exit">Exit reading mode</string>

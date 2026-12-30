@@ -98,15 +98,21 @@ fun AppShareSheet(
                 ) { Text(stringResource(R.string.share_copy_app_link)) }
                 Button(
                     modifier = Modifier.weight(1f),
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, "$customLink\n\n$httpsLink")
-                        }
-                        context.startActivity(Intent.createChooser(intent, appName))
-                    },
+                    onClick = { context.shareText("$customLink\n\n$httpsLink", appName) },
                 ) { Text(stringResource(R.string.share_button)) }
             }
+            // For people without Shellify: the links above mean nothing to them.
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { context.shareText(appUrl, appName) },
+            ) { Text(stringResource(R.string.share_website_address)) }
         }
     }
+}
+
+private fun Context.shareText(text: String, title: String) {
+    val send = Intent(Intent.ACTION_SEND)
+        .setType("text/plain")
+        .putExtra(Intent.EXTRA_TEXT, text)
+    startActivity(Intent.createChooser(send, title))
 }

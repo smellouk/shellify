@@ -33,6 +33,7 @@ sealed interface AuthState {
 sealed interface WebViewLinkEvent {
     data class Share(val url: String) : WebViewLinkEvent
     data class Copy(val url: String, val isSensitive: Boolean) : WebViewLinkEvent
+    data class OpenInBrowser(val url: String) : WebViewLinkEvent
     data object NothingToShare : WebViewLinkEvent
 }
 

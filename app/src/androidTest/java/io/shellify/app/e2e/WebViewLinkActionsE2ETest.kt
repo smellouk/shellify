@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,6 +28,7 @@ import io.shellify.core.ui.R as CoreUiR
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assume.assumeTrue
@@ -38,7 +40,7 @@ import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 /**
- * Share, copy and open link from the control center, on both real engines. The start page changes its
+ * Share, copy, open in browser and open link from the control center, on both real engines. The start page changes its
  * own address with `history.pushState`, as single-page apps do, then reports that to a local server.
  *
  * GeckoView tests skip where the Gecko runtime is not installed, as in [WebViewPopupE2ETest].
@@ -53,7 +55,7 @@ class WebViewLinkActionsE2ETest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context get() = instrumentation.targetContext
     private val provider get() = context.applicationContext as WebViewServiceProvider
-    private val shareSheet = FakeShareSheet()
+    private val otherApps = FakeOtherApps()
     private val server = LocalTestServer { request ->
         when (request.path) {
             "/" -> LocalTestServer.Response(SINGLE_PAGE_APP.toByteArray())
@@ -62,11 +64,11 @@ class WebViewLinkActionsE2ETest {
     }
 
     @Before
-    fun setUp() = instrumentation.addMonitor(shareSheet)
+    fun setUp() = instrumentation.addMonitor(otherApps)
 
     @After
     fun tearDown() {
-        instrumentation.removeMonitor(shareSheet)
+        instrumentation.removeMonitor(otherApps)
         WebViewActivity.webAppOverride = null
         runBlocking { provider.passwordManager.clearPassword() }
         server.close()
@@ -83,6 +85,12 @@ class WebViewLinkActionsE2ETest {
 
     @Test
     fun geckoView_copy_putsTheAddressOnTheClipboard() = copyPutsAddressOnClipboard(EngineType.GECKOVIEW)
+
+    @Test
+    fun systemWebView_openInBrowser_leavesShellify() = openInBrowserLeavesShellify(EngineType.SYSTEM_WEBVIEW)
+
+    @Test
+    fun geckoView_openInBrowser_leavesShellify() = openInBrowserLeavesShellify(EngineType.GECKOVIEW)
 
     @Test
     fun systemWebView_openLink_loadsItInTheSameApp() = openLinkLoadsInTheSameApp(EngineType.SYSTEM_WEBVIEW)
@@ -118,7 +126,7 @@ class WebViewLinkActionsE2ETest {
 
     private fun shareSendsCurrentAddress(engine: EngineType) = open(engine).use {
         tapAction(CoreUiR.string.webview_share)
-        val chooser = shareSheet.opened.poll(WAIT_MS, TimeUnit.MILLISECONDS)
+        val chooser = otherApps.opened.poll(WAIT_MS, TimeUnit.MILLISECONDS)
         assertNotNull("Share sheet must open", chooser)
         @Suppress("DEPRECATION") // The typed overload needs API 33.
         val send = chooser!!.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
@@ -130,6 +138,19 @@ class WebViewLinkActionsE2ETest {
     private fun copyPutsAddressOnClipboard(engine: EngineType) = open(engine).use { scenario ->
         tapAction(CoreUiR.string.webview_link_copy)
         composeTestRule.waitUntil(WAIT_MS) { clipboardText(scenario) == server.baseUrl + ROUTE }
+    }
+
+    private fun openInBrowserLeavesShellify(engine: EngineType) = open(engine).use {
+        tapAction(CoreUiR.string.webview_open_in_browser)
+        val started = otherApps.opened.poll(WAIT_MS, TimeUnit.MILLISECONDS)
+        assertNotNull("A browser must be started", started)
+        // Without a default browser, the user chooses first.
+        @Suppress("DEPRECATION") // The typed overload needs API 33.
+        val view = started!!.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: started
+        assertEquals(Intent.ACTION_VIEW, view.action)
+        assertEquals(server.baseUrl + ROUTE, view.dataString)
+        assertNotNull("The browser must be named", view.`package`)
+        assertNotEquals(context.packageName, view.`package`)
     }
 
     private fun openLinkLoadsInTheSameApp(engine: EngineType) = open(engine).use {
@@ -165,7 +186,8 @@ class WebViewLinkActionsE2ETest {
 
     private fun tapAction(@StringRes label: Int) {
         tap(controlsButton)
-        tap(hasText(text(label)))
+        composeTestRule.waitUntilExactlyOneExists(hasText(text(label)), WAIT_MS)
+        composeTestRule.onNode(hasText(text(label))).performScrollTo().performClick()
     }
 
     private fun submitLink(link: String) {
@@ -192,12 +214,12 @@ class WebViewLinkActionsE2ETest {
         return copied
     }
 
-    /** Records the share sheet instead of opening it. */
-    private class FakeShareSheet : Instrumentation.ActivityMonitor() {
+    /** Records the share sheet or the browser instead of opening it. */
+    private class FakeOtherApps : Instrumentation.ActivityMonitor() {
         val opened = LinkedBlockingQueue<Intent>()
 
         override fun onStartActivity(intent: Intent): Instrumentation.ActivityResult? {
-            if (intent.action != Intent.ACTION_CHOOSER) return null
+            if (intent.action != Intent.ACTION_CHOOSER && intent.action != Intent.ACTION_VIEW) return null
             opened.add(intent)
             return Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
         }

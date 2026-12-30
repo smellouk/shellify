@@ -962,6 +962,7 @@ class WebViewActivity : FragmentActivity() {
                         onShareLink = linkActions::share,
                         onCopyLink = linkActions::copy,
                         onOpenLink = viewModel::onOpenLinkClicked,
+                        onOpenInBrowser = linkActions::openInBrowser,
                     )
                 }
             }

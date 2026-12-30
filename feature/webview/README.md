@@ -79,14 +79,16 @@ The window is edge-to-edge, so the Activity pads `container` with the system bar
 
 **Links**
 
-The control center shares, copies and opens links. `WebViewLinkActions` owns the system UI (share sheet, clipboard, dialog); `WebViewViewModel` decides what may happen.
+The control center shares, copies and opens links, and opens the page in a browser. `WebViewLinkActions` owns the system UI (share sheet, clipboard, browser, dialog); `WebViewViewModel` decides what may happen.
 
 - The address is read from `engine.getCurrentUrl()` at the moment of the tap, so it is right after in-page navigation (`pushState`).
-- All three actions do nothing until the app is unlocked, and the control center is not shown before that.
+- All of them do nothing until the app is unlocked, and the control center is not shown before that.
 - `linkEvents` has no replay, so an address is not kept in memory for a later collector.
 - A typed link goes through `ParseWebLinkUseCase`: http and https only, https when no scheme is given. It then loads like any other navigation in the app, including links to other domains. A Tor app accepts links only once Tor is ready.
-- After `onPartitionLeft()` all three do nothing, because the control center can still be open over the hidden page. A typed link moves to the new session by the same rules as a shared one.
+- After `onPartitionLeft()` they do nothing, because the control center can still be open over the hidden page. A typed link moves to the new session by the same rules as a shared one.
 - Copied links are marked sensitive for incognito and Tor apps only, because the clipboard preview and keyboards would otherwise show them.
+- **Open in browser** leaves the app's isolation. A Tor app does not offer it, and `onOpenInBrowser()` refuses it as well, because the browser would contact the site with the user's real address. An always-incognito app asks first.
+- `ExternalBrowser` always names the browser it starts: the default one, or a chooser with all of them when none is set. An unnamed intent could end in the site's own app, or in Shellify again. Without a browser a toast says so.
 
 **Network log**
 

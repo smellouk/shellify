@@ -435,6 +435,7 @@
     <string name="share_copy_link">نسخ الرابط</string>
     <string name="share_button">مشاركة</string>
     <string name="share_copy_app_link">نسخ رابط التطبيق</string>
+    <string name="share_website_address">مشاركة عنوان الموقع</string>
     <string name="link_dispatcher_chooser_title">فتح باستخدام</string>
     <string name="link_dispatcher_no_match_title">لا توجد تطبيقات مطابقة</string>
     <string name="link_dispatcher_open_temporarily">فتح مؤقتًا</string>
@@ -581,6 +582,10 @@
     <string name="webview_link_dialog_confirm">فتح</string>
     <string name="webview_link_error_scheme">يمكن فتح روابط http و https فقط هنا.</string>
     <string name="webview_link_error_tor">لم يتصل Tor بعد. أعد المحاولة بعد اكتمال الاتصال.</string>
+    <string name="webview_open_in_browser">فتح في المتصفح</string>
+    <string name="webview_browser_none">لم يتم العثور على متصفح على هذا الجهاز.</string>
+    <string name="webview_browser_incognito_title">هل تريد مغادرة وضع التصفح الخاص؟</string>
+    <string name="webview_browser_incognito_body">ستُفتح الصفحة في متصفحك خارج هذه الجلسة الخاصة. قد يحتفظ بها المتصفح في سجله ويستخدم الحسابات التي سجّلت الدخول إليها فيه.</string>
     <string name="webview_control_network_log">سجل الشبكة</string>
     <string name="webview_control_reading_mode">وضع القراءة</string>
     <string name="webview_control_reading_mode_exit">الخروج من وضع القراءة</string>

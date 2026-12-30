@@ -85,7 +85,7 @@ You can switch between these files later: install the other one over it, and you
 - **Home-screen shortcuts** with the site's icon, a brand icon or your own image
 - **Notifications** per app, with quiet hours and a history
 - **Downloads with a progress notification, and file uploads**
-- **Links**: share, copy or open one, or send a link from another app to the matching web app
+- **Links**: share, copy or open one, continue a page in your browser, or send a link from another app to the matching web app
 - **Reading mode, fullscreen and pull to refresh**
 - **Translation** into 18 languages with Google Translate. Off by default, because the text of the page is sent to Google
 - **User agent** per app: Chrome mobile, Chrome desktop, Safari or default
@@ -95,7 +95,7 @@ You can switch between these files later: install the other one over it, and you
 - **Two engines**: Android System WebView, or Mozilla GeckoView as an optional download
 - **Encrypted backup**: your apps, settings and website sign-ins in one file, protected with your password, made by hand, weekly or monthly
 - **Repair screen**: when Shellify keeps crashing, it finds the cause and can save your apps, clear the damaged data and restore them
-- **Share a web app** as a link or QR code
+- **Share a web app** as a link or QR code, or share the plain website address
 - **Categories, search and themes** (light, dark, Material You)
 - **English, French and Arabic**
 

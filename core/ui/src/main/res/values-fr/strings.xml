@@ -435,6 +435,7 @@
     <string name="share_copy_link">Copier le lien</string>
     <string name="share_button">Partager</string>
     <string name="share_copy_app_link">Copier le lien de l\'app</string>
+    <string name="share_website_address">Partager l\'adresse du site</string>
     <string name="link_dispatcher_chooser_title">Ouvrir avec</string>
     <string name="link_dispatcher_no_match_title">Aucune application correspondante</string>
     <string name="link_dispatcher_open_temporarily">Ouvrir temporairement</string>
@@ -578,6 +579,10 @@
     <string name="webview_link_dialog_confirm">Ouvrir</string>
     <string name="webview_link_error_scheme">Seuls les liens http:// et https:// peuvent être ouverts ici.</string>
     <string name="webview_link_error_tor">Tor n\'est pas encore connecté. Réessayez une fois la connexion établie.</string>
+    <string name="webview_open_in_browser">Ouvrir dans le navigateur</string>
+    <string name="webview_browser_none">Aucun navigateur trouvé sur cet appareil.</string>
+    <string name="webview_browser_incognito_title">Quitter la navigation privée ?</string>
+    <string name="webview_browser_incognito_body">La page s\'ouvre dans votre navigateur, hors de cette session privée. Le navigateur peut la garder dans son historique et utiliser les comptes auxquels vous y êtes connecté.</string>
     <string name="webview_control_network_log">Journal réseau</string>
     <string name="webview_control_reading_mode">Mode lecture</string>
     <string name="webview_control_reading_mode_exit">Quitter le mode lecture</string>

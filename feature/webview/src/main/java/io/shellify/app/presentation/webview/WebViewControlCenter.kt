@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
@@ -87,6 +88,7 @@ fun WebViewControlCenter(
     onShareLink: () -> Unit = {},
     onCopyLink: () -> Unit = {},
     onOpenLink: () -> Unit = {},
+    onOpenInBrowser: () -> Unit = {},
 ) {
     var showSheet by remember { mutableStateOf(false) }
 
@@ -128,6 +130,7 @@ fun WebViewControlCenter(
                 onShareLink = { showSheet = false; onShareLink() },
                 onCopyLink = { showSheet = false; onCopyLink() },
                 onOpenLink = { showSheet = false; onOpenLink() },
+                onOpenInBrowser = { showSheet = false; onOpenInBrowser() },
             )
         }
     }
@@ -151,9 +154,11 @@ fun WebViewControlCenterSheet(
     onShareLink: () -> Unit = {},
     onCopyLink: () -> Unit = {},
     onOpenLink: () -> Unit = {},
+    onOpenInBrowser: () -> Unit = {},
 ) {
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showPanicDialog by remember { mutableStateOf(false) }
+    var showLeaveIncognitoDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
     // Header: sheet title on the left; Tor state icons on the right (only for Tor apps).
@@ -309,6 +314,17 @@ fun WebViewControlCenterSheet(
         modifier = Modifier.clickable { onNetworkLogClick() },
     )
     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
+    if (!pwaApp.useTor) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
+            headlineContent = { Text(stringResource(R.string.webview_open_in_browser)) },
+            modifier = Modifier.clickable {
+                if (pwaApp.alwaysIncognito) showLeaveIncognitoDialog = true else onOpenInBrowser()
+            },
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
+    }
     ListItem(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { Icon(Icons.AutoMirrored.Outlined.MenuBook, null) },
@@ -354,6 +370,17 @@ fun WebViewControlCenterSheet(
             onDismiss = { showClearDataDialog = false },
             icon = Icons.Default.Delete,
             isDestructive = true,
+        )
+    }
+
+    if (showLeaveIncognitoDialog) {
+        ConfirmDialog(
+            title = stringResource(R.string.webview_browser_incognito_title),
+            body = stringResource(R.string.webview_browser_incognito_body),
+            confirmLabel = stringResource(R.string.webview_open_in_browser),
+            onConfirm = { showLeaveIncognitoDialog = false; onOpenInBrowser() },
+            onDismiss = { showLeaveIncognitoDialog = false },
+            icon = Icons.AutoMirrored.Filled.OpenInNew,
         )
     }
 
