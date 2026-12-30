@@ -221,7 +221,7 @@ class GeckoRoutingTest {
         // Gecko refuses local lookups only with a SOCKS host, and uses no SOCKS proxy without a port.
         assertEquals("127.0.0.1", prefs.values["network.proxy.socks"])
         assertEquals(0, prefs.values["network.proxy.socks_port"])
-        assertEquals(ProxyLogin("me", "secret"), routing.proxyLogin)
+        assertEquals(ProxyLogin("me", "secret"), routing.appProxy?.login)
         assertNeverAroundTheProxy()
     }
 
@@ -263,7 +263,7 @@ class GeckoRoutingTest {
         assertTrue(direct.enterDirect())
         assertEquals(RouteEntry.TAKEN, direct.enter(GeckoRoute.Proxy(socks)))
         assertTrue(prefs.writes.isEmpty())
-        assertNull(direct.proxyLogin)
+        assertNull(direct.appProxy)
 
         val tor = routing()
         tor.enterTor()
@@ -316,7 +316,7 @@ class GeckoRoutingTest {
 
         assertEquals(original, prefs.values)
         assertEquals(1, stays)
-        assertNull(routing.proxyLogin)
+        assertNull(routing.appProxy)
         assertTrue(routing.enterDirect())
     }
 

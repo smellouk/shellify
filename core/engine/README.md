@@ -379,7 +379,7 @@ Refused means that no session is opened and nothing is requested: `GeckoViewEngi
 - Loopback addresses are never proxied, which is Gecko's default.
 - **Unreachable proxy:** `failover_direct` and `allow_bypass` are off, so requests fail with Gecko's own error (`ERROR_PROXY_CONNECTION_REFUSED`, `ERROR_UNKNOWN_PROXY_HOST`).
 - **DNS:** Gecko sends host names to a SOCKS5 proxy and looks up nothing itself. For an HTTP proxy it would still prefetch names, so the SOCKS host is set there too, without a port: Gecko then forbids local lookups and uses the HTTP proxy only. The name of the proxy itself is looked up on the device.
-- **Login:** Gecko has no setting for a SOCKS5 login, so `CustomProxy.login` is null there. An HTTP proxy asks with status 407, which `GeckoCertificatePromptDelegate` and `GeckoFilePromptDelegate` answer once from `proxyLogin`. A refused login, or a proxy that asks although none is stored, cancels the load with `ERROR_PROXY_LOGIN`. With Basic, the login travels to the proxy in clear text.
+- **Login:** Gecko has no setting for a SOCKS5 login, so `CustomProxy.login` is null there. An HTTP proxy asks with status 407, which `GeckoCertificatePromptDelegate` and `GeckoFilePromptDelegate` answer once from `GeckoRouting.appProxy`. A proxy of the whole device is not theirs: its question is left to Gecko, as without them. A refused login, or a proxy that asks although none is stored, cancels the load with `ERROR_PROXY_LOGIN`. With Basic, the login travels to the proxy in clear text.
 
 The regression test is `app/src/androidTest/java/io/shellify/app/e2e/TorRoutingE2ETest.kt`.
 

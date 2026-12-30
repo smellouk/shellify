@@ -135,7 +135,7 @@ class GeckoViewEngine(
 
         userAgent = app.uaMode ?: userAgent
 
-        filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback) { engineManager.routing.proxyLogin }
+        filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback) { engineManager.routing.appProxy }
         val session = buildSession(callback)
         this.session = session
 

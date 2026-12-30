@@ -3,7 +3,6 @@ package io.shellify.app.core.engine
 import android.util.Log
 import androidx.annotation.MainThread
 import io.shellify.app.domain.model.CustomProxy
-import io.shellify.app.domain.model.ProxyLogin
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.CancellationException
@@ -94,9 +93,9 @@ class GeckoRouting internal constructor(
     /** Whether all Gecko traffic of this process goes through Tor. Never returns to false. */
     val isTor: StateFlow<Boolean> = _isTor.asStateFlow()
 
-    /** What the proxy of this process may be told when it asks who we are. */
+    /** The proxy of the app that this process belongs to, which may be told the login that is stored with it. */
     @get:MainThread
-    val proxyLogin: ProxyLogin? get() = (taken as? GeckoRoute.Proxy)?.proxy?.login
+    val appProxy: CustomProxy? get() = (taken as? GeckoRoute.Proxy)?.proxy
 
     /** States the direct route explicitly for a new runtime. */
     internal fun onRuntimeCreated() {

@@ -293,7 +293,7 @@ class BackgroundNotificationService : Service() {
         val session = sessionFactory(settings)
         session.settings.applyUserAgent(userAgent)
         // A site behind mTLS gets the remembered certificate. Nobody is here to choose another one.
-        session.promptDelegate = GeckoCertificatePromptDelegate(cb) { provider.geckoEngineManager.routing.proxyLogin }
+        session.promptDelegate = GeckoCertificatePromptDelegate(cb) { provider.geckoEngineManager.routing.appProxy }
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {

@@ -2,7 +2,7 @@ package io.shellify.app.core.engine
 
 import android.content.Context
 import android.net.Uri
-import io.shellify.app.domain.model.ProxyLogin
+import io.shellify.app.domain.model.CustomProxy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,8 +22,8 @@ import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 internal class GeckoFilePromptDelegate(
     private val context: Context,
     private val callback: BrowserEngineCallback,
-    proxyLogin: () -> ProxyLogin?,
-) : GeckoCertificatePromptDelegate(callback, proxyLogin) {
+    appProxy: () -> CustomProxy?,
+) : GeckoCertificatePromptDelegate(callback, appProxy) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val copies = UploadCopyStore(context)
