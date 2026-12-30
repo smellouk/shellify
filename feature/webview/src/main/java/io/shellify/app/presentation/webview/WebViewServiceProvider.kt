@@ -50,6 +50,7 @@ interface WebViewServiceProvider {
     val deleteOldNetworkLogs: DeleteOldNetworkLogsUseCase
     val torManager: TorManager
     val torExit: TorExit
+    val processRestart: ProcessRestart
     val downloads: DownloadController
     val clientCertificates: ClientCertificateManager
 

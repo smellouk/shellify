@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Button
@@ -43,6 +45,7 @@ fun WebViewErrorScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     isRetrying: Boolean = false,
+    onRestart: () -> Unit = {},
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "retry")
     val rotation by infiniteTransition.animateFloat(
@@ -93,12 +96,29 @@ fun WebViewErrorScreen(
             titleRes = R.string.webview_error_http_title
             bodyRes = R.string.webview_error_http_body
         }
+        WebLoadError.RouteTaken -> {
+            icon = Icons.Default.Route
+            titleRes = R.string.webview_error_route_title
+            bodyRes = R.string.webview_error_route_body
+        }
+        WebLoadError.ProxyUnavailable -> {
+            icon = Icons.Default.CloudOff
+            titleRes = R.string.webview_error_proxy_title
+            bodyRes = R.string.webview_error_proxy_body
+        }
+        WebLoadError.ProxyLogin -> {
+            icon = Icons.Default.Key
+            titleRes = R.string.webview_error_proxy_login_title
+            bodyRes = R.string.webview_error_proxy_login_body
+        }
         is WebLoadError.Generic -> {
             icon = Icons.Default.Warning
             titleRes = R.string.webview_error_generic_title
             bodyRes = R.string.webview_error_generic_body
         }
     }
+
+    val canRetry = error != WebLoadError.RouteTaken
 
     Column(
         modifier = modifier
@@ -129,7 +149,7 @@ fun WebViewErrorScreen(
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(Dimens.spaceXxl))
-        Button(onClick = onRetry) {
+        Button(onClick = if (canRetry) onRetry else onRestart) {
             Icon(
                 imageVector = Icons.Default.Refresh,
                 contentDescription = null,
@@ -138,7 +158,7 @@ fun WebViewErrorScreen(
                     .rotate(if (isRetrying) rotation else 0f),
             )
             Spacer(Modifier.width(Dimens.spaceSm))
-            Text(stringResource(R.string.webview_error_retry))
+            Text(stringResource(if (canRetry) R.string.webview_error_retry else R.string.webview_error_route_restart))
         }
     }
 }

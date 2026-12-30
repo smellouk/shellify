@@ -138,6 +138,8 @@ class BackupManager(
         if (typedPassword != null) keepReadablePassword(typedPassword)
     }
 
+    val isIdle: Boolean get() = running.value == 0
+
     /** Returns once no backup or restore is running. */
     suspend fun awaitIdle() {
         running.first { it == 0 }

@@ -76,6 +76,7 @@ import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.FileChooserRequest
 import io.shellify.app.core.engine.GeckoViewEngine
+import io.shellify.app.core.engine.geckoRoute
 import io.shellify.app.core.engine.SystemWebViewEngine
 import io.shellify.app.core.isolation.IsolationManager
 import io.shellify.app.core.security.isLegacyHash
@@ -295,6 +296,27 @@ class WebViewActivity : FragmentActivity() {
         outState.putString(STATE_PENDING_LINK, if (::viewModel.isInitialized) viewModel.pendingLink else launchLink)
     }
 
+    /**
+     * Another app has decided the route of this process. Where a restart costs nothing, it happens at once.
+     * Otherwise the error screen explains it and asks. A preview belongs to a form that is still being filled in.
+     */
+    private fun restartForRoute(app: WebViewServiceProvider, pwaApp: WebApp, appId: Long): Boolean {
+        val needsGecko = pwaApp.useTor || pwaApp.customProxy != null || pwaApp.engineType == EngineType.GECKOVIEW
+        val shouldRestart = needsGecko && app.geckoEngineManager.isInstalled() &&
+            app.geckoEngineManager.routing.isTaken(pwaApp.geckoRoute) && app.processRestart.isUnnoticed(this)
+        if (shouldRestart) app.processRestart.restart(this, intentAfterRestart(launchLink))
+        return shouldRestart
+    }
+
+    private fun intentAfterRestart(link: String?): Intent {
+        val appId = appIdOf(intent)
+        return when {
+            appId == -1L -> Intent(intent)
+            link != null -> openLinkIntent(this, appId, link)
+            else -> launchIntent(this, appId)
+        }
+    }
+
     /** The app was deleted after the link, shortcut or notification that opens it was created. */
     private fun closeMissingApp() {
         Toast.makeText(this, R.string.webview_app_missing, Toast.LENGTH_LONG).show()
@@ -323,7 +345,7 @@ class WebViewActivity : FragmentActivity() {
         val factory = WebViewViewModel.Factory(pwaApp, app, requestedIsolationId)
         viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
         if (appId != -1L && webAppOverride == null) {
-            if (viewModel.hasLeftPartition(SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito))) {
+            if (viewModel.hasLeftPartition(SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito, pwaApp.customProxy))) {
                 // Survived a recreation, but belongs to the old partition: end that session for real.
                 // The link it showed, or was still to show, moves on to the new session.
                 launchLink = launchLink ?: viewModel.linkForNextSession
@@ -332,6 +354,7 @@ class WebViewActivity : FragmentActivity() {
                 viewModelStore.clear()
                 viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
             }
+            if (restartForRoute(app, pwaApp, appId)) return
             restartWhenPartitionChanges(app, appId)
         }
         viewModel.onEngineCreated(launchLink)
@@ -352,11 +375,15 @@ class WebViewActivity : FragmentActivity() {
         } else null
 
         engine = engineFactory?.invoke() ?: when {
-            pwaApp.useTor -> {
-                // Tor requires GeckoView proxy routing. If GeckoView is not installed,
-                // refuse to open and say why instead of silently leaking traffic.
+            pwaApp.useTor || pwaApp.customProxy != null -> {
+                // Only GeckoView can be routed. If it is not installed, refuse to open and say why
+                // instead of silently leaking traffic.
                 if (!app.geckoEngineManager.isInstalled()) {
-                    Toast.makeText(this, R.string.webview_tor_requires_geckoview, Toast.LENGTH_LONG).show()
+                    val reason = when {
+                        pwaApp.useTor -> R.string.webview_tor_requires_geckoview
+                        else -> R.string.webview_proxy_requires_geckoview
+                    }
+                    Toast.makeText(this, reason, Toast.LENGTH_LONG).show()
                     finish()
                     return
                 }
@@ -925,6 +952,9 @@ class WebViewActivity : FragmentActivity() {
                         error = error,
                         isRetrying = state.isRetrying,
                         onRetry = { viewModel.onRetry() },
+                        onRestart = {
+                            app.processRestart.restart(this@WebViewActivity, intentAfterRestart(viewModel.linkForNextSession))
+                        },
                     )
                 }
             }

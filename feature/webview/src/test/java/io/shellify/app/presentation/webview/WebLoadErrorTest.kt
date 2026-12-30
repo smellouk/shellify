@@ -5,6 +5,7 @@ import io.shellify.app.core.engine.GeckoViewEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.mozilla.geckoview.WebRequestError
 
 class WebLoadErrorTest {
 
@@ -73,6 +74,29 @@ class WebLoadErrorTest {
     @Test
     fun `a refused Tor route is recognised by its code`() {
         assertEquals(WebLoadError.TorUnavailable, WebLoadError.from(GeckoViewEngine.ERROR_TOR_ROUTING, "any"))
+    }
+
+    @Test
+    fun `a taken route is recognised by its code`() {
+        assertEquals(WebLoadError.RouteTaken, WebLoadError.from(GeckoViewEngine.ERROR_ROUTE_TAKEN, "any"))
+    }
+
+    @Test
+    fun `a missing or refused proxy login is recognised by its code`() {
+        assertEquals(WebLoadError.ProxyLogin, WebLoadError.from(GeckoViewEngine.ERROR_PROXY_LOGIN, "any"))
+    }
+
+    @Test
+    fun `an unusable proxy is only reported for an app that has one`() {
+        val codes = listOf(
+            GeckoViewEngine.ERROR_PROXY_ROUTING,
+            WebRequestError.ERROR_PROXY_CONNECTION_REFUSED,
+            WebRequestError.ERROR_UNKNOWN_PROXY_HOST,
+        )
+        codes.forEach {
+            assertEquals(WebLoadError.ProxyUnavailable, WebLoadError.from(it, "any", isProxied = true))
+            assertEquals(WebLoadError.Generic("any"), WebLoadError.from(it, "any"))
+        }
     }
 
     @Test

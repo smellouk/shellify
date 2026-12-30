@@ -338,7 +338,7 @@
     <string name="categories_icon_label">الأيقونة</string>
     <string name="categories_color_label">اللون</string>
     <string name="categories_shared_space_label">مساحة مشتركة</string>
-    <string name="categories_shared_space_desc">التطبيقات في هذه الفئة تتشارك مساحة واحدة. تُشارَك بينها عمليات تسجيل الدخول والبيانات. تبقى تطبيقات التصفح الخاص وتطبيقات Tor منفصلة.</string>
+    <string name="categories_shared_space_desc">التطبيقات في هذه الفئة تتشارك مساحة واحدة. تُشارَك بينها عمليات تسجيل الدخول والبيانات. تبقى تطبيقات التصفح الخاص والتطبيقات التي تستخدم Tor أو بروكسي منفصلة.</string>
     <string name="categories_add_button">إضافة</string>
     <string name="categories_save_button">حفظ</string>
     <string name="categories_suggestion_media">وسائط</string>
@@ -637,6 +637,40 @@
     <string name="webview_tor_connecting">جارٍ الاتصال بشبكة Tor…</string>
     <string name="webview_tor_loading">جارٍ التحميل عبر Tor…</string>
     <string name="webview_tor_requires_geckoview">GeckoView مطلوب لتوجيه Tor. يرجى تثبيت GeckoView من الإعدادات.</string>
+    <!-- Proxy per app -->
+    <string name="settings_proxy_enable">استخدام بروكسي</string>
+    <string name="settings_proxy_enable_desc">يمرّر حركة بيانات هذا التطبيق عبر بروكسي SOCKS5 أو HTTP خاص بك</string>
+    <string name="settings_proxy_requires_gecko">لا يدعم البروكسي سوى GeckoView، لذا يظل هذا التطبيق يُفتح به</string>
+    <string name="settings_proxy_edit_cd">تعديل البروكسي</string>
+    <string name="settings_proxy_dialog_title">بروكسي هذا التطبيق</string>
+    <string name="settings_proxy_host">اسم المضيف أو عنوان IP</string>
+    <string name="settings_proxy_host_error">أدخل الاسم أو عنوان IP فقط، دون http:// ودون المنفذ</string>
+    <string name="settings_proxy_port">المنفذ</string>
+    <string name="settings_proxy_port_error">من 1 إلى 65535</string>
+    <string name="settings_proxy_username">اسم المستخدم (اختياري)</string>
+    <string name="settings_proxy_username_missing">أدخل اسم المستخدم لكلمة المرور هذه</string>
+    <string name="settings_proxy_username_colon">لا يمكن أن يحتوي اسم المستخدم على نقطتين رأسيتين</string>
+    <string name="settings_proxy_password">كلمة المرور (اختيارية)</string>
+    <string name="settings_proxy_password_show">إظهار كلمة المرور</string>
+    <string name="settings_proxy_password_hide">إخفاء كلمة المرور</string>
+    <string name="settings_proxy_socks5_note">لا يستطيع GeckoView تسجيل الدخول إلى بروكسي SOCKS5، لذا لا يعمل إلا بروكسي دون تسجيل دخول.</string>
+    <string name="settings_proxy_http_note">يتلقى بروكسي HTTP عادةً بيانات تسجيل الدخول دون تشفير.</string>
+    <string name="settings_proxy_note">لا يُحمَّل أي شيء إذا تعذَّر الوصول إلى البروكسي. لا تعمل مكالمات الفيديو عبر البروكسي. تتشارك كل تطبيقات GeckoView المفتوحة اتصالًا واحدًا، لذا يُعاد تشغيل Shellify عند التنقل بين تطبيقات ذات اتصالات مختلفة.</string>
+    <string name="settings_proxy_off_title">إيقاف البروكسي؟</string>
+    <string name="settings_proxy_off_body">عندها يتصل هذا التطبيق مباشرةً، وترى المواقع عنوان IP الخاص بك. يُحذف عنوان البروكسي وبيانات تسجيل الدخول إليه.</string>
+    <string name="settings_proxy_off_confirm">إيقاف</string>
+    <string name="settings_proxy_replaced_tor">أُوقف Tor لهذا التطبيق</string>
+    <string name="settings_tor_replaced_proxy">أُزيل البروكسي من هذا التطبيق</string>
+    <string name="webview_proxy_requires_geckoview">GeckoView مطلوب لبروكسي هذا التطبيق. ثبّته من الإعدادات.</string>
+    <string name="webview_proxy_label">بروكسي</string>
+    <string name="webview_proxy_active">يتصل هذا التطبيق عبر %s</string>
+    <string name="webview_error_proxy_title">تعذَّر الوصول إلى البروكسي</string>
+    <string name="webview_error_proxy_body">يتصل هذا التطبيق عبر البروكسي الخاص به فقط، لذلك لم يُحمَّل أي شيء. تأكد من أن البروكسي يعمل ومن صحة عنوانه في إعدادات هذا التطبيق، ثم أعد المحاولة.</string>
+    <string name="webview_error_proxy_login_title">رفض البروكسي تسجيل الدخول</string>
+    <string name="webview_error_proxy_login_body">لم يُحمَّل أي شيء. تحقق من اسم المستخدم وكلمة المرور للبروكسي في إعدادات هذا التطبيق.</string>
+    <string name="webview_error_route_title">يجب إعادة تشغيل Shellify</string>
+    <string name="webview_error_route_body">تتشارك كل تطبيقات GeckoView اتصالًا واحدًا، ويستخدم تطبيق آخر اتصالًا مختلفًا. لم يُحمَّل أي شيء. يمكن فتح هذا التطبيق بعد إعادة التشغيل. ستُغلق تطبيقات الويب الأخرى المفتوحة، وتتوقف تنزيلاتها وإشعاراتها في الخلفية.</string>
+    <string name="webview_error_route_restart">إعادة التشغيل</string>
     <string name="webview_tor_error_prefix">خطأ Tor: </string>
     <string name="webview_tor_error_chip">فشل Tor</string>
     <string name="webview_tor_retry">إعادة المحاولة</string>
@@ -671,7 +705,7 @@
     <string name="create_shortcut_empty_desc">أضف موقعًا في Shellify أولًا، ثم أضف اختصاره هنا.</string>
 
     <!-- Ad blocking on GeckoView -->
-    <string name="adblock_gecko_desc">يحجب أيضاً أدوات التتبع المعروفة. وإذا اخترت إضافة لحجب الإعلانات في إعدادات Shellify فإنها تتبع هذا المفتاح أيضاً، باستثناء تطبيقات التصفح المتخفي وتطبيقات Tor.</string>
+    <string name="adblock_gecko_desc">يحجب أيضاً أدوات التتبع المعروفة. وإذا اخترت إضافة لحجب الإعلانات في إعدادات Shellify فإنها تتبع هذا المفتاح أيضاً، باستثناء تطبيقات التصفح المتخفي والتطبيقات التي تستخدم Tor أو بروكسي.</string>
 
     <!-- Ad blocker add-ons on GeckoView -->
     <string name="adblocker_title">حاجب الإعلانات لتطبيقات GeckoView</string>
@@ -682,19 +716,19 @@
     <string name="adblocker_ublock_origin_desc">إضافة بقوائم تصفية كثيرة، مجانية ومفتوحة المصدر</string>
     <string name="adblocker_download_size">غير مثبَّت، نحو %d ميغابايت من addons.mozilla.org</string>
     <string name="adblocker_download_cd">تنزيل %s</string>
-    <string name="adblocker_note">تتوقف الإضافات في تطبيقات التصفح المتخفي، وفي جميع التطبيقات بعد فتح تطبيق Tor حتى إعادة تشغيل Shellify. وتُحدَّث قوائم التصفية تلقائياً.</string>
+    <string name="adblocker_note">تتوقف الإضافات في تطبيقات التصفح المتخفي، وفي جميع التطبيقات بعد فتح تطبيق يستخدم Tor أو بروكسي حتى إعادة تشغيل Shellify. وتُحدَّث قوائم التصفية تلقائياً.</string>
     <string name="adblocker_check_update">البحث عن تحديث</string>
     <string name="adblocker_installing">جارٍ التثبيت…</string>
     <string name="adblocker_updating">جارٍ البحث عن تحديث…</string>
     <string name="adblocker_removing">جارٍ الإزالة…</string>
     <string name="adblocker_version">الإصدار %s</string>
     <string name="adblocker_version_checked">الإصدار %s، لم يُعثر على تحديث</string>
-    <string name="adblocker_paused_by_tor">الإضافات متوقفة الآن لأن تطبيق Tor قد فُتح.</string>
+    <string name="adblocker_paused_by_tor">الإضافات متوقفة الآن لأن تطبيقًا يستخدم Tor أو بروكسي قد فُتح.</string>
     <string name="adblocker_failure_network">فشل التنزيل. تحقق من اتصالك.</string>
     <string name="adblocker_failure_rejected">مرفوض: الملف تالف أو غير موقَّع من Mozilla.</string>
     <string name="adblocker_failure_new_permissions">مرفوض: يطلب هذا الإصدار أذونات لا يعرفها Shellify. ويستمر عمل الإصدار المثبَّت إن وُجد.</string>
     <string name="adblocker_failure_incompatible">لا يسمح GeckoView بتشغيل هذا الإصدار. تُحجب الإعلانات بالقوائم المدمجة فقط.</string>
-    <string name="adblocker_failure_tor">غير ممكن بعد فتح تطبيق Tor. أعد تشغيل Shellify أولاً.</string>
+    <string name="adblocker_failure_tor">غير ممكن بعد فتح تطبيق يستخدم Tor أو بروكسي. أعد تشغيل Shellify أولاً.</string>
     <string name="adblocker_failure_interrupted">لم يكتمل التثبيت الأخير.</string>
     <string name="adblocker_failure_not_restored">مستخدمة في النسخة الاحتياطية المستعادة، لكنها غير مثبتة هنا. نزّلها لاستخدامها.</string>
     <string name="adblocker_failure_unknown">حدث خطأ ما. حاول مرة أخرى.</string>

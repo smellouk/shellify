@@ -338,7 +338,7 @@
     <string name="categories_icon_label">Icône</string>
     <string name="categories_color_label">Couleur</string>
     <string name="categories_shared_space_label">Espace partagé</string>
-    <string name="categories_shared_space_desc">Les applis de cette catégorie partagent un même espace. Connexions et données sont partagées entre elles. Les applis en navigation privée et les applis Tor restent séparées.</string>
+    <string name="categories_shared_space_desc">Les applis de cette catégorie partagent un même espace. Connexions et données sont partagées entre elles. Les applis en navigation privée et celles qui utilisent Tor ou un proxy restent séparées.</string>
     <string name="categories_add_button">Ajouter</string>
     <string name="categories_save_button">Enregistrer</string>
     <string name="categories_suggestion_media">Médias</string>
@@ -634,6 +634,40 @@
     <string name="webview_tor_connecting">Connexion au réseau Tor…</string>
     <string name="webview_tor_loading">Chargement via Tor…</string>
     <string name="webview_tor_requires_geckoview">GeckoView est requis pour le routage Tor. Veuillez installer GeckoView dans les paramètres.</string>
+    <!-- Proxy per app -->
+    <string name="settings_proxy_enable">Utiliser un proxy</string>
+    <string name="settings_proxy_enable_desc">Fait passer le trafic de cette application par votre propre proxy SOCKS5 ou HTTP</string>
+    <string name="settings_proxy_requires_gecko">Seul GeckoView prend en charge un proxy : cette application s\'ouvre donc toujours avec lui</string>
+    <string name="settings_proxy_edit_cd">Modifier le proxy</string>
+    <string name="settings_proxy_dialog_title">Proxy de cette application</string>
+    <string name="settings_proxy_host">Nom d\'hôte ou adresse IP</string>
+    <string name="settings_proxy_host_error">Saisissez seulement le nom ou l\'adresse IP, sans http:// ni port</string>
+    <string name="settings_proxy_port">Port</string>
+    <string name="settings_proxy_port_error">1 à 65535</string>
+    <string name="settings_proxy_username">Nom d\'utilisateur (facultatif)</string>
+    <string name="settings_proxy_username_missing">Saisissez le nom d\'utilisateur de ce mot de passe</string>
+    <string name="settings_proxy_username_colon">Un nom d\'utilisateur ne peut pas contenir de deux-points</string>
+    <string name="settings_proxy_password">Mot de passe (facultatif)</string>
+    <string name="settings_proxy_password_show">Afficher le mot de passe</string>
+    <string name="settings_proxy_password_hide">Masquer le mot de passe</string>
+    <string name="settings_proxy_socks5_note">GeckoView ne peut pas s\'identifier auprès d\'un proxy SOCKS5 : seul un proxy sans identifiants fonctionne.</string>
+    <string name="settings_proxy_http_note">Un proxy HTTP reçoit généralement les identifiants sans chiffrement.</string>
+    <string name="settings_proxy_note">Rien n\'est chargé si le proxy est injoignable. Les appels vidéo ne fonctionnent pas avec un proxy. Toutes les applications GeckoView ouvertes partagent une seule connexion : Shellify redémarre quand vous passez d\'une application à une autre dont la connexion est différente.</string>
+    <string name="settings_proxy_off_title">Désactiver le proxy ?</string>
+    <string name="settings_proxy_off_body">Cette application se connecte alors directement, et les sites voient votre propre adresse IP. L\'adresse et les identifiants du proxy sont supprimés.</string>
+    <string name="settings_proxy_off_confirm">Désactiver</string>
+    <string name="settings_proxy_replaced_tor">Tor a été désactivé pour cette application</string>
+    <string name="settings_tor_replaced_proxy">Le proxy a été retiré de cette application</string>
+    <string name="webview_proxy_requires_geckoview">GeckoView est requis pour le proxy de cette application. Installez-le dans les paramètres.</string>
+    <string name="webview_proxy_label">Proxy</string>
+    <string name="webview_proxy_active">Cette application passe par %s</string>
+    <string name="webview_error_proxy_title">Proxy injoignable</string>
+    <string name="webview_error_proxy_body">Cette application se connecte uniquement par son proxy, rien n\'a donc été chargé. Vérifiez que le proxy fonctionne et que son adresse est correcte dans les paramètres de cette application, puis réessayez.</string>
+    <string name="webview_error_proxy_login_title">Le proxy a refusé les identifiants</string>
+    <string name="webview_error_proxy_login_body">Rien n\'a été chargé. Vérifiez le nom d\'utilisateur et le mot de passe du proxy dans les paramètres de cette application.</string>
+    <string name="webview_error_route_title">Shellify doit redémarrer</string>
+    <string name="webview_error_route_body">Toutes les applications GeckoView partagent une seule connexion, et une autre application en utilise une différente. Rien n\'a été chargé. Cette application pourra s\'ouvrir après un redémarrage. Les autres applications web ouvertes se ferment, et leurs téléchargements et notifications en arrière-plan s\'arrêtent.</string>
+    <string name="webview_error_route_restart">Redémarrer</string>
     <string name="webview_tor_error_prefix">Erreur Tor : </string>
     <string name="webview_tor_error_chip">Tor a échoué</string>
     <string name="webview_tor_retry">Réessayer</string>
@@ -668,7 +702,7 @@
     <string name="create_shortcut_empty_desc">Ajoutez d\'abord un site dans Shellify, puis ajoutez son raccourci ici.</string>
 
     <!-- Ad blocking on GeckoView -->
-    <string name="adblock_gecko_desc">Bloque aussi les traceurs connus. Si vous avez choisi un module de blocage dans les réglages de Shellify, il suit aussi ce réglage, sauf dans les applications incognito et Tor.</string>
+    <string name="adblock_gecko_desc">Bloque aussi les traceurs connus. Si vous avez choisi un module de blocage dans les réglages de Shellify, il suit aussi ce réglage, sauf dans les applications incognito et celles qui utilisent Tor ou un proxy.</string>
 
     <!-- Ad blocker add-ons on GeckoView -->
     <string name="adblocker_title">Bloqueur de publicités des applications GeckoView</string>
@@ -679,19 +713,19 @@
     <string name="adblocker_ublock_origin_desc">Module avec de nombreuses listes de filtres, gratuit et open source</string>
     <string name="adblocker_download_size">Non installé, environ %d Mo depuis addons.mozilla.org</string>
     <string name="adblocker_download_cd">Télécharger %s</string>
-    <string name="adblocker_note">Les modules sont désactivés dans les applications incognito, et dans toutes les applications dès qu\'une application Tor a été ouverte, jusqu\'au redémarrage de Shellify. Leurs listes de filtres se mettent à jour toutes seules.</string>
+    <string name="adblocker_note">Les modules sont désactivés dans les applications incognito, et dans toutes les applications dès qu\'une application avec Tor ou un proxy a été ouverte, jusqu\'au redémarrage de Shellify. Leurs listes de filtres se mettent à jour toutes seules.</string>
     <string name="adblocker_check_update">Rechercher une mise à jour</string>
     <string name="adblocker_installing">Installation…</string>
     <string name="adblocker_updating">Recherche d\'une mise à jour…</string>
     <string name="adblocker_removing">Suppression…</string>
     <string name="adblocker_version">Version %s</string>
     <string name="adblocker_version_checked">Version %s, aucune mise à jour trouvée</string>
-    <string name="adblocker_paused_by_tor">Les modules sont désactivés pour le moment, car une application Tor a été ouverte.</string>
+    <string name="adblocker_paused_by_tor">Les modules sont désactivés pour le moment, car une application avec Tor ou un proxy a été ouverte.</string>
     <string name="adblocker_failure_network">Échec du téléchargement. Vérifiez votre connexion.</string>
     <string name="adblocker_failure_rejected">Refusé : le fichier est endommagé ou n\'est pas signé par Mozilla.</string>
     <string name="adblocker_failure_new_permissions">Refusé : cette version demande des autorisations que Shellify ne connaît pas. Une version déjà installée continue de fonctionner.</string>
     <string name="adblocker_failure_incompatible">GeckoView n\'autorise pas l\'exécution de cette version. Seules les listes intégrées bloquent les publicités.</string>
-    <string name="adblocker_failure_tor">Impossible après l\'ouverture d\'une application Tor. Redémarrez d\'abord Shellify.</string>
+    <string name="adblocker_failure_tor">Impossible après l\'ouverture d\'une application avec Tor ou un proxy. Redémarrez d\'abord Shellify.</string>
     <string name="adblocker_failure_interrupted">La dernière installation ne s\'est pas terminée.</string>
     <string name="adblocker_failure_not_restored">Utilisé dans la sauvegarde restaurée, mais pas installé ici. Téléchargez-le pour l\'utiliser.</string>
     <string name="adblocker_failure_unknown">Une erreur s\'est produite. Réessayez.</string>

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.shellify.app.core.engine.TorState
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.app.presentation.webview.WebViewControlCenter
@@ -281,6 +283,28 @@ class WebViewControlCenterScreenshotTest {
                         onNetworkLogClick = {},
                         isReadingModeActive = true,
                         onReadingModeToggled = {},
+                    )
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    @Config(qualifiers = TALL_SCREEN)
+    fun sheet_customProxy() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
+                    WebViewControlCenterSheet(
+                        pwaApp = pwaAppNoTheme.copy(customProxy = CustomProxy(ProxyType.SOCKS5, "proxy.example.com", 1080)),
+                        hasGlobalPassword = true,
+                        onAdBlockChanged = {},
+                        onTranslateChanged = {},
+                        onFullscreenChanged = {},
+                        onLockChanged = {},
+                        onClearData = {},
+                        onNetworkLogClick = {},
                     )
                 }
             }

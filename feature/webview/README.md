@@ -87,7 +87,7 @@ The control center shares, copies and opens links, and opens the page in a brows
 - A typed link goes through `ParseWebLinkUseCase`: http and https only, https when no scheme is given. It then loads like any other navigation in the app, including links to other domains. A Tor app accepts links only once Tor is ready.
 - After `onPartitionLeft()` they do nothing, because the control center can still be open over the hidden page. A typed link moves to the new session by the same rules as a shared one.
 - Copied links are marked sensitive for incognito and Tor apps only, because the clipboard preview and keyboards would otherwise show them.
-- **Open in browser** leaves the app's isolation. A Tor app does not offer it, and `onOpenInBrowser()` refuses it as well, because the browser would contact the site with the user's real address. An always-incognito app asks first.
+- **Open in browser** leaves the app's isolation. An app with Tor or a proxy does not offer it, and `onOpenInBrowser()` refuses it as well, because the browser would contact the site with the user's real address. An always-incognito app asks first.
 - `ExternalBrowser` always names the browser it starts: the default one, or a chooser with all of them when none is set. An unnamed intent could end in the site's own app, or in Shellify again. Without a browser a toast says so.
 
 **Find in page**
@@ -242,7 +242,7 @@ When `app.alwaysIncognito = true` and the intent does not already have `EXTRA_IN
 
 The partition a session runs in (private, category shared space, or ephemeral) is `viewModel.sessionIsolationId`. Never write it into `app.isolationId`: the ViewModel saves the whole `WebApp`, so the app would permanently lose its private partition.
 
-An engine keeps the partition it was created with, and reopening an app only brings its running activity to the front. The Activity therefore follows `ObserveSessionPartitionUseCase`, also in the background. Once `viewModel.hasLeftPartition(...)` is true (sharing toggled, category changed or deleted, incognito or Tor toggled) it hides its content at once and calls `recreate()` when it is next visible. The new instance ends the old session, drops the old ViewModel and opens the right partition; the page restarts at `linkForNextSession` (see *Links into a saved app*), or else at the app's URL. `BackgroundNotificationService` follows the same flow and reopens its GeckoView session.
+An engine keeps the partition it was created with, and reopening an app only brings its running activity to the front. The Activity therefore follows `ObserveSessionPartitionUseCase`, also in the background. Once `viewModel.hasLeftPartition(...)` is true (sharing toggled, category changed or deleted, incognito, Tor or the proxy changed) it hides its content at once and calls `recreate()` when it is next visible. The new instance ends the old session, drops the old ViewModel and opens the right partition; the page restarts at `linkForNextSession` (see *Links into a saved app*), or else at the app's URL. `BackgroundNotificationService` follows the same flow and reopens its GeckoView session.
 
 Both new sessions resolve the user agent again before their first load. A user agent change alone reloads the page on return; when the partition changed too, only the restart loads it. A load that is due on return, such as a link opened from another app, waits for that check, so it is sent once, with the new user agent, and no reload cancels it. While Tor is down, the page keeps its content and is loaded again once Tor is back (`onUserAgentChanged()`).
 
@@ -296,6 +296,14 @@ A setting changed here, the notification permission and *wipe and unlock* are sa
 **Session lifecycle:** A Tor session lasts from `onAppReady()` to `onSessionEnd()`/`onCleared()`, so Tor keeps running while the app is in the background and the page is not reloaded on return. `WebViewActivity.onStart()` calls `viewModel.onSessionStart()`, which starts a daemon again that died in the background, where Android may refuse a restart. If a page failed while Tor was down, it is reloaded once when Tor is back.
 
 **Background notifications:** `BackgroundNotificationService` holds its own Tor session. It opens the page of a Tor app only once Tor is ready and the route is confirmed, and stops itself otherwise. It creates the Gecko runtime right before it asks for the route: Gecko answers only while it runs, and in a new process nothing else has started it. When the partition changes, it closes the running session or abandons the pending attempt first, releases that Tor session and goes through the same gate again with a new one.
+
+**Apps with a proxy:** `GeckoViewEngine` opens their session only after `GeckoRouting.enter()` has confirmed the proxy, as for Tor. System WebView has no route per app, so such an app does not open without GeckoView. An unusable or unreachable proxy ends in `WebLoadError.ProxyUnavailable`, a missing or refused login in `WebLoadError.ProxyLogin`. Neither is ever loaded directly instead.
+
+**Another route is in use:** A process has one route: a proxy, or Tor and the direct one. An app that needs another one cannot load anything (`GeckoRoute` in `core/engine/README.md`) and needs a new process, which `ProcessRestart` provides:
+
+- `initWithApp()` restarts at once, before anything is shown, if nobody can notice it: no other web app is open, and no download, backup, installation or background notification is under way.
+- Otherwise the app shows `WebLoadError.RouteTaken` with a *Restart* button. It closes the other web apps and `BackgroundNotificationService`, waits for a backup, and opens the app, with its link, in the new process.
+- A preview never restarts by itself, because the form it belongs to is still being filled in.
 
 **Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup, downloads that go on without their page, and pending database and cookie writes are done, in two cases:
 

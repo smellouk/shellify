@@ -444,7 +444,7 @@
     <string name="categories_icon_label">Icon</string>
     <string name="categories_color_label">Color</string>
     <string name="categories_shared_space_label">Shared space</string>
-    <string name="categories_shared_space_desc">Apps in this category share one space. Logins and data are shared between them. Incognito and Tor apps stay separate.</string>
+    <string name="categories_shared_space_desc">Apps in this category share one space. Logins and data are shared between them. Incognito apps and apps with Tor or a proxy stay separate.</string>
     <string name="categories_add_button">Add</string>
     <string name="categories_save_button">Save</string>
     <string name="categories_suggestion_media">Media</string>
@@ -692,6 +692,42 @@
     <string name="webview_tor_connecting">Connecting to Tor network…</string>
     <string name="webview_tor_loading">Loading through Tor…</string>
     <string name="webview_tor_requires_geckoview">GeckoView is required for Tor routing. Please install GeckoView in Settings.</string>
+    <!-- Proxy per app -->
+    <string name="settings_proxy_enable">Use a proxy</string>
+    <string name="settings_proxy_enable_desc">Sends the traffic of this app through your own SOCKS5 or HTTP proxy</string>
+    <string name="settings_proxy_requires_gecko">Only GeckoView supports a proxy, so this app still opens in it</string>
+    <string name="settings_proxy_edit_cd">Edit the proxy</string>
+    <string name="settings_proxy_dialog_title">Proxy for this app</string>
+    <string name="settings_proxy_type_socks5" translatable="false">SOCKS5</string>
+    <string name="settings_proxy_type_http" translatable="false">HTTP</string>
+    <string name="settings_proxy_host">Host name or IP address</string>
+    <string name="settings_proxy_host_error">Enter only the name or IP address, without http:// and port</string>
+    <string name="settings_proxy_port">Port</string>
+    <string name="settings_proxy_port_error">1 to 65535</string>
+    <string name="settings_proxy_username">User name (optional)</string>
+    <string name="settings_proxy_username_missing">Enter the user name for this password</string>
+    <string name="settings_proxy_username_colon">A user name cannot contain a colon</string>
+    <string name="settings_proxy_password">Password (optional)</string>
+    <string name="settings_proxy_password_show">Show password</string>
+    <string name="settings_proxy_password_hide">Hide password</string>
+    <string name="settings_proxy_socks5_note">GeckoView cannot log in to a SOCKS5 proxy, so only one without a login works.</string>
+    <string name="settings_proxy_http_note">An HTTP proxy usually receives the login without encryption.</string>
+    <string name="settings_proxy_note">Nothing is loaded if the proxy cannot be reached. Video calls do not work through a proxy. All open GeckoView apps share one connection, so Shellify restarts when you switch between apps with different ones.</string>
+    <string name="settings_proxy_off_title">Turn off the proxy?</string>
+    <string name="settings_proxy_off_body">This app then connects directly, and websites see your own IP address. The address and login of the proxy are deleted.</string>
+    <string name="settings_proxy_off_confirm">Turn off</string>
+    <string name="settings_proxy_replaced_tor">Tor was turned off for this app</string>
+    <string name="settings_tor_replaced_proxy">The proxy was removed from this app</string>
+    <string name="webview_proxy_requires_geckoview">GeckoView is required for the proxy of this app. Install it in Settings.</string>
+    <string name="webview_proxy_label">Proxy</string>
+    <string name="webview_proxy_active">This app goes through %s</string>
+    <string name="webview_error_proxy_title">Can\'t reach the proxy</string>
+    <string name="webview_error_proxy_body">This app only connects through its proxy, so nothing was loaded. Check that the proxy is running and its address is right in the settings of this app, then try again.</string>
+    <string name="webview_error_proxy_login_title">The proxy refused the login</string>
+    <string name="webview_error_proxy_login_body">Nothing was loaded. Check the user name and password of the proxy in the settings of this app.</string>
+    <string name="webview_error_route_title">Shellify must restart</string>
+    <string name="webview_error_route_body">All GeckoView apps share one connection, and another app is using a different one. Nothing was loaded. After a restart this app can open. Other open web apps close, and their downloads and background notifications stop.</string>
+    <string name="webview_error_route_restart">Restart</string>
     <string name="webview_tor_error_prefix">Tor error: </string>
     <string name="webview_tor_error_chip">Tor failed</string>
     <string name="webview_tor_retry">Retry</string>
@@ -715,7 +751,7 @@
     <string name="webview_panic_confirm_dismiss">Cancel</string>
 
     <!-- Ad blocking on GeckoView -->
-    <string name="adblock_gecko_desc">Also blocks known trackers. If you chose an ad blocker add-on in the settings of Shellify, it follows this switch too, except in incognito and Tor apps.</string>
+    <string name="adblock_gecko_desc">Also blocks known trackers. If you chose an ad blocker add-on in the settings of Shellify, it follows this switch too, except in incognito apps and apps with Tor or a proxy.</string>
 
     <!-- Ad blocker add-ons on GeckoView -->
     <string name="adblocker_title">Ad blocker for GeckoView apps</string>
@@ -726,19 +762,19 @@
     <string name="adblocker_ublock_origin_desc">Add-on with many filter lists, free and open source</string>
     <string name="adblocker_download_size">Not installed, about %d MB from addons.mozilla.org</string>
     <string name="adblocker_download_cd">Download %s</string>
-    <string name="adblocker_note">Add-ons are off in incognito apps, and off for all apps once a Tor app was opened, until Shellify restarts. Their filter lists update by themselves.</string>
+    <string name="adblocker_note">Add-ons are off in incognito apps, and off for all apps once an app with Tor or a proxy was opened, until Shellify restarts. Their filter lists update by themselves.</string>
     <string name="adblocker_check_update">Check for update</string>
     <string name="adblocker_installing">Installing…</string>
     <string name="adblocker_updating">Checking for an update…</string>
     <string name="adblocker_removing">Removing…</string>
     <string name="adblocker_version">Version %s</string>
     <string name="adblocker_version_checked">Version %s, no update found</string>
-    <string name="adblocker_paused_by_tor">Add-ons are off now because a Tor app was opened.</string>
+    <string name="adblocker_paused_by_tor">Add-ons are off now because an app with Tor or a proxy was opened.</string>
     <string name="adblocker_failure_network">Download failed. Check your connection.</string>
     <string name="adblocker_failure_rejected">Refused: the file is damaged or not signed by Mozilla.</string>
     <string name="adblocker_failure_new_permissions">Refused: this version asks for permissions that Shellify does not know. An installed version keeps working.</string>
     <string name="adblocker_failure_incompatible">GeckoView does not allow this version to run. Ads are blocked by the built-in lists only.</string>
-    <string name="adblocker_failure_tor">Not possible after a Tor app was opened. Restart Shellify first.</string>
+    <string name="adblocker_failure_tor">Not possible after an app with Tor or a proxy was opened. Restart Shellify first.</string>
     <string name="adblocker_failure_interrupted">The last installation did not finish.</string>
     <string name="adblocker_failure_not_restored">Used in the restored backup, but not installed here. Download it to use it.</string>
     <string name="adblocker_failure_unknown">Something went wrong. Try again.</string>

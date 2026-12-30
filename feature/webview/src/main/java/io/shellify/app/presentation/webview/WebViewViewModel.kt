@@ -186,11 +186,13 @@ class WebViewViewModel(
 
     fun onError(code: Int, desc: String) {
         // Shellify's own decision, so neither Tor nor a missing connection can be the reason.
-        if (code == BrowserEngine.ERROR_HTTP_BLOCKED) {
+        if (code == BrowserEngine.ERROR_HTTP_BLOCKED || code == GeckoViewEngine.ERROR_ROUTE_TAKEN) {
             loadFailed = true
-            _uiState.update { it.copy(error = WebLoadError.HttpBlocked, isPageLoaded = true, isRetrying = false) }
+            _uiState.update { it.copy(error = WebLoadError.from(code, desc), isPageLoaded = true, isRetrying = false) }
             return
         }
+        // Gecko also reports how the page ended after a login that was refused, but no longer why.
+        if (loadFailed && _uiState.value.error == WebLoadError.ProxyLogin) return
         // Suppress errors that arrive while the Tor circuit is not yet ready. They indicate
         // SOCKS-proxy unavailability (expected during bootstrapping), not real page failures.
         // The Tor connecting overlay covers the screen during this phase, so surfacing an
@@ -203,7 +205,7 @@ class WebViewViewModel(
         loadFailed = true
         val isCutOff = isCutOffWithTor()
         if (isCutOff) hasLoadFailedWithoutTor = true
-        val error = if (isCutOff) WebLoadError.SharedTorDown else WebLoadError.from(code, desc)
+        val error = if (isCutOff) WebLoadError.SharedTorDown else WebLoadError.from(code, desc, isProxied = initialApp.customProxy != null)
         _uiState.update { it.copy(error = error, isPageLoaded = true) }
     }
 
@@ -219,7 +221,8 @@ class WebViewViewModel(
     }
 
     /** Whether a plain app has no connection because an earlier Tor app put the whole process on Tor. */
-    private fun isCutOffWithTor(): Boolean = !initialApp.useTor && initialApp.engineType == EngineType.GECKOVIEW &&
+    private fun isCutOffWithTor(): Boolean = !initialApp.useTor && initialApp.customProxy == null &&
+        initialApp.engineType == EngineType.GECKOVIEW &&
         torManager?.isSharedByAllApps?.value == true && _uiState.value.torState !is TorState.Ready
 
     fun onRetry() {
@@ -294,6 +297,7 @@ class WebViewViewModel(
     /** True when the app must now run elsewhere than in the partition this session was opened with. */
     fun hasLeftPartition(current: SessionPartition): Boolean = when {
         current.isIncognito != initialApp.alwaysIncognito -> true
+        current.customProxy != initialApp.customProxy -> true
         // An incognito session has its own ephemeral id, which never equals the stored one.
         current.isIncognito -> false
         else -> current.isolationId != sessionIsolationId
@@ -656,9 +660,9 @@ class WebViewViewModel(
         WebViewLinkEvent.Copy(url, isSensitive = app.alwaysIncognito || app.useTor)
     }
 
-    /** Never for a Tor app: the browser would contact the site with the user's real address. */
+    /** Never for an app with Tor or a proxy: the browser would contact the site with the user's real address. */
     fun onOpenInBrowser(currentUrl: String?) {
-        if (!currentApp().useTor) emitLinkEvent(currentUrl) { WebViewLinkEvent.OpenInBrowser(it) }
+        if (currentApp().canLeaveForBrowser) emitLinkEvent(currentUrl) { WebViewLinkEvent.OpenInBrowser(it) }
     }
 
     private fun emitLinkEvent(currentUrl: String?, event: (String) -> WebViewLinkEvent) {

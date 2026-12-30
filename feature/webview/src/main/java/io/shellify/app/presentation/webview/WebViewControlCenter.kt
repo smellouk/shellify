@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.VpnKeyOff
 import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material.icons.filled.Warning
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
@@ -244,6 +246,7 @@ fun WebViewControlCenterSheet(
                 }
             }
         }
+        pwaApp.customProxy?.takeUnless { pwaApp.useTor }?.let { ProxyCard(it) }
     }
     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg, vertical = Dimens.spaceSm))
     LinkActionsRow(onShareLink = onShareLink, onCopyLink = onCopyLink, onOpenLink = onOpenLink)
@@ -325,7 +328,7 @@ fun WebViewControlCenterSheet(
         modifier = Modifier.clickable { onFindInPage() },
     )
     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
-    if (!pwaApp.useTor) {
+    if (pwaApp.canLeaveForBrowser) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
@@ -405,6 +408,35 @@ fun WebViewControlCenterSheet(
             icon = Icons.Default.DeleteForever,
             isDestructive = true,
         )
+    }
+}
+
+/** Browsers have neither Tor nor the proxy, so the site would see the user's real address. */
+internal val WebApp.canLeaveForBrowser: Boolean get() = !useTor && customProxy == null
+
+@Composable
+private fun ProxyCard(proxy: CustomProxy) {
+    val context = LocalContext.current
+    val description = stringResource(R.string.webview_proxy_active, proxy.address)
+    Card(
+        onClick = { Toast.makeText(context, description, Toast.LENGTH_SHORT).show() },
+        shape = RoundedCornerShape(Dimens.cornerXl),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(Dimens.borderDefault, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Dimens.spaceSm, vertical = Dimens.spaceXxs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spaceXs),
+        ) {
+            Icon(
+                Icons.Default.VpnKey,
+                contentDescription = description,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(Dimens.sizeSm),
+            )
+            Text(stringResource(R.string.webview_proxy_label), style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

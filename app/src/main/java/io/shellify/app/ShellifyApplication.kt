@@ -75,6 +75,7 @@ import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
 import io.shellify.app.presentation.webview.DownloadController
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher
+import io.shellify.app.presentation.webview.ProcessRestart
 import io.shellify.app.presentation.webview.TorExit
 import io.shellify.app.presentation.webview.WebViewIntentFactoryImpl
 import io.shellify.app.presentation.webview.WebViewServiceProvider
@@ -196,6 +197,8 @@ class ShellifyApplication :
 
     val siteRouter by lazy { SiteRouter(TorManagerAccess(torManager)) }
 
+    override lateinit var processRestart: ProcessRestart
+        private set
     private lateinit var torExitHost: TorExitHost
     override val torExit by lazy { TorExit(torManager, torExitHost, applicationScope) }
 
@@ -280,6 +283,7 @@ class ShellifyApplication :
     override fun onCreate() {
         super.onCreate()
         torExitHost = TorExitHost(this)
+        processRestart = ProcessRestarter(this, applicationScope)
         PwaShortcutManager.init(ShortcutActivity::class.java)
         if (isRecoveryNeeded) return
         val work = StartupWork.of(packageName, currentProcessName())

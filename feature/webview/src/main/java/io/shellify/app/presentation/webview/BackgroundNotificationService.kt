@@ -61,6 +61,10 @@ class BackgroundNotificationService : Service() {
         const val SERVICE_CHANNEL_ID = "shellify_bg_service"
         private const val TAG = "BgNotificationService"
         private const val TOR_STARTUP_TIMEOUT_MS = 90_000L
+
+        /** Main thread only. */
+        var isRunning = false
+            private set
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -91,6 +95,7 @@ class BackgroundNotificationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         val torManager = (application as? WebViewServiceProvider)?.torManager ?: return
         // The way out of Tor is offered from the moment the process is on it.
         scope.launch(Dispatchers.Main) { torManager.isSharedByAllApps.drop(1).collect { updateNotification() } }
@@ -361,6 +366,7 @@ class BackgroundNotificationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        isRunning = false
         scope.cancel()
         // onDestroy runs on the main thread: safe to close the session directly.
         closeBackgroundSession()
