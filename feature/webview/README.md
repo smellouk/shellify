@@ -299,6 +299,8 @@ A setting changed here, the notification permission and *wipe and unlock* are sa
 
 **Apps with a proxy:** `GeckoViewEngine` opens their session only after `GeckoRouting.enter()` has confirmed the proxy, as for Tor. System WebView has no route per app, so such an app does not open without GeckoView. An unusable or unreachable proxy ends in `WebLoadError.ProxyUnavailable`, a missing or refused login in `WebLoadError.ProxyLogin`. Neither is ever loaded directly instead.
 
+**An open app changes its partition or route:** `restartWhenPartitionChanges()` watches `SessionPartition` (isolation, incognito, Tor and proxy). On a change it hides the page and closes the engine at once, also in the background, so that the old session does not go on talking to the site on the old route. The activity is recreated with a new session when the user returns to it.
+
 **Another route is in use:** A process has one route: a proxy, or Tor and the direct one. An app that needs another one cannot load anything (`GeckoRoute` in `core/engine/README.md`) and needs a new process, which `ProcessRestart` provides:
 
 - `initWithApp()` restarts at once, before anything is shown, if nobody can notice it: no other web app is open, and no download, backup, installation or background notification is under way.

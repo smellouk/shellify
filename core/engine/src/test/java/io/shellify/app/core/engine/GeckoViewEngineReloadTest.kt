@@ -127,6 +127,22 @@ class GeckoViewEngineReloadTest {
         verify(exactly = 0) { session.reload() }
     }
 
+    @Test
+    fun aClosedEngine_loadsNothing_evenIfItsRouteIsReadyOnlyNow() {
+        var onReady: ((RouteEntry) -> Unit)? = null
+        every { routing.enter(any(), any()) } answers { onReady = secondArg() }
+        engine.set("lastApp", WebApp(name = "Tor", url = LINK, useTor = true))
+        engine.loadUrl(LINK)
+
+        engine.destroy()
+        checkNotNull(onReady).invoke(RouteEntry.READY)
+        engine.reload()
+
+        verify { session.close() }
+        verify(exactly = 0) { session.open(any()) }
+        verifyCalls(loads = 0, reloads = 0)
+    }
+
     private companion object {
         const val LINK = "https://example.com/linked"
     }
