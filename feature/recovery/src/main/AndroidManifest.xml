@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- In a process of its own: the main one is what crashes. -->
+        <!-- In a process of its own: the main one is what crashes. The theme is the one of the application. -->
         <activity
             android:name="io.shellify.app.presentation.recovery.RecoveryActivity"
             android:exported="false"
             android:launchMode="singleTask"
             android:process=":recovery"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Shellify" />
+            android:taskAffinity="" />
     </application>
 </manifest>
