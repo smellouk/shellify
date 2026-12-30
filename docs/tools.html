@@ -224,6 +224,12 @@
 .bg-status.warn { background: rgba(255,179,0,0.08); border-color: rgba(255,179,0,0.25); color: var(--accent); }
 .leak-result { display: block; overflow-wrap: anywhere; }
 
+/* ── Audio ───────────────────────────────────────────── */
+.audio-readout { display: block; overflow-wrap: anywhere; white-space: pre-line; }
+#audio-music { display: block; width: 100%; margin-bottom: 12px; }
+[data-theme="dark"] #audio-music { color-scheme: dark; }
+#audio-video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-md); margin-bottom: 12px; }
+
 /* ── Log console ─────────────────────────────────────── */
 .log-section { margin-top: 8px; }
 .log-header {
@@ -251,7 +257,7 @@
   transition: color 0.15s;
 }
 .log-clear:hover { color: var(--text); }
-#log, #popup-log, #files-log, #share-log, #passkeys-log, #filter-log {
+#log, #popup-log, #files-log, #share-log, #passkeys-log, #filter-log, #audio-log {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -267,9 +273,9 @@
   scrollbar-width: thin;
   scrollbar-color: var(--surface-3) transparent;
 }
-#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts, #passkeys-log .log-ts, #filter-log .log-ts { color: var(--text-subtle); }
-#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok, #passkeys-log .log-ok, #filter-log .log-ok { color: var(--secondary); }
-#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err, #passkeys-log .log-err, #filter-log .log-err { color: #FF6B6B; }
+#log .log-ts, #popup-log .log-ts, #files-log .log-ts, #share-log .log-ts, #passkeys-log .log-ts, #filter-log .log-ts, #audio-log .log-ts { color: var(--text-subtle); }
+#log .log-ok, #popup-log .log-ok, #files-log .log-ok, #share-log .log-ok, #passkeys-log .log-ok, #filter-log .log-ok, #audio-log .log-ok { color: var(--secondary); }
+#log .log-err, #popup-log .log-err, #files-log .log-err, #share-log .log-err, #passkeys-log .log-err, #filter-log .log-err, #audio-log .log-err { color: #FF6B6B; }
 #downloads-log { font-size: 0.8rem; line-height: 1.6; color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* ── Scrolling fixtures (full-screen, document itself never scrolls) ── */
@@ -413,6 +419,12 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </span>
       Leak Check
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-audio" data-tab="audio" onclick="switchTab('audio')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </span>
+      Audio
     </button>
   </div>
 
@@ -985,6 +997,87 @@
     </div><!-- /.tool-grid -->
 
   </div><!-- /#panel-leak-check -->
+
+  <!-- ── Audio panel ──────────────────────────────────── -->
+  <div class="tab-panel" id="panel-audio" role="tabpanel">
+
+    <!-- Overall result -->
+    <div class="status-pill" id="audio-verdict" role="status">
+      <span class="status-dot"></span>
+      <span id="audio-verdict-text">Not tested yet. Start one of the sounds below, then tap Start background test.</span>
+    </div>
+
+    <div class="tool-grid">
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </span>
+          <h3>Does the sound go on in the background?</h3>
+        </div>
+        <ol>
+          <li><strong>Turn it on:</strong> if the settings of this app in Shellify have a Background audio switch, turn it on and come back. If there is none, the sound is expected to stop.</li>
+          <li><strong>Start one sound:</strong> the music, the video or the tone.</li>
+          <li><strong>Start the test:</strong> tap the button below, then turn off the screen or open another app for at least a minute.</li>
+          <li><strong>Come back:</strong> the result is below the button, and the log at the end of the page shows what happened.</li>
+        </ol>
+        <p>With the switch on, you should hear the sound all the time. For the music and the video there should also be a media notification with play, pause and stop. The music adds previous and next.</p>
+        <button class="btn-tool primary" id="audio-test" onclick="toggleAudioTest()">Start background test</button>
+        <div class="bg-status audio-readout" id="audio-result">No result yet.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </span>
+          <h3>1. Music player</h3>
+        </div>
+        <p>Two tracks of about three minutes, made in this page, in an <code>&lt;audio&gt;</code> element. The next one starts by itself. Track 1 goes up and down, track 2 is lower and faster, so you can hear which one plays.</p>
+        <audio id="audio-music" controls preload="auto" aria-label="Test music"></audio>
+        <button class="btn-tool primary"   id="audio-toggle" onclick="toggleMusic()">Play music</button>
+        <button class="btn-tool secondary" onclick="skipTrack(-1)">Previous track</button>
+        <button class="btn-tool secondary" onclick="skipTrack(1)">Next track</button>
+        <div class="bg-status audio-readout" id="audio-track">No track yet.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+          </span>
+          <h3>2. YouTube video</h3>
+        </div>
+        <p>Big Buck Bunny, a free film of about ten minutes, from the channel of Blender. If an advertisement comes first, wait for the film before you start the test.</p>
+        <p><strong>Load video contacts YouTube (Google)</strong>, which then sees your IP address and the address of this site. Nothing is loaded from there before you tap.</p>
+        <div id="audio-video"></div>
+        <button class="btn-tool primary" id="audio-video-toggle" onclick="toggleVideo()">Load video</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon warn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </span>
+          <h3>3. Tone from Web Audio</h3>
+        </div>
+        <p>An oscillator in an <code>AudioContext</code>, as games and synthesizers use it. There is no media element, so there may be no media notification, and the tone may stop where the music goes on.</p>
+        <button class="btn-tool primary" id="audio-tone-toggle" onclick="toggleTone()">Start tone</button>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
+    <!-- Log console -->
+    <div class="log-section">
+      <div class="log-header">
+        <span class="log-label">Console</span>
+        <button class="log-clear" onclick="document.getElementById('audio-log').textContent = ''">Clear</button>
+      </div>
+      <div id="audio-log">Ready. Start a sound above.</div>
+    </div>
+
+  </div><!-- /#panel-audio -->
 
 </div><!-- /.wrap -->
 </main>
@@ -1990,6 +2083,361 @@ async function runLeakCheck() {
   } finally {
     button.disabled = false;
   }
+}
+
+// ── Audio ──────────────────────────────────────────────
+// Browsers slow timers down in the background, and Shellify may keep the page "visible" there. So the
+// only proof that sound went on is its own position, compared with the clock.
+const AUDIO_RATE = 11025;
+const AUDIO_TRACKS = [
+  { title: 'Track 1: Up and down', noteSeconds: 0.5, notes: [60, 64, 67, 72, 76, 72, 67, 64, 57, 60, 64, 69, 72, 69, 64, 60] },
+  { title: 'Track 2: Low and fast', noteSeconds: 0.25, notes: [45, 45, 52, 45, 48, 45, 52, 50, 41, 41, 48, 41, 43, 43, 50, 47] },
+];
+const AUDIO_TRACK_SECONDS = 176;
+const VIDEO_ORIGIN = 'https://www.youtube-nocookie.com';
+const VIDEO_ID = 'aqz-KE-bpKQ';
+const VIDEO_STATES = { '-1': 'not started', 0: 'ended', 1: 'play', 2: 'pause', 3: 'loading', 5: 'ready' };
+
+const music = document.getElementById('audio-music');
+let musicTrack = -1;
+let videoFrame = null;
+let videoInfo = { hasAnswered: false, state: -1, position: 0 };
+let toneContext = null;
+
+const audioSources = [
+  { name: 'Music', isOn: () => !music.paused, position: () => music.currentTime },
+  { name: 'Video', isOn: () => videoFrame !== null && videoInfo.state === 1, position: () => videoInfo.position },
+  { name: 'Tone', isOn: () => toneContext !== null, position: () => toneContext ? toneContext.currentTime : 0 },
+].map(source => ({ ...source, last: 0, movedAt: Date.now(), played: 0 }));
+const musicSource = audioSources[0];
+
+let audioTest = null;   // from the button to the return of the user
+let audioHidden = null; // from one visibilitychange to the next
+let audioBeatTimer = null;
+let lastAudioBeat = 0;
+let lastAudioReport = 0;
+
+function alog(msg, type) {
+  flog(msg, type, 'audio-log');
+  const el = document.getElementById('audio-log');
+  while (el.childNodes.length > 300) el.lastChild.remove();
+}
+
+// Adds up what was really played. A jump further than the clock allows is a seek, not playback.
+function measureAudio(source, now = Date.now()) {
+  const position = source.position();
+  const step = position - source.last;
+  if (step === 0) return;
+  if (step > 0 && step <= (now - source.movedAt) / 1000 + 2) source.played += step;
+  source.last = position;
+  source.movedAt = now;
+}
+function restartMeasure(source) {
+  source.last = source.position();
+  source.movedAt = Date.now();
+}
+
+function startAudioCheck() {
+  const now = Date.now();
+  audioSources.forEach(source => measureAudio(source, now));
+  const items = audioSources.filter(source => source.isOn()).map(source => ({ source, from: source.played, stoppedAfter: null }));
+  return { startedAt: now, items, hasPauseAction: false };
+}
+
+function judgeAudio(check, item, now) {
+  const seconds = (now - check.startedAt) / 1000;
+  const played = item.source.played - item.from;
+  const isPlaying = seconds - played <= 2 + seconds * 0.03;
+  // A late report of the video can look like a stop until the next one arrives.
+  item.stoppedAfter = isPlaying ? null : item.stoppedAfter ?? played;
+  const total = Math.round(Math.min(played, seconds)) + ' of ' + Math.round(seconds) + ' s';
+  return {
+    isPlaying,
+    text: item.source.name + (isPlaying ? ' played on: ' + total + '.'
+      : ' stopped after ' + Math.round(item.stoppedAfter) + ' s. It played ' + total + '.'),
+  };
+}
+
+function judgeAudioCheck(check, now = Date.now()) {
+  audioSources.forEach(source => measureAudio(source, now));
+  const results = check.items.map(item => judgeAudio(check, item, now));
+  const isPlaying = results.every(result => result.isPlaying);
+  const note = !isPlaying && check.hasPauseAction ? ' A media button asked for a pause or stop, see the log.' : '';
+  return {
+    style: isPlaying ? 'ok' : note ? 'warn' : 'err',
+    text: results.map(result => result.text).join('\n') + note,
+  };
+}
+
+function showAudioProgress(now) {
+  const result = judgeAudioCheck(audioTest, now);
+  const el = document.getElementById('audio-result');
+  el.className = 'bg-status audio-readout ' + result.style;
+  el.textContent = result.text;
+  return result;
+}
+
+function audioBeat() {
+  const now = Date.now();
+  const gap = (now - lastAudioBeat) / 1000;
+  const before = audioSources.map(source => source.played);
+  audioSources.forEach(source => measureAudio(source, now));
+  if (gap > 5) {
+    const moved = audioSources.map((source, i) => ({ source, by: source.played - before[i] })).filter(({ source, by }) => source.isOn() || by > 0);
+    alog('Heartbeat: page scripts slept for ' + Math.round(gap) + ' s' +
+      moved.map(({ source, by }) => '. ' + source.name + ' moved on by ' + Math.round(by) + ' s').join(''));
+    lastAudioReport = now;
+  } else if (now - lastAudioReport >= 15000) {
+    lastAudioReport = now;
+    const on = audioSources.filter(source => source.isOn());
+    if (on.length) alog('Heartbeat: ' + on.map(source => source.name + ' at ' + source.position().toFixed(1) + ' s').join(', '));
+  }
+  lastAudioBeat = now;
+  if (audioHidden) judgeAudioCheck(audioHidden, now);
+  if (audioTest) showAudioProgress(now);
+  if (videoFrame && !videoInfo.hasAnswered) askVideo();
+}
+function startAudioBeat() {
+  if (audioBeatTimer !== null) return;
+  lastAudioBeat = lastAudioReport = Date.now();
+  audioBeatTimer = setInterval(audioBeat, 1000);
+}
+
+function setAudioVerdict(style, text) {
+  document.getElementById('audio-verdict').className = 'status-pill ' + style;
+  document.getElementById('audio-verdict-text').textContent = text;
+}
+
+function toggleAudioTest() {
+  if (audioTest) { finishAudioTest(); return; }
+  const check = startAudioCheck();
+  if (!check.items.length) {
+    setAudioVerdict('err', 'Nothing plays. Start the music, the video or the tone first.');
+    return;
+  }
+  audioTest = check;
+  document.getElementById('audio-test').textContent = 'Stop test and show result';
+  setAudioVerdict('', 'Test is running. Turn off the screen or open another app now, and come back after a minute.');
+  showAudioProgress();
+  alog('Background test started with: ' + check.items.map(item => item.source.name).join(', '));
+}
+
+function finishAudioTest() {
+  const seconds = (Date.now() - audioTest.startedAt) / 1000;
+  const result = showAudioProgress();
+  audioTest = null;
+  document.getElementById('audio-test').textContent = 'Start background test';
+  alog('Background test ended. ' + result.text, result.style === 'warn' ? '' : result.style);
+  if (result.style === 'ok' && seconds < 30) {
+    setAudioVerdict('warn', 'Too short to tell: some phones stop the sound only after a while. Try a minute or more.');
+  } else if (result.style === 'ok') {
+    setAudioVerdict('ok', 'The sound went on during the whole test. If you did not hear it, check the volume.');
+  } else if (result.style === 'warn') {
+    setAudioVerdict('warn', 'The sound stopped, probably through a media button or because another app took over.');
+  } else {
+    setAudioVerdict('err', 'The sound stopped during the test. See the result below.');
+  }
+}
+
+// A tap in the page means that the user is back. Ends the test before the tap can pause anything.
+function endAudioTestOnReturn(event) {
+  if (!audioTest || Date.now() - audioTest.startedAt < 5000 || event.target.closest('#audio-test')) return;
+  finishAudioTest();
+}
+addEventListener('click', endAudioTestOnReturn, true);
+
+document.addEventListener('visibilitychange', () => {
+  if (audioBeatTimer === null) return;
+  alog('visibilitychange: ' + document.visibilityState);
+  if (document.visibilityState === 'hidden') { audioHidden = startAudioCheck(); return; }
+  audioBeat();
+  const check = audioHidden;
+  audioHidden = null;
+  if (!check || !check.items.length) return;
+  // The video needs a moment to report its position again.
+  setTimeout(() => {
+    const result = judgeAudioCheck(check);
+    alog('While hidden: ' + result.text, result.style === 'warn' ? '' : result.style);
+  }, 1000);
+});
+['freeze', 'resume'].forEach(type => document.addEventListener(type, () => { if (audioBeatTimer !== null) alog('Page event: ' + type); }));
+
+// ── Audio: music ───────────────────────────────────────
+function makeTrack({ noteSeconds, notes }) {
+  const noteLength = Math.round(noteSeconds * AUDIO_RATE);
+  const pattern = new Int16Array(noteLength * notes.length);
+  notes.forEach((note, n) => {
+    const step = 2 * Math.PI * 440 * 2 ** ((note - 69) / 12) / AUDIO_RATE;
+    for (let i = 0; i < noteLength; i++) {
+      // Every note starts and ends in silence, so that there are no clicks between them.
+      const loudness = Math.min(1, i / 100, (noteLength - i) / 400) * Math.exp(-2 * i / noteLength);
+      pattern[n * noteLength + i] = 9000 * loudness * (Math.sin(step * i) + 0.4 * Math.sin(2 * step * i));
+    }
+  });
+  const repeats = Math.round(AUDIO_TRACK_SECONDS * AUDIO_RATE / pattern.length);
+  const size = pattern.byteLength * repeats;
+  const header = new DataView(new ArrayBuffer(44));
+  const text = (at, value) => [...value].forEach((c, i) => header.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); header.setUint32(4, 36 + size, true); text(8, 'WAVEfmt ');
+  header.setUint32(16, 16, true); header.setUint16(20, 1, true); header.setUint16(22, 1, true);
+  header.setUint32(24, AUDIO_RATE, true); header.setUint32(28, AUDIO_RATE * 2, true);
+  header.setUint16(32, 2, true); header.setUint16(34, 16, true);
+  text(36, 'data'); header.setUint32(40, size, true);
+  return URL.createObjectURL(new Blob([header, ...Array(repeats).fill(pattern)], { type: 'audio/wav' }));
+}
+
+function selectTrack(index) {
+  measureAudio(musicSource);
+  musicTrack = (index + AUDIO_TRACKS.length) % AUDIO_TRACKS.length;
+  const track = AUDIO_TRACKS[musicTrack];
+  track.url = track.url || makeTrack(track);
+  music.src = track.url;
+  restartMeasure(musicSource);
+  document.getElementById('audio-track').textContent = track.title;
+}
+
+function playMusic() {
+  if (musicTrack < 0) selectTrack(0);
+  return music.play().catch(e => { if (e.name !== 'AbortError') alog('Music could not start: ' + e.message, 'err'); });
+}
+function toggleMusic() { if (music.paused) playMusic(); else music.pause(); }
+function skipTrack(by) {
+  selectTrack(Math.max(musicTrack, 0) + by);
+  alog('Selected ' + AUDIO_TRACKS[musicTrack].title);
+  return playMusic();
+}
+function seekMusic(seconds) {
+  measureAudio(musicSource);
+  music.currentTime = seconds;
+  restartMeasure(musicSource);
+}
+
+function updateMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  if (window.MediaMetadata) {
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: AUDIO_TRACKS[musicTrack].title, artist: 'Shellify Developer Tools', album: 'Audio test',
+      artwork: [{ src: new URL('icon.png', location.href).href, sizes: '512x512', type: 'image/png' }],
+    });
+  }
+  const actions = {
+    play: playMusic,
+    pause: () => music.pause(),
+    previoustrack: () => skipTrack(-1),
+    nexttrack: () => skipTrack(1),
+    stop: () => { music.pause(); seekMusic(0); },
+    seekto: details => seekMusic(details.seekTime),
+  };
+  Object.entries(actions).forEach(([name, action]) => {
+    try {
+      navigator.mediaSession.setActionHandler(name, details => {
+        alog('Media session action: ' + name, 'ok');
+        if (name === 'pause' || name === 'stop') [audioTest, audioHidden].forEach(check => { if (check) check.hasPauseAction = true; });
+        action(details || {});
+      });
+    } catch (e) { alog('Media session action not supported here: ' + name); }
+  });
+}
+function updateMediaPosition() {
+  if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState || !Number.isFinite(music.duration)) return;
+  try {
+    navigator.mediaSession.setPositionState({ duration: music.duration, position: music.currentTime, playbackRate: music.playbackRate });
+  } catch (e) { alog('Media session position: ' + e.message, 'err'); }
+}
+
+music.addEventListener('play', () => {
+  startAudioBeat();
+  updateMediaSession();
+  document.getElementById('audio-toggle').textContent = 'Pause music';
+});
+music.addEventListener('pause', () => { document.getElementById('audio-toggle').textContent = 'Play music'; });
+['play', 'pause'].forEach(type => music.addEventListener(type, () => {
+  alog('Music: ' + type + ' at ' + music.currentTime.toFixed(1) + ' s');
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = type === 'play' ? 'playing' : 'paused';
+}));
+['playing', 'seeked'].forEach(type => music.addEventListener(type, updateMediaPosition));
+music.addEventListener('seeking', () => restartMeasure(musicSource));
+music.addEventListener('ended', () => { alog('Music: ended, next track'); skipTrack(1); });
+music.addEventListener('error', () => alog('Music: error ' + (music.error ? music.error.code + ' ' + music.error.message : ''), 'err'));
+
+// The native controls need a track before the first tap. Made only for those who open the tab.
+function prepareMusic() { if (musicTrack < 0) selectTrack(0); }
+document.querySelector('.tab-btn[data-tab="audio"]').addEventListener('click', prepareMusic);
+if (document.getElementById('panel-audio').classList.contains('active')) prepareMusic();
+
+// ── Audio: YouTube ─────────────────────────────────────
+// Speaks the message format of the YouTube player directly, so that no script of YouTube runs in this page.
+function toggleVideo() {
+  const box = document.getElementById('audio-video');
+  videoInfo = { hasAnswered: false, state: -1, position: 0 };
+  if (videoFrame) {
+    videoFrame.remove();
+    videoFrame = null;
+    alog('Video removed');
+  } else {
+    videoFrame = document.createElement('iframe');
+    videoFrame.title = 'YouTube video: Big Buck Bunny';
+    videoFrame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    videoFrame.allowFullscreen = true;
+    // YouTube refuses to play (error 153) if it does not learn which site embeds the video.
+    videoFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+    videoFrame.src = VIDEO_ORIGIN + '/embed/' + VIDEO_ID + '?enablejsapi=1&playsinline=1&rel=0&origin=' + encodeURIComponent(location.origin);
+    box.appendChild(videoFrame);
+    startAudioBeat();
+    alog('Loading the video from YouTube. Tap play in it');
+  }
+  document.getElementById('audio-video-toggle').textContent = videoFrame ? 'Remove video' : 'Load video';
+}
+function askVideo() {
+  const send = message => videoFrame.contentWindow.postMessage(JSON.stringify({ id: 'audio-video', channel: 'widget', ...message }), VIDEO_ORIGIN);
+  try {
+    send({ event: 'listening' });
+    send({ event: 'command', func: 'addEventListener', args: ['onError'] });
+  } catch (e) { alog('Video: ' + e.message, 'err'); }
+}
+addEventListener('message', event => {
+  if (!videoFrame || event.source !== videoFrame.contentWindow || event.origin !== VIDEO_ORIGIN) return;
+  let data;
+  try { data = JSON.parse(event.data); } catch (e) { return; }
+  if (!videoInfo.hasAnswered) alog('Video: player answers', 'ok');
+  videoInfo.hasAnswered = true;
+  if (data.event === 'onError') { alog('Video: error ' + data.info, 'err'); return; }
+  const info = data.info;
+  if (!info || typeof info !== 'object') return;
+  if (typeof info.currentTime === 'number') videoInfo.position = info.currentTime;
+  if (typeof info.playerState === 'number' && info.playerState !== videoInfo.state) {
+    videoInfo.state = info.playerState;
+    alog('Video: ' + (VIDEO_STATES[info.playerState] || info.playerState) + ' at ' + videoInfo.position.toFixed(1) + ' s');
+  }
+});
+
+// ── Audio: Web Audio ───────────────────────────────────
+function toggleTone() {
+  const button = document.getElementById('audio-tone-toggle');
+  if (toneContext) {
+    measureAudio(audioSources[2]);
+    toneContext.close();
+    toneContext = null;
+    button.textContent = 'Start tone';
+    alog('Tone: stopped');
+    return;
+  }
+  try {
+    const context = new AudioContext();
+    const oscillator = context.createOscillator();
+    const volume = context.createGain();
+    oscillator.frequency.value = 330;
+    volume.gain.value = 0.15;
+    oscillator.connect(volume).connect(context.destination);
+    oscillator.start();
+    context.onstatechange = () => alog('Tone: ' + context.state);
+    context.resume().catch(e => alog('Tone: ' + e.message, 'err'));
+    toneContext = context;
+    restartMeasure(audioSources[2]);
+    startAudioBeat();
+    button.textContent = 'Stop tone';
+    alog('Tone: started');
+  } catch (e) { alog('Web Audio is not available: ' + e.message, 'err'); }
 }
 </script>
 </body>
