@@ -62,7 +62,7 @@ class CustomProxyTest {
     @Test
     fun `the login never appears in a text form`() {
         val app = WebApp(name = "Bank", url = "https://bank.example", customProxy = http)
-        val texts = listOf(http, http.login, app, listOf(app), SessionPartition("id", isIncognito = false, http))
+        val texts = listOf(http, http.login, app, listOf(app), SessionPartition("id", isIncognito = false, useTor = false, http))
         texts.map { it.toString() }.forEach {
             assertFalse(it, "s3cret" in it)
             assertFalse(it, "alice" in it)

@@ -222,7 +222,12 @@ class BackgroundNotificationService : Service() {
         val webApp = provider.getWebAppById(appId) ?: return stopSelf()
         val userAgent = webApp.effectiveUaMode(provider.themeManager.defaultUaMode.first())
         val open = { openSession(provider, webApp, dispatcher, partition, userAgent) }
-        if (webApp.useTor) openTorSession(provider, webApp, open) else openOnRoute(provider, webApp, open)
+        // The route may have changed since the partition was read: then a new one follows. Until then Tor is safe, a proxy is not.
+        when {
+            webApp.useTor || partition.useTor -> openTorSession(provider, webApp, open)
+            webApp.customProxy != partition.customProxy -> Log.d(TAG, "The proxy of $appId has changed; waiting for its partition")
+            else -> openOnRoute(provider, webApp, open)
+        }
     }
 
     // Must be called on the main thread. The app stays closed if this process belongs to the route of another app.
@@ -268,7 +273,7 @@ class BackgroundNotificationService : Service() {
     }
 
     // Must be called on the main thread. The app itself keeps its private id, which also names its
-    // notification channel; only the session uses the one of the [partition].
+    // notification channel; only the session uses the one of [partition].
     private fun openSession(
         provider: WebViewServiceProvider,
         webApp: WebApp,
@@ -276,14 +281,13 @@ class BackgroundNotificationService : Service() {
         partition: SessionPartition,
         userAgent: UserAgentMode,
     ) {
-        val isolationId = partition.isolationId
-        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = isolationId))
+        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = partition.isolationId))
         val cb = buildCallback(webApp, dispatcher, provider.clientCertificates, certificates)
         val runtime = provider.geckoEngineManager.getRuntime()
         runtime.setWebNotificationDelegate(GeckoNotificationDelegate(cb))
 
         val settings = GeckoSessionSettings.Builder()
-            .contextId(isolationId)
+            .contextId(partition.isolationId)
             .useTrackingProtection(webApp.adBlockEnabled)
             .build()
         val session = sessionFactory(settings)

@@ -23,7 +23,7 @@ class ObserveSessionPartitionUseCase(
         combine(webApps.getAll(), categories.getAll()) { apps, allCategories ->
             apps.find { it.id == appId }?.let { app ->
                 val category = allCategories.find { it.id == app.categoryId }
-                SessionPartition(resolveIsolationId(app, category), app.alwaysIncognito, app.customProxy)
+                SessionPartition(resolveIsolationId(app, category), app.alwaysIncognito, app.useTor, app.customProxy)
             }
         }.distinctUntilChanged()
 }

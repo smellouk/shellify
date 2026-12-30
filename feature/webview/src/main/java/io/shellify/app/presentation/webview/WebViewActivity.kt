@@ -345,7 +345,8 @@ class WebViewActivity : FragmentActivity() {
         val factory = WebViewViewModel.Factory(pwaApp, app, requestedIsolationId)
         viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
         if (appId != -1L && webAppOverride == null) {
-            if (viewModel.hasLeftPartition(SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito, pwaApp.customProxy))) {
+            val current = SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito, pwaApp.useTor, pwaApp.customProxy)
+            if (viewModel.hasLeftPartition(current)) {
                 // Survived a recreation, but belongs to the old partition: end that session for real.
                 // The link it showed, or was still to show, moves on to the new session.
                 launchLink = launchLink ?: viewModel.linkForNextSession
