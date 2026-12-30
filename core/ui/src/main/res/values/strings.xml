@@ -177,6 +177,14 @@
     <string name="webview_download_saved">%1$s saved to Downloads</string>
     <string name="webview_download_failed">Couldn\'t download %1$s</string>
     <string name="webview_download_permission_denied">%1$s wasn\'t saved. Allow storage access to download files.</string>
+    <string name="webview_download_channel">Downloads</string>
+    <string name="webview_download_progress">%1$s of %2$s</string>
+    <string name="webview_download_notification_saved">Saved to Downloads</string>
+    <string name="webview_download_notification_failed">Download failed</string>
+    <plurals name="webview_download_count">
+        <item quantity="one">Downloading %d file</item>
+        <item quantity="other">Downloading %d files</item>
+    </plurals>
 
     <!-- App Settings (per-app) -->
     <string name="settings_title">App settings</string>
@@ -354,7 +362,7 @@
     <string name="whats_new_shared_sign_in_title">Shared sign-in</string>
     <string name="whats_new_shared_sign_in_body">Sign in once for a whole category. Turn it on in the category, and its apps share their logins. All other apps stay separate.</string>
     <string name="whats_new_downloads_title">Downloads and uploads</string>
-    <string name="whats_new_downloads_body">Files you download are now saved in your phone\'s Download folder, and websites can ask you to choose files to upload.</string>
+    <string name="whats_new_downloads_body">Files you download are now saved in your phone\'s Download folder, with a progress notification. Websites can ask you to choose files to upload.</string>
     <string name="whats_new_passkeys_title">Passkeys</string>
     <string name="whats_new_passkeys_body">Sign in with a passkey on Android 14 or later. Google Password Manager does not accept Shellify yet. Try Bitwarden instead: select it in your phone\'s passkey settings and tap Trust when it asks.</string>
     <string name="whats_new_ad_blocker_title">Choose your ad blocker</string>

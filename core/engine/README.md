@@ -184,6 +184,7 @@ Both engines turn a download into a `DownloadRequest` and pass it to `BrowserEng
 - **GeckoView**: `onExternalResponse` already holds the response, also for `blob:` and `data:` links. `StreamContent` copies that stream and nothing is requested again, so Tor, cookies and one-time links behave as in the page.
 - **System WebView**: a `DownloadListener` only gets the address, so the file is requested again. `HttpContent` sends the cookies of the web app's own profile (not the global cookie jar), its user agent and the referrer. It uses `HttpURLConnection`, follows redirects itself so each host gets only its own cookies, and adds no `OkHttpClient`. `BlobContent` reads `blob:` links through the page and `DataUrlContent` decodes `data:` links.
 - **Tor**: System WebView has no download listener for Tor apps, because the second request would bypass Tor. Tor downloads work on GeckoView only.
+- **Progress**: `PublicDownloadStore.save` reports the bytes written and `DownloadContent.expectedSize`. The size stays unknown when the server does not send it, or when Gecko unpacks a compressed response.
 - **File names** come from the server or page and pass through `downloadFileName`, which removes folders and characters that are not allowed.
 - **Storage**: `MediaStore` on Android 10 and later; the public folder with `WRITE_EXTERNAL_STORAGE` on Android 8 and 9.
 - **Popups** that never showed a page are closed when their download starts or, on GeckoView, when their load fails.

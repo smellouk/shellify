@@ -34,12 +34,15 @@ class DownloadControllerTest {
     private val store = mockk<PublicDownloadStore>()
     private val content = mockk<DownloadContent>(relaxed = true)
     private val request = DownloadRequest("report.pdf", "application/pdf", content)
-    private val controller = DownloadController(context, store, CoroutineScope(UnconfinedTestDispatcher()))
+    private val notifications = mockk<DownloadNotifications>(relaxed = true)
+    private var keepAliveCalls = 0
+    private val controller =
+        DownloadController(context, store, CoroutineScope(UnconfinedTestDispatcher()), notifications) { keepAliveCalls++ }
 
     @Test
     fun `user sees the start and the final file name`() {
         val saved = CompletableDeferred<String>()
-        coEvery { store.save(request) } coAnswers { saved.await() }
+        coEvery { store.save(request, any()) } coAnswers { saved.await() }
 
         controller.start(request)
         assertEquals(context.getString(R.string.webview_download_started, "report.pdf"), ShadowToast.getTextOfLatestToast())
@@ -50,7 +53,7 @@ class DownloadControllerTest {
 
     @Test
     fun `failure is shown and does not stop later downloads`() {
-        coEvery { store.save(request) } throws IOException("offline") andThen "report.pdf"
+        coEvery { store.save(request, any()) } throws IOException("offline") andThen "report.pdf"
 
         controller.start(request)
         assertEquals(context.getString(R.string.webview_download_failed, "report.pdf"), ShadowToast.getTextOfLatestToast())
@@ -62,7 +65,7 @@ class DownloadControllerTest {
     @Test
     fun `it is idle only after every download has ended`() = runTest(UnconfinedTestDispatcher()) {
         val saved = CompletableDeferred<String>()
-        coEvery { store.save(request) } coAnswers { saved.await() } andThenThrows IOException("offline")
+        coEvery { store.save(request, any()) } coAnswers { saved.await() } andThenThrows IOException("offline")
         controller.awaitIdle()
 
         controller.start(request)
@@ -72,6 +75,34 @@ class DownloadControllerTest {
 
         saved.complete("report.pdf")
         assertTrue(idle.isCompleted)
+    }
+
+    @Test
+    fun `progress of each download is reported until it ends`() {
+        val progress = mutableListOf<(Long, Long?) -> Unit>()
+        val saved = CompletableDeferred<String>()
+        coEvery { store.save(request, capture(progress)) } coAnswers { saved.await() }
+
+        controller.start(request)
+        controller.start(request)
+        progress[1](50, 200)
+
+        val (first, second) = controller.running.value
+        assertEquals(0L to null, first.written to first.total)
+        assertEquals(50L to 200L, second.written to second.total)
+        assertEquals(2, keepAliveCalls)
+
+        saved.complete("report.pdf")
+        assertEquals(emptyList<RunningDownload>(), controller.running.value)
+    }
+
+    @Test
+    fun `end of a download stays visible as a notification`() {
+        coEvery { store.save(request, any()) } returns "report (1).pdf" andThenThrows IOException("offline")
+        controller.start(request)
+        verify { notifications.showSaved("report (1).pdf") }
+        controller.start(request)
+        verify { notifications.showFailed("report.pdf") }
     }
 
     @Test

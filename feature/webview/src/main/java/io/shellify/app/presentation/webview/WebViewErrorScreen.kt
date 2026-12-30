@@ -113,6 +113,7 @@ fun WebViewErrorScreen(
         Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(Dimens.spaceMd))

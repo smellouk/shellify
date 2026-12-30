@@ -1,18 +1,27 @@
 package io.shellify.app.e2e
 
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import android.view.MotionEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.rule.GrantPermissionRule
+import io.shellify.app.core.download.DownloadContent
+import io.shellify.app.core.download.DownloadRequest
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.presentation.webview.DownloadNotifications
 import io.shellify.app.presentation.webview.WebViewActivity
 import io.shellify.app.presentation.webview.WebViewServiceProvider
 import io.shellify.app.util.LocalTestServer
@@ -24,9 +33,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
 
 /**
  * Downloads end to end on both real engines: a real tap starts the download and the test reads the
@@ -45,6 +57,12 @@ class WebViewDownloadE2ETest {
     private val missingRequests = AtomicInteger()
     private var action = ""
     private val server = LocalTestServer(::respond)
+
+    // Otherwise the question about notifications covers the page at the first download.
+    @get:Rule
+    val permission: GrantPermissionRule =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
+        else GrantPermissionRule.grant()
 
     @Before
     fun setUp() = deleteTestFiles()
@@ -99,6 +117,31 @@ class WebViewDownloadE2ETest {
 
     @Test
     fun geckoView_missingFile_leavesNoPopup() = missingFileLeavesNoPopup(EngineType.GECKOVIEW)
+
+    /** Not tied to an engine: both hand their downloads to the same controller. */
+    @Test
+    fun runningDownload_showsItsProgress_thenThatItWasSaved() {
+        action = ""
+        open(EngineType.SYSTEM_WEBVIEW).use { scenario ->
+            val gate = CompletableDeferred<Unit>()
+            val content = object : DownloadContent {
+                override val expectedSize = BINARY_SIZE.toLong()
+                override suspend fun writeTo(out: OutputStream) {
+                    out.write(fileBytes, 0, BINARY_SIZE / 2)
+                    gate.await()
+                    out.write(fileBytes, BINARY_SIZE / 2, BINARY_SIZE / 2)
+                }
+            }
+            val request = DownloadRequest("${PREFIX}progress.bin", null, content)
+            scenario.onActivity { (context.applicationContext as WebViewServiceProvider).downloads.start(request) }
+
+            waitUntil("The bar must stand at 50 percent") { progressOf(DownloadNotifications.PROGRESS_ID) == HALF }
+            gate.complete(Unit)
+            waitUntil("The end must be shown") { notifications().any { it.tag == request.fileName } }
+            waitUntil("The bar must go away") { progressOf(DownloadNotifications.PROGRESS_ID) == null }
+            assertArrayEquals(fileBytes, read(checkNotNull(savedFile("progress"))))
+        }
+    }
 
     // ── Scenarios ───────────────────────────────────────────────────────────────
 
@@ -258,6 +301,20 @@ class WebViewDownloadE2ETest {
         instrumentation.sendPointerSync(MotionEvent.obtain(down, down + TAP_LENGTH_MS, MotionEvent.ACTION_UP, x, y, 0))
     }
 
+    private fun notifications(): List<StatusBarNotification> =
+        context.getSystemService(NotificationManager::class.java).activeNotifications.toList()
+
+    private fun progressOf(id: Int): Int? =
+        notifications().firstOrNull { it.id == id }?.notification?.extras?.getInt(Notification.EXTRA_PROGRESS)
+
+    private fun waitUntil(message: String, isDone: () -> Boolean) {
+        val end = SystemClock.elapsedRealtime() + POPUP_CLOSE_LIMIT_MS
+        while (!isDone()) {
+            assertTrue(message, SystemClock.elapsedRealtime() < end)
+            SystemClock.sleep(CHECK_INTERVAL_MS)
+        }
+    }
+
     private fun savedFile(name: String, isPendingIncluded: Boolean = false): Uri? =
         testFiles(isPendingIncluded).firstOrNull { it.second.startsWith(PREFIX + name) }?.first
 
@@ -276,6 +333,10 @@ class WebViewDownloadE2ETest {
 
     private fun deleteTestFiles() =
         testFiles(isPendingIncluded = true).forEach { context.contentResolver.delete(it.first, null, null) }
+            .also { notifications().filter { it.tag.orEmpty().startsWith(PREFIX) }.forEach(::dismiss) }
+
+    private fun dismiss(shown: StatusBarNotification) =
+        context.getSystemService(NotificationManager::class.java).cancel(shown.tag, shown.id)
 
     private fun read(uri: Uri): ByteArray = checkNotNull(context.contentResolver.openInputStream(uri)).use { it.readBytes() }
 
@@ -289,6 +350,7 @@ class WebViewDownloadE2ETest {
         const val SETTLE_MS = 3_000L
         const val POPUP_CLOSE_LIMIT_MS = 15_000L
         const val BINARY_SIZE = 200_000
+        const val HALF = 50
 
         fun page(action: String) = """
             <!doctype html><meta name=viewport content='width=device-width'>

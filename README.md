@@ -71,7 +71,7 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
 
 - **Home-screen shortcuts** with the site's icon, a brand icon or your own image
 - **Notifications** per app, with quiet hours and a history
-- **Downloads and file uploads**
+- **Downloads with a progress notification, and file uploads**
 - **Links**: share, copy or open one, or send a link from another app to the matching web app
 - **Reading mode, fullscreen and pull to refresh**
 - **Translation** into 18 languages with Google Translate. Off by default, because the text of the page is sent to Google

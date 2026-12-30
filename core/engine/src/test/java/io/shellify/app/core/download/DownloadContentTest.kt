@@ -121,6 +121,34 @@ class DownloadContentTest {
         assertFails(StreamContent("short".byteInputStream(), 200, expectedLength = 10))
     }
 
+    @Test
+    fun `size is known only when the server names it`() {
+        val known = http(TestSite { "HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\nfile" }.url)
+        assertNull(known.expectedSize)
+        known.read()
+        assertEquals(4L, known.expectedSize)
+
+        val unknown = http(TestSite { "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nfile" }.url)
+        unknown.read()
+        assertNull(unknown.expectedSize)
+
+        assertEquals(4L, StreamContent("file".byteInputStream(), 200, expectedLength = 4).expectedSize)
+        assertNull(StreamContent("file".byteInputStream(), 200).expectedSize)
+    }
+
+    @Test
+    fun `written bytes are counted`() {
+        val target = ByteArrayOutputStream()
+        val counts = mutableListOf<Long>()
+        CountingOutputStream(target) { counts += it }.apply {
+            write("abc".toByteArray())
+            write('d'.code)
+            write("xefx".toByteArray(), 1, 2)
+        }
+        assertEquals("abcdef", target.toString())
+        assertEquals(listOf(3L, 4L, 6L), counts)
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
     private fun http(url: String, page: String? = null, mimeType: String? = null) =

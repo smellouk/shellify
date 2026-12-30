@@ -8,7 +8,7 @@ import org.json.JSONObject
  * URL right after the click, so by the time WebView reports it, it can no longer be read.
  */
 internal object DownloadPageScript {
-    const val READY = "ready"
+    const val READY = "ready:"
     const val DATA = "data:"
     const val END = "end"
     private const val CHUNK_BYTES = 512 * 1024
@@ -77,7 +77,7 @@ internal object DownloadPageScript {
                         reader.readAsDataURL(blob.slice(position, position + $CHUNK_BYTES));
                         position += $CHUNK_BYTES;
                     };
-                    port.postMessage('$READY');
+                    port.postMessage('$READY' + blob.size);
                 }).catch(fail);
             }, true);
         })(${JSONObject.quote(token)}, ${JSONObject.quote(url)});

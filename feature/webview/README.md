@@ -93,7 +93,11 @@ The control center shares, copies and opens links. `WebViewLinkActions` owns the
 
 **Downloads**
 
-`BrowserEngineCallback.onDownload` goes to `DownloadLauncher`, which asks for the storage permission on Android 8 and 9 and then hands the request to `DownloadController`. The controller belongs to the process (`WebViewServiceProvider.downloads`), so closing the web app does not cancel a download that no longer needs its page. It shows a toast when a download starts, is saved, or fails. Files from incognito and Tor apps stay in Downloads after the session ends.
+`BrowserEngineCallback.onDownload` goes to `DownloadLauncher`, which asks for the storage permission on Android 8 and 9 and then hands the request to `DownloadController`. The controller belongs to the process (`WebViewServiceProvider.downloads`), so closing the web app does not cancel a download that no longer needs its page. It shows a toast when a download starts, is saved, or fails.
+
+`DownloadService` is a foreground service (type `dataSync`) that runs while there are downloads. It shows one notification with a progress bar for all of them and keeps Android from freezing or ending the process while another app is in front. The bar only moves back and forth when the site does not say how large the file is. `DownloadNotifications` builds it, and also the notification that stays when a file was saved (a tap opens the Downloads folder) or failed. On Android 13 and later the first download asks for the notification permission; without it the download works the same, only the notifications are missing.
+
+Files from incognito and Tor apps stay in Downloads after the session ends.
 
 **Feature toggles applied in `onCreate`**
 

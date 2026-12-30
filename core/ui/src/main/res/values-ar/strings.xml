@@ -466,6 +466,18 @@
     <string name="webview_download_saved">تم حفظ %1$s في التنزيلات</string>
     <string name="webview_download_failed">تعذّر تنزيل %1$s</string>
     <string name="webview_download_permission_denied">لم يتم حفظ %1$s. اسمح بالوصول إلى التخزين لتنزيل الملفات.</string>
+    <string name="webview_download_channel">التنزيلات</string>
+    <string name="webview_download_progress">%1$s من %2$s</string>
+    <string name="webview_download_notification_saved">تم الحفظ في التنزيلات</string>
+    <string name="webview_download_notification_failed">فشل التنزيل</string>
+    <plurals name="webview_download_count">
+        <item quantity="zero">جارٍ تنزيل %d ملف</item>
+        <item quantity="one">جارٍ تنزيل ملف واحد (%d)</item>
+        <item quantity="two">جارٍ تنزيل ملفين (%d)</item>
+        <item quantity="few">جارٍ تنزيل %d ملفات</item>
+        <item quantity="many">جارٍ تنزيل %d ملفًا</item>
+        <item quantity="other">جارٍ تنزيل %d ملف</item>
+    </plurals>
     <!-- What's New screen -->
     <string name="whats_new_title">الجديد في Shellify</string>
     <string name="whats_new_subtitle">إليك ما أضفناه منذ آخر تحديث لك.</string>
@@ -473,7 +485,7 @@
     <string name="whats_new_shared_sign_in_title">تسجيل دخول مشترك</string>
     <string name="whats_new_shared_sign_in_body">سجّل الدخول مرة واحدة لفئة كاملة. فعّل الخيار في الفئة لتتشارك تطبيقاتها تسجيل الدخول، وتبقى كل التطبيقات الأخرى منفصلة.</string>
     <string name="whats_new_downloads_title">التنزيل والرفع</string>
-    <string name="whats_new_downloads_body">تُحفظ الملفات التي تنزّلها الآن في مجلد Download على هاتفك، ويمكن للمواقع أن تطلب منك اختيار ملفات لرفعها.</string>
+    <string name="whats_new_downloads_body">تُحفظ الملفات التي تنزّلها الآن في مجلد Download على هاتفك مع إشعار يعرض التقدّم. ويمكن للمواقع أن تطلب منك اختيار ملفات لرفعها.</string>
     <string name="whats_new_passkeys_title">مفاتيح المرور</string>
     <string name="whats_new_passkeys_body">سجّل الدخول بمفتاح مرور على Android 14 أو أحدث. لا يقبل مدير كلمات المرور من Google تطبيق Shellify بعد. جرّب Bitwarden بدلاً منه: اختره في إعدادات مفاتيح المرور على هاتفك ووافق على الوثوق بـ Shellify عندما يطلب ذلك.</string>
     <string name="whats_new_ad_blocker_title">اختر مانع الإعلانات</string>

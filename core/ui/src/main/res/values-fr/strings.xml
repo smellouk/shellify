@@ -466,6 +466,15 @@
     <string name="webview_download_saved">%1$s enregistré dans Téléchargements</string>
     <string name="webview_download_failed">Échec du téléchargement de %1$s</string>
     <string name="webview_download_permission_denied">%1$s n\'a pas été enregistré. Autorisez l\'accès au stockage pour télécharger des fichiers.</string>
+    <string name="webview_download_channel">Téléchargements</string>
+    <string name="webview_download_progress">%1$s sur %2$s</string>
+    <string name="webview_download_notification_saved">Enregistré dans Téléchargements</string>
+    <string name="webview_download_notification_failed">Échec du téléchargement</string>
+    <plurals name="webview_download_count">
+        <item quantity="one">Téléchargement de %d fichier</item>
+        <item quantity="many">Téléchargement de %d fichiers</item>
+        <item quantity="other">Téléchargement de %d fichiers</item>
+    </plurals>
     <!-- What's New screen -->
     <string name="whats_new_title">Quoi de neuf dans Shellify</string>
     <string name="whats_new_subtitle">Voici ce que nous avons livré depuis votre dernière mise à jour.</string>
@@ -473,7 +482,7 @@
     <string name="whats_new_shared_sign_in_title">Connexion partagée</string>
     <string name="whats_new_shared_sign_in_body">Connectez-vous une seule fois pour toute une catégorie. Activez l\'option dans la catégorie et ses applications partagent leurs connexions. Toutes les autres restent séparées.</string>
     <string name="whats_new_downloads_title">Téléchargements et envois</string>
-    <string name="whats_new_downloads_body">Les fichiers téléchargés sont maintenant enregistrés dans le dossier Download de votre téléphone, et les sites peuvent vous demander de choisir des fichiers à envoyer.</string>
+    <string name="whats_new_downloads_body">Les fichiers téléchargés sont maintenant enregistrés dans le dossier Download de votre téléphone, avec une notification de progression. Les sites peuvent vous demander de choisir des fichiers à envoyer.</string>
     <string name="whats_new_passkeys_title">Clés d\'accès</string>
     <string name="whats_new_passkeys_body">Connectez-vous avec une clé d\'accès sur Android 14 ou version ultérieure. Le Gestionnaire de mots de passe de Google n\'accepte pas encore Shellify. Essayez plutôt Bitwarden : sélectionnez-le dans les réglages des clés d\'accès de votre téléphone et acceptez de faire confiance à Shellify quand il le demande.</string>
     <string name="whats_new_ad_blocker_title">Choisissez votre bloqueur de publicités</string>

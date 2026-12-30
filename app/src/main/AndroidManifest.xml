@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
@@ -92,6 +93,12 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <!-- WebViewActivity, ShortcutActivity, and LinkDispatcherActivity are declared in their respective feature module manifests -->
+
+        <!-- Shows the progress of downloads and keeps them running while another app is in front. -->
+        <service
+            android:name=".presentation.webview.DownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- BackgroundNotificationService: keeps GeckoRuntime alive for background push notifications.
              foregroundServiceType=specialUse is required because there is no standard category

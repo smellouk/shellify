@@ -19,11 +19,16 @@ private const val REPLY_TIMEOUT_MS = 30_000L
 /** Reads a `blob:` URL inside the page that owns it. The next chunk is requested once the last is written. */
 internal class BlobContent(private val webView: WebView, private val url: String) : DownloadContent {
 
+    override var expectedSize: Long? = null
+        private set
+
     override suspend fun writeTo(out: OutputStream) {
         val replies = Channel<String>(Channel.UNLIMITED)
         val port = withContext(Dispatchers.Main) { openPort(replies) }
         try {
-            if (nextReply(replies) != DownloadPageScript.READY) throw IOException("The page no longer has this file")
+            val ready = nextReply(replies)
+            if (!ready.startsWith(DownloadPageScript.READY)) throw IOException("The page no longer has this file")
+            expectedSize = ready.removePrefix(DownloadPageScript.READY).toLongOrNull()
             while (true) {
                 withContext(Dispatchers.Main) { port.postMessage(WebMessage("next")) }
                 val reply = nextReply(replies)

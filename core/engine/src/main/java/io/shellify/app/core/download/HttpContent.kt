@@ -43,6 +43,10 @@ internal class HttpContent(
     private val cookies: DownloadCookies,
 ) : DownloadContent {
 
+    // Set on the thread that downloads and only read there, while bytes arrive.
+    override var expectedSize: Long? = null
+        private set
+
     override suspend fun writeTo(out: OutputStream) {
         var target = url
         repeat(MAX_REDIRECTS + 1) {
@@ -96,6 +100,7 @@ internal class HttpContent(
             throw IOException("Got a web page instead of the file")
         }
         val expectedLength = connection.contentLengthLong
+        expectedSize = expectedLength.takeIf { it > 0 }
         val written = connection.inputStream.use { copyAll(it, out) }
         if (expectedLength > written) throw IOException("Connection lost after $written of $expectedLength bytes")
     }

@@ -21,6 +21,8 @@ internal class StreamContent(
     private val expectedLength: Long = -1L,
 ) : DownloadContent {
 
+    override val expectedSize: Long? = expectedLength.takeIf { it > 0 }
+
     override suspend fun writeTo(out: OutputStream) {
         val stream = body ?: throw IOException("The engine gave no response body")
         stream.use {

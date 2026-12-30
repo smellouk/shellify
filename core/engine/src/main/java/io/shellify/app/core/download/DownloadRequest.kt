@@ -5,6 +5,9 @@ import java.io.OutputStream
 
 /** Where the bytes of a download come from. Implementations never fall back to another network path. */
 interface DownloadContent {
+    /** Size of the whole file in bytes, or null while it is not known. Can become known during [writeTo]. */
+    val expectedSize: Long? get() = null
+
     /** Copies the whole file to [out]. Throws [IOException] if it is incomplete or refused. */
     @Throws(IOException::class)
     suspend fun writeTo(out: OutputStream)
