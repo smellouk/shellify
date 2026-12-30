@@ -1558,8 +1558,9 @@ function downloadInNewWindow() {
 
 // ── Content filter ─────────────────────────────────────
 const filterLog = (msg, type) => flog(msg, type, 'filter-log');
+// Not the favicon of googlesyndication.com: uBlock Origin answers it with an empty image, which looks like it loaded.
 const FILTER_SAMPLES = {
-  ads: ['https://googleads.g.doubleclick.net/favicon.ico', 'https://pagead2.googlesyndication.com/favicon.ico', 'https://static.criteo.net/images/pixel.gif'],
+  ads: ['https://googleads.g.doubleclick.net/favicon.ico', 'https://pagead2.googlesyndication.com/pagead/images/x_button_blue2.png', 'https://static.criteo.net/images/pixel.gif'],
   trackers: ['https://www.google-analytics.com/collect?v=1', 'https://sb.scorecardresearch.com/p?c1=2', 'https://pixel.quantserve.com/pixel'],
 };
 
