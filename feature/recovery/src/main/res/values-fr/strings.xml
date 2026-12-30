@@ -77,6 +77,8 @@
     <string name="recovery_lost_security">Mot de passe et paramètres de sécurité</string>
     <string name="recovery_lost_backup">Paramètres de sauvegarde</string>
     <string name="recovery_lost_logins">Connexions enregistrées</string>
+    <string name="recovery_saved_password">Chiffrée avec votre mot de passe de sauvegarde</string>
+    <string name="recovery_other_password">Touchez pour utiliser un autre mot de passe</string>
     <string name="recovery_certificates_body">Ils ne font pas partie de la sauvegarde. Les sites qui demandent un certificat vous le feront choisir à nouveau.</string>
     <string name="recovery_websites">Effacer aussi les données des sites</string>
     <string name="recovery_websites_body">Vous déconnecte de tous les sites. Utile seulement si une réparation sans cette option n\'a pas suffi.</string>

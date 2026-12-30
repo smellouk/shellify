@@ -32,6 +32,7 @@ The files are plain text in `noBackupFilesDir`. They hold class names and code l
 |---|---|
 | `RecoveryCenter` | Everything the screen can do |
 | `VerifiedBackup` | A backup that was written, read back and decrypted. The only way to get one is to do all three. |
+| `SavedPassword` | The backup password from the settings, when it can still be read. It never leaves this module. |
 | `Repair` | Save, clear, restore, check. Undoes everything when a step fails. |
 | `DataSwap` | Moves the old data aside instead of deleting it, and writes a journal. An interrupted repair is undone at the next start. |
 | `OwnData` | Which files belong to Shellify and which to the websites |
@@ -43,7 +44,7 @@ Rules that must not be broken:
 - Website data and the GeckoView download stay, unless the user chooses otherwise. A backup does not contain them.
 - A full repair keeps the stored backup password. Restoring a file from another installation, which cannot be read here, stores the password that the user typed for it.
 - The client certificate choices are forgotten by a full repair, because a backup never contains them. The certificates stay in Android and the website asks again. Removing one unreadable app keeps the choices of the others.
-- The app password is asked for before data leaves the app. Without a way to check it, only restoring a file or starting over is left.
+- The app password is asked for before data leaves the app. Without a way to check it, only restoring a file or starting over is left, and the saved backup password is not used.
 
 ## Dependencies
 

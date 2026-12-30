@@ -12,6 +12,7 @@ import io.shellify.app.core.backup.RestoreMarker
 import io.shellify.app.core.crypto.CryptoManager
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.isolation.CookieJarManager
+import io.shellify.app.core.recovery.RepairResult.Reason
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.security.verifyPassword
 import io.shellify.app.core.theme.ThemeManager
@@ -55,6 +56,8 @@ class RecoveryCenterImpl(private val context: Context, private val tools: Recove
         doctor = tools.doctor,
         openBackup = tools.backupManager::openBackup,
     )
+
+    private val savedPassword = SavedPassword(tools.backupSettings::getPassword, tools.backupManager::openBackup)
 
     override fun onScreenShown() {
         files.failedOpenings = 0
@@ -103,20 +106,28 @@ class RecoveryCenterImpl(private val context: Context, private val tools: Recove
         RescuePreview(database, missing)
     }
 
+    override suspend fun hasSavedPassword(): Boolean = onDisk { savedPassword.read() != null }
+
+    override suspend fun savedPasswordOpens(source: Uri): Boolean = onDisk {
+        savedPassword.opens(DocumentBackupFile(context.contentResolver, source))
+    }
+
     override suspend fun repair(
-        password: String,
+        password: String?,
         target: Uri,
         isClearingWebsites: Boolean,
         onStep: (RepairStep) -> Unit,
     ): RepairResult = onDisk {
         val file = DocumentBackupFile(context.contentResolver, target)
-        repair.saveAndRestore(password, file, isClearingWebsites, onStep) { sql ->
-            tools.backupManager.createRescueBackup(password, sql) { }
+        val key = password ?: savedPassword.read() ?: return@onDisk RepairResult.Failed(Reason.CANNOT_WRITE_BACKUP)
+        repair.saveAndRestore(key, file, isClearingWebsites, onStep) { sql ->
+            tools.backupManager.createRescueBackup(key, sql) { }
         }.also(::finish)
     }
 
-    override suspend fun restoreFile(password: String, source: Uri, onStep: (RepairStep) -> Unit): RepairResult = onDisk {
-        repair.restore(password, DocumentBackupFile(context.contentResolver, source), onStep).also(::finish)
+    override suspend fun restoreFile(password: String?, source: Uri, onStep: (RepairStep) -> Unit): RepairResult = onDisk {
+        val key = password ?: savedPassword.read() ?: return@onDisk RepairResult.Failed(Reason.CANNOT_READ_BACKUP)
+        repair.restore(key, DocumentBackupFile(context.contentResolver, source), onStep).also(::finish)
     }
 
     override suspend fun startFresh(onStep: (RepairStep) -> Unit): RepairResult = onDisk {

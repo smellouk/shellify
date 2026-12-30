@@ -14,7 +14,7 @@ graph LR
     RESULT -->|small repair| WORKING
     RESULT -->|save and repair| REVIEW
     RESULT -->|restore a file or start over| WORKING
-    REVIEW -->|password, place| WORKING
+    REVIEW -->|place, password if none is saved| WORKING
     WORKING --> DONE
     WORKING --> FAILED
 ```
@@ -33,4 +33,5 @@ graph LR
 
 - The screen must open when settings, database and engines are broken: the default theme and the language of the device are used when the settings cannot be read.
 - Names of apps are shown only after the app lock was opened. The technical details never contain them.
+- The backup password from the settings is used without asking. The user can choose another one, and is asked when there is none or when it does not open the chosen file.
 - Texts say what happened and what to do, without technical terms.

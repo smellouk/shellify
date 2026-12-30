@@ -43,11 +43,23 @@ interface RecoveryCenter {
 
     suspend fun preview(): RescuePreview
 
-    /** Saves everything to [target], clears the app and restores the file. Clears nothing before the file is known to be good. */
-    suspend fun repair(password: String, target: Uri, isClearingWebsites: Boolean, onStep: (RepairStep) -> Unit): RepairResult
+    /** True when the backup password from the settings can be used. */
+    suspend fun hasSavedPassword(): Boolean
 
-    /** Replaces everything with a backup that exists already. */
-    suspend fun restoreFile(password: String, source: Uri, onStep: (RepairStep) -> Unit): RepairResult
+    /** True when the backup password from the settings opens [source]. */
+    suspend fun savedPasswordOpens(source: Uri): Boolean
+
+    /**
+     * Saves everything to [target], clears the app and restores the file. Clears nothing before the file is known to be good.
+     * @param password null for the backup password from the settings
+     */
+    suspend fun repair(password: String?, target: Uri, isClearingWebsites: Boolean, onStep: (RepairStep) -> Unit): RepairResult
+
+    /**
+     * Replaces everything with a backup that exists already.
+     * @param password null for the backup password from the settings
+     */
+    suspend fun restoreFile(password: String?, source: Uri, onStep: (RepairStep) -> Unit): RepairResult
 
     /** Clears everything. */
     suspend fun startFresh(onStep: (RepairStep) -> Unit): RepairResult

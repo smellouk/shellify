@@ -50,6 +50,8 @@ class RecoveryViewModelTest {
         locked(Unlock.NOTHING)
         coEvery { center.preview() } returns preview
         coEvery { center.repair(any(), any(), any(), any()) } returns RepairResult.Done(2)
+        coEvery { center.hasSavedPassword() } returns false
+        coEvery { center.savedPasswordOpens(any()) } returns false
         coEvery { center.isAppPassword(any()) } answers { firstArg<String>() == "right" }
     }
 
@@ -136,7 +138,8 @@ class RecoveryViewModelTest {
         it.review()
         assertEquals(preview, it.uiState.value.preview)
         assertEquals(RecoveryStep.REVIEW, it.uiState.value.step)
-        it.chooseBackupPassword()
+        it.choosePlace()
+        assertEquals(RecoveryDialog.BACKUP_PASSWORD, it.uiState.value.dialog)
         it.setBackupPassword("1234")
         assertEquals(listOf<RecoveryCommand>(RecoveryCommand.ChooseBackupTarget), commands)
         coVerify(exactly = 0) { center.repair(any(), any(), any(), any()) }
@@ -145,6 +148,39 @@ class RecoveryViewModelTest {
         assertEquals(RecoveryStep.DONE, it.uiState.value.step)
         assertEquals(2, it.uiState.value.restoredApps)
         verify { center.allowStart() }
+    }
+
+    @Test
+    fun `the saved backup password is used without asking`() {
+        coEvery { center.hasSavedPassword() } returns true
+        test {
+            it.review()
+            assertTrue(it.uiState.value.isUsingSavedPassword)
+            it.choosePlace()
+            assertNull(it.uiState.value.dialog)
+            assertEquals(listOf<RecoveryCommand>(RecoveryCommand.ChooseBackupTarget), commands)
+            it.repair(file)
+            coVerify { center.repair(null, file, false, any()) }
+        }
+    }
+
+    @Test
+    fun `another password replaces the saved one`() {
+        coEvery { center.hasSavedPassword() } returns true
+        test {
+            it.review()
+            it.chooseBackupPassword()
+            it.setBackupPassword("1234")
+            assertFalse(it.uiState.value.isUsingSavedPassword)
+            it.repair(file)
+            coVerify { center.repair("1234", file, false, any()) }
+        }
+    }
+
+    @Test
+    fun `a place without any password changes nothing`() = test {
+        it.repair(file)
+        coVerify(exactly = 0) { center.repair(any(), any(), any(), any()) }
     }
 
     @Test
@@ -259,6 +295,38 @@ class RecoveryViewModelTest {
             verify(exactly = 0) { center.allowStart() }
             it.leaveFailure()
             assertEquals(RecoveryStep.RESULT, it.uiState.value.step)
+        }
+    }
+
+    @Test
+    fun `a file that the saved password opens is restored without asking`() {
+        coEvery { center.savedPasswordOpens(file) } returns true
+        coEvery { center.restoreFile(any(), any(), any()) } returns RepairResult.Done(2)
+        test {
+            it.askToRestoreFile()
+            it.confirmRestoreFile()
+            it.setBackupFile(file)
+            coVerify { center.restoreFile(null, file, any()) }
+            assertEquals(RecoveryStep.DONE, it.uiState.value.step)
+            assertFalse(it.uiState.value.isBusy)
+        }
+    }
+
+    @Test
+    fun `a file that the saved password does not open asks for its password`() = test {
+        it.setBackupFile(file)
+        assertEquals(RecoveryDialog.FILE_PASSWORD, it.uiState.value.dialog)
+        coVerify(exactly = 0) { center.restoreFile(any(), any(), any()) }
+    }
+
+    @Test
+    fun `the saved password is not used when the app lock could not be checked`() {
+        locked(Unlock.IMPOSSIBLE)
+        coEvery { center.savedPasswordOpens(any()) } returns true
+        test {
+            it.setBackupFile(file)
+            assertEquals(RecoveryDialog.FILE_PASSWORD, it.uiState.value.dialog)
+            coVerify(exactly = 0) { center.savedPasswordOpens(any()) }
         }
     }
 

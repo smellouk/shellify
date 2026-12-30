@@ -77,6 +77,8 @@
     <string name="recovery_lost_security">App password and security settings</string>
     <string name="recovery_lost_backup">Backup settings</string>
     <string name="recovery_lost_logins">Saved logins</string>
+    <string name="recovery_saved_password">Encrypted with your backup password</string>
+    <string name="recovery_other_password">Tap to use another password</string>
     <string name="recovery_certificates_body">Not part of the backup. Websites that need a certificate ask you to choose it again.</string>
     <string name="recovery_websites">Clear website data too</string>
     <string name="recovery_websites_body">Signs you out of all websites. Only needed when a repair without it did not help.</string>

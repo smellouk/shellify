@@ -87,28 +87,40 @@ class RecoveryViewModel(private val center: RecoveryCenter) : ViewModel() {
     fun review() = unlocked {
         busy {
             val preview = runCatching { center.preview() }.getOrNull()
+            val hasSavedPassword = runCatching { center.hasSavedPassword() }.getOrDefault(false)
+            backupPassword = null
             _uiState.update {
-                it.copy(step = RecoveryStep.REVIEW, preview = preview, isClearingWebsites = it.isWebsiteDataSuspect)
+                it.copy(
+                    step = RecoveryStep.REVIEW,
+                    preview = preview,
+                    isClearingWebsites = it.isWebsiteDataSuspect,
+                    isUsingSavedPassword = hasSavedPassword,
+                )
             }
         }
     }
 
     fun setClearingWebsites(isClearing: Boolean) = _uiState.update { it.copy(isClearingWebsites = isClearing) }
 
+    /** Asks for a password only when the settings have none. */
+    fun choosePlace() {
+        if (_uiState.value.isUsingSavedPassword) _commands.tryEmit(RecoveryCommand.ChooseBackupTarget) else chooseBackupPassword()
+    }
+
     fun chooseBackupPassword() = show(RecoveryDialog.BACKUP_PASSWORD)
 
     fun setBackupPassword(password: String) {
         backupPassword = password
-        closeDialog()
+        _uiState.update { it.copy(dialog = null, isUsingSavedPassword = false) }
         _commands.tryEmit(RecoveryCommand.ChooseBackupTarget)
     }
 
     /** @param target null when the user did not choose a place */
     fun repair(target: Uri?) {
-        // Without a password when Android ended this process while the user was choosing. Nothing has changed then.
-        val password = backupPassword ?: return
-        if (target == null) return
         val state = _uiState.value
+        val password = backupPassword
+        // Without any password when Android ended this process while the user was choosing. Nothing has changed then.
+        if (target == null || (password == null && !state.isUsingSavedPassword)) return
         work(RepairStep.entries) { center.repair(password, target, state.isClearingWebsites, it) }
     }
 
@@ -122,10 +134,19 @@ class RecoveryViewModel(private val center: RecoveryCenter) : ViewModel() {
 
     fun setBackupFile(source: Uri?) {
         backupFile = source ?: return
-        show(RecoveryDialog.FILE_PASSWORD)
+        // Whoever could not open the app lock has to know the password.
+        if (!_uiState.value.isUnlocked) return show(RecoveryDialog.FILE_PASSWORD)
+        busy {
+            if (runCatching { center.savedPasswordOpens(source) }.getOrDefault(false)) {
+                restoreFile(password = null)
+            } else {
+                show(RecoveryDialog.FILE_PASSWORD)
+            }
+        }
     }
 
-    fun restoreFile(password: String) {
+    /** @param password null for the one from the settings */
+    fun restoreFile(password: String?) {
         val source = backupFile ?: return
         closeDialog()
         work(RepairStep.entries - RepairStep.SAVING) { center.restoreFile(password, source, it) }

@@ -108,6 +108,12 @@ class RecoveryScreenScreenshotTest {
     fun review() = capture(result(Cause.DATABASE_DAMAGED).copy(step = RecoveryStep.REVIEW, preview = preview))
 
     @Test
+    @Config(qualifiers = "w411dp-h1200dp-xhdpi")
+    fun review_savedPassword() = capture(
+        result(Cause.DATABASE_DAMAGED).copy(step = RecoveryStep.REVIEW, preview = preview, isUsingSavedPassword = true),
+    )
+
+    @Test
     fun review_dark() = capture(result(Cause.DATABASE_DAMAGED).copy(step = RecoveryStep.REVIEW, preview = preview), ThemeMode.DARK)
 
     @Test

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Cookie
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Search
@@ -43,6 +44,7 @@ class RecoveryActions(
     val onReview: () -> Unit = {},
     val onClearingWebsitesChange: (Boolean) -> Unit = {},
     val onChoosePlace: () -> Unit = {},
+    val onOtherPassword: () -> Unit = {},
     val onBackupPassword: (String) -> Unit = {},
     val onRestoreFile: () -> Unit = {},
     val onConfirmRestoreFile: () -> Unit = {},
@@ -170,26 +172,35 @@ private fun ReviewPage(state: RecoveryUiState, actions: RecoveryActions) {
         RowSection(stringResource(R.string.recovery_section_lost), lostRows(preview))
         RowSection(
             stringResource(UiR.string.global_settings_encrypted_backup),
-            listOf(
-                {
+            buildList<@Composable () -> Unit> {
+                if (state.isUsingSavedPassword) add { SavedPasswordRow(actions) }
+                add {
                     RecoveryRow(
                         Icons.Rounded.Lock,
                         stringResource(UiR.string.global_settings_backup_session_warning_title),
                         stringResource(UiR.string.global_settings_backup_session_warning_body),
                     )
-                },
-                {
+                }
+                add {
                     RecoveryRow(
                         Icons.Rounded.Badge,
                         stringResource(UiR.string.settings_client_certificates),
                         stringResource(R.string.recovery_certificates_body),
                     )
-                },
-                { WebsiteDataRow(state, actions) },
-            ),
+                }
+                add { WebsiteDataRow(state, actions) }
+            },
         )
     }
 }
+
+@Composable
+private fun SavedPasswordRow(actions: RecoveryActions) = RecoveryRow(
+    Icons.Rounded.Key,
+    stringResource(R.string.recovery_saved_password),
+    stringResource(R.string.recovery_other_password),
+    actions.onOtherPassword,
+)
 
 @Composable
 private fun SavedSection(preview: RescuePreview) = RowSection(

@@ -21,6 +21,7 @@ enum class UnlockProblem { WRONG_PASSWORD, TOO_MANY_ATTEMPTS }
  * @property isUnlocked true when apps may be named, saved and changed
  * @property isBusy true during a short task on a screen that stays
  * @property triedFixes the fixes that ran already. What they did not solve needs the full repair.
+ * @property isUsingSavedPassword true when the new backup gets the backup password from the settings
  * @property isFixed true when a small fix was enough, false after a full repair
  */
 data class RecoveryUiState(
@@ -34,6 +35,7 @@ data class RecoveryUiState(
     val unlockProblem: UnlockProblem? = null,
     val preview: RescuePreview? = null,
     val isClearingWebsites: Boolean = false,
+    val isUsingSavedPassword: Boolean = false,
     val steps: List<RepairStep> = emptyList(),
     val currentStep: RepairStep? = null,
     val isFixed: Boolean = false,

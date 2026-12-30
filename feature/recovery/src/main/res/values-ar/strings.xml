@@ -77,6 +77,8 @@
     <string name="recovery_lost_security">كلمة مرور التطبيق وإعدادات الأمان</string>
     <string name="recovery_lost_backup">إعدادات النسخ الاحتياطي</string>
     <string name="recovery_lost_logins">بيانات الدخول المحفوظة</string>
+    <string name="recovery_saved_password">مشفَّرة بكلمة مرور النسخ الاحتياطي</string>
+    <string name="recovery_other_password">اضغط لاستخدام كلمة مرور أخرى</string>
     <string name="recovery_certificates_body">ليست جزءًا من النسخة الاحتياطية. ستطلب منك المواقع التي تحتاج إلى شهادة اختيارها من جديد.</string>
     <string name="recovery_websites">مسح بيانات المواقع أيضًا</string>
     <string name="recovery_websites_body">يسجّل خروجك من كل المواقع. لا تحتاجه إلا إذا لم يفد الإصلاح من دونه.</string>
