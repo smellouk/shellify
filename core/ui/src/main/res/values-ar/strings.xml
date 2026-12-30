@@ -499,6 +499,8 @@
     <string name="whats_new_changed_user_agent_body">لم يكن للاختيار في الإعدادات أي تأثير من قبل. إذا ظهر موقع بشكل مختلف، فغيّر عميل المستخدم في إعدادات ذلك التطبيق.</string>
     <string name="whats_new_changed_tor_title">Tor لكل تطبيقات GeckoView</string>
     <string name="whats_new_changed_tor_body">بمجرد فتح تطبيق Tor، تستخدم تطبيقات GeckoView الأخرى شبكة Tor أيضاً إلى أن يُغلق Shellify. وقد تصبح أبطأ.</string>
+    <string name="whats_new_changed_tor_privacy_title">خصوصية أفضل في تطبيقات Tor</string>
+    <string name="whats_new_changed_tor_privacy_body">حصلت تطبيقات Tor على إصلاحين للخصوصية. ولم تعد بعض مقاطع الفيديو تعمل فيها.</string>
     <string name="whats_new_shared_sign_in_title">تسجيل دخول مشترك</string>
     <string name="whats_new_shared_sign_in_body">سجّل الدخول مرة واحدة لفئة كاملة. فعّل الخيار في الفئة لتتشارك تطبيقاتها تسجيل الدخول، وتبقى كل التطبيقات الأخرى منفصلة.</string>
     <string name="whats_new_downloads_title">التنزيل والرفع</string>

@@ -474,6 +474,20 @@ class WebViewViewModelPendingLinkTest {
     }
 
     @Test
+    fun `link opened through Tor does not reach the session without Tor`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        torState.value = TorState.Ready
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        vm.onPartitionLeft()
+
+        assertNull(vm.linkForNextSession)
+        activity.cancel()
+    }
+
+    @Test
     fun `link still waiting in incognito opens in the normal session`() = scope.runTest {
         val incognito = createViewModel(app.copy(alwaysIncognito = true, lockType = LockType.SYSTEM))
         val before = startActivity(incognito, LINK)

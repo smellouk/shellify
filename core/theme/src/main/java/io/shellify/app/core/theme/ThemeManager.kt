@@ -201,7 +201,10 @@ class ThemeManager(private val context: Context) {
          * Bump this when a new batch of features ships.
          * Existing users whose stored version is lower will see the "What's New" screen once.
          */
-        const val CURRENT_WHATS_NEW_VERSION = 3
+        const val CURRENT_WHATS_NEW_VERSION = 4
+
+        /** Who has seen this version knows the news of 1.5.0, so the screen leaves them out. */
+        const val WHATS_NEW_VERSION_1_5_0 = 3
     }
 
     /** Reads a restored DataStore file and applies its contents to the live DataStore instance. */

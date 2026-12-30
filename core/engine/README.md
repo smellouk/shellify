@@ -360,6 +360,8 @@ GeckoView allows one `GeckoRuntime` per process and has no proxy setting per ses
 - There is no way back after that: not when the last Tor app closes, not when Tor is switched off for it, not when the daemon fails. A closed app leaves service workers and unfinished requests behind (measured: up to a minute after closing), and Gecko sends those by whatever route is set at that moment.
 - The preferences go to Gecko's default branch, which is not saved in the profile: a process killed in Tor mode starts again with a direct route.
 - In Tor mode WebRTC, WebTransport and HTTP/3 are off, because they use UDP, which Tor cannot carry. This also applies to plain apps.
+- Native HLS video (`media.hls.enabled`) and speech synthesis (`media.webspeech.synth.enabled`) are off as well, because Gecko hands them to Java or to another app, and those do not use its proxy. A video whose address is an `.m3u8` playlist therefore does not play in Tor mode. Sites that play it with a script such as hls.js should work, because Gecko loads the parts itself.
+- Before Gecko is updated, look for code that connects without Gecko's proxy (Java networking in the AAR, other apps that get data of a page) and add its preference to `udpPrefs`.
 - Do not go back to the JVM properties `socksProxyHost`/`socksProxyPort`: Gecko reads them again for each connection, so clearing them for a plain app sent the traffic of open Tor apps out directly.
 - Loopback addresses are never proxied, which is Gecko's default.
 

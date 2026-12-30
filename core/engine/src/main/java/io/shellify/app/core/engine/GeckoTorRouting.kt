@@ -162,11 +162,16 @@ class GeckoTorRouting internal constructor(
             ) + udpPrefs(isAllowed = true)
         }
 
-        // These use UDP, which a SOCKS proxy to Tor cannot carry, so they would go around it.
+        /** What would reach the internet without the proxy of Gecko, which has all of it on by itself. */
         private fun udpPrefs(isAllowed: Boolean): List<Pair<String, Any>> = listOf(
+            // These use UDP, which a SOCKS proxy to Tor cannot carry.
             "media.peerconnection.enabled" to isAllowed,
             "network.webtransport.enabled" to isAllowed,
             "network.http.http3.enable" to isAllowed,
+            // Gecko hands the address of an HLS video to ExoPlayer, which is Java and does not know its proxy.
+            "media.hls.enabled" to isAllowed,
+            // The text goes to the speech engine of the device, another app that may send it to its own server.
+            "media.webspeech.synth.enabled" to isAllowed,
         )
     }
 }
