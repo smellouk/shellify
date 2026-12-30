@@ -12,7 +12,7 @@
 - Allow the user to override any auto-detected value.
 - Assign the app to a category (or leave it uncategorized) via a dropdown fed by `GetCategoriesUseCase`; persisted as `WebApp.categoryId`.
 - Let the user pick an icon from the bundled Simple Icons catalogue or supply a custom URL.
-- Persist the result via `SaveWebApp` use case and return to the previous screen.
+- Persist a new app via the `SaveWebApp` use case, and an edited one via `UpdateWebApp`, which keeps what the form does not show (such as the proxy), and return to the previous screen.
 - Support deep-link entry (`shellify://add?url=...`) for share-into-Shellify flows.
 
 ## Key Classes / Files
@@ -23,6 +23,7 @@
 class AddViewModel(
     private val pwaAnalyzer: PwaAnalyzer,
     private val saveWebApp: SaveWebApp,
+    private val updateWebApp: UpdateWebApp,
     private val getWebAppById: GetWebAppById,
 ) : ViewModel()
 ```

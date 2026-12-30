@@ -19,7 +19,7 @@
 ```kotlin
 class ShortcutsViewModel(
     private val getWebApps: GetWebApps,
-    private val saveWebApp: SaveWebApp,
+    private val updateWebApp: UpdateWebApp,
     private val pwaShortcutManager: PwaShortcutManager,
     private val shortcutIconBuilder: ShortcutIconBuilder,
 ) : ViewModel()
@@ -30,7 +30,7 @@ class ShortcutsViewModel(
 | Shortcut list | `StateFlow<List<WebApp>>`: `GetWebApps` filtered by `webApp.hasShortcut == true` |
 | Open | Emits `NavigateToWebView(webApp.id)` one-shot effect |
 | Recreate shortcut | `shortcutIconBuilder.build(webApp)` → `pwaShortcutManager.createShortcut(webApp, icon)` |
-| Remove shortcut | `pwaShortcutManager.removeShortcut(webApp.id)` → `saveWebApp(webApp.copy(hasShortcut = false))` → list updates automatically |
+| Remove shortcut | `pwaShortcutManager.removeShortcut(webApp.id)` → `updateWebApp(webApp.id) { it.copy(hasLauncherShortcut = false) }` → list updates automatically |
 
 ### `ShortcutsScreen`
 
@@ -98,7 +98,7 @@ flowchart TD
     PSM --> AndroidSM[ShortcutManagerCompat\nAndroid system]
 
     REM --> PSM2[PwaShortcutManager\n.removeShortcut]
-    PSM2 --> SW[SaveWebApp\nhasShortcut = false]
+    PSM2 --> SW[UpdateWebApp\nhasLauncherShortcut = false]
     SW --> DB[(core:database)]
 
     DB -->|StateFlow update| SS

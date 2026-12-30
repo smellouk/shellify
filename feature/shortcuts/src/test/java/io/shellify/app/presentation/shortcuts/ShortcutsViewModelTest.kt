@@ -9,6 +9,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
+import io.shellify.app.core.iconpack.SimpleIconEntry
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
 import io.shellify.app.core.pwa.FaviconFetcher
@@ -16,9 +17,14 @@ import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.core.shortcut.ShortcutIconBuilder
 import io.shellify.app.core.shortcut.SvgIconRenderer
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.IconSource
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +54,7 @@ class ShortcutsViewModelTest {
     private val context = mockk<Context>(relaxed = true)
     private val getWebApps = mockk<GetWebAppsUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val analyzer = mockk<PwaAnalyzer>(relaxed = true)
     private val faviconFetcher = mockk<FaviconFetcher>(relaxed = true)
     private val simpleIconsManager = mockk<SimpleIconsManager>(relaxed = true)
@@ -71,7 +78,11 @@ class ShortcutsViewModelTest {
         coEvery { SvgIconRenderer.render(any(), any(), any(), any(), any()) } returns null
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)
         coEvery { saveWebApp(any()) } returns 1L
-        viewModel = ShortcutsViewModel(context, getWebApps, saveWebApp, analyzer, faviconFetcher, simpleIconsManager)
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebApps().first().find { it.id == firstArg() }?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
+        viewModel = ShortcutsViewModel(context, getWebApps, updateWebApp, analyzer, faviconFetcher, simpleIconsManager)
         viewModel.awaitBackgroundWork()
     }
 
@@ -189,7 +200,7 @@ class ShortcutsViewModelTest {
     @Test
     fun `isIconPackAvailable is false when SimpleIconsManager state is NotImported`() {
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)
-        val vm = ShortcutsViewModel(context, getWebApps, saveWebApp, analyzer, faviconFetcher, simpleIconsManager)
+        val vm = ShortcutsViewModel(context, getWebApps, updateWebApp, analyzer, faviconFetcher, simpleIconsManager)
         vm.awaitBackgroundWork()
         assertFalse(vm.uiState.value.isIconPackAvailable)
     }
@@ -197,7 +208,7 @@ class ShortcutsViewModelTest {
     @Test
     fun `isIconPackAvailable is true when SimpleIconsManager state is Imported`() {
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.Imported(iconCount = 3000))
-        val vm = ShortcutsViewModel(context, getWebApps, saveWebApp, analyzer, faviconFetcher, simpleIconsManager)
+        val vm = ShortcutsViewModel(context, getWebApps, updateWebApp, analyzer, faviconFetcher, simpleIconsManager)
         vm.awaitBackgroundWork()
         assertTrue(vm.uiState.value.isIconPackAvailable)
     }
@@ -263,5 +274,28 @@ class ShortcutsViewModelTest {
         viewModel.refreshIconFromSource()
 
         assertTrue(runBlocking { withTimeout(2_000) { saved.await() } }.useTor)
+    }
+
+    @Test
+    fun `a shortcut that is changed after the list was loaded keeps the route set meanwhile`() {
+        val proxy = CustomProxy(ProxyType.SOCKS5, "proxy.test", 1080)
+        val icon = IconSource.SvgIcon("mail", "#000000", "/icon.png")
+        val saved = CopyOnWriteArrayList<WebApp>()
+        coEvery { saveWebApp(any()) } answers { saved += firstArg<WebApp>(); 1L }
+        coEvery { SvgIconRenderer.render(any(), any(), any(), any(), any()) } returns icon
+        every { getWebApps() } returns flowOf(listOf(testApp.copy(customProxy = proxy)))
+
+        viewModel.showIconSheet(testItem)
+        viewModel.applyPackIcon(SimpleIconEntry("mail", "Mail", "000000"), 0)
+        viewModel.awaitBackgroundWork()
+        viewModel.createShortcut(testApp)
+        viewModel.showRemove(testItem)
+        viewModel.confirmRemove()
+        viewModel.awaitBackgroundWork()
+
+        assertEquals(3, saved.size)
+        assertEquals(listOf(proxy), saved.map { it.customProxy }.distinct())
+        assertEquals(icon, saved.first().iconSource)
+        assertEquals(listOf(true, false), saved.drop(1).map { it.hasLauncherShortcut })
     }
 }

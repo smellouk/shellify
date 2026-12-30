@@ -20,10 +20,12 @@ import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.core.ui.R as CoreUiR
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -46,6 +48,7 @@ class GlobalSettingsViewModelTest {
     private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
     private val getWebApps = mockk<GetWebAppsUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val passwordManager = mockk<PasswordManager>(relaxed = true)
     private val backupSettings = mockk<BackupSettings>(relaxed = true)
     private val backupManager = mockk<BackupManager>(relaxed = true)
@@ -79,6 +82,10 @@ class GlobalSettingsViewModelTest {
         every { notificationManager.notificationChannels } returns emptyList()
         every { getWebApps() } returns flowOf(emptyList())
         coEvery { saveWebApp(any()) } returns 0L
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebApps().first().find { it.id == firstArg() }?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
         every { context.getString(CoreUiR.string.settings_backup_error_no_password) } returns
             "Set a backup password first"
         every { context.getString(CoreUiR.string.settings_backup_error_no_folder) } returns
@@ -94,7 +101,7 @@ class GlobalSettingsViewModelTest {
             themeManager = themeManager,
             dataCleaner = dataCleaner,
             getWebApps = getWebApps,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
             backupSettings = backupSettings,
             backupManager = backupManager,
@@ -227,7 +234,7 @@ class GlobalSettingsViewModelTest {
             themeManager = themeManager,
             dataCleaner = dataCleaner,
             getWebApps = getWebApps,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
             backupSettings = backupSettings,
             backupManager = backupManager,
@@ -250,7 +257,7 @@ class GlobalSettingsViewModelTest {
             themeManager = themeManager,
             dataCleaner = dataCleaner,
             getWebApps = getWebApps,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
             backupSettings = backupSettings,
             backupManager = backupManager,
@@ -285,7 +292,7 @@ class GlobalSettingsViewModelTest {
             themeManager = themeManager,
             dataCleaner = dataCleaner,
             getWebApps = getWebApps,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
             backupSettings = backupSettings,
             backupManager = backupManager,
@@ -309,7 +316,7 @@ class GlobalSettingsViewModelTest {
             themeManager = themeManager,
             dataCleaner = dataCleaner,
             getWebApps = getWebApps,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
             backupSettings = backupSettings,
             backupManager = backupManager,

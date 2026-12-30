@@ -33,6 +33,9 @@ class WebAppRepositoryImpl(private val dao: WebAppDao) : WebAppRepository {
         }
     }
 
+    override suspend fun update(id: Long, change: (WebApp) -> WebApp): WebApp? =
+        dao.change(id) { change(it.toDomain()).toEntity() }?.toDomain()
+
     override suspend fun delete(app: WebApp) = dao.delete(app.toEntity())
 
     override suspend fun deleteById(id: Long) = dao.deleteById(id)

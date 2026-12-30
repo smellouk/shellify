@@ -22,7 +22,7 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.app.presentation.settings.GlobalSettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -151,10 +151,9 @@ class RemovePasswordClearsLocksTest {
     private fun buildVm(apps: List<WebApp>, captureInto: MutableList<WebApp>): GlobalSettingsViewModel {
         val getWebApps = mockk<GetWebAppsUseCase>()
         every { getWebApps() } returns flowOf(apps)
-        val saveWebApp = mockk<SaveWebAppUseCase>()
-        coEvery { saveWebApp(any<WebApp>()) } answers {
-            captureInto.add(firstArg())
-            firstArg<WebApp>().id
+        val updateWebApp = mockk<UpdateWebAppUseCase>()
+        coEvery { updateWebApp(any(), any()) } answers {
+            secondArg<(WebApp) -> WebApp>()(apps.first { it.id == firstArg() }).also { captureInto.add(it) }
         }
         val themeManager = mockk<ThemeManager>(relaxed = true) {
             every { themeMode } returns flowOf(ThemeMode.SYSTEM)
@@ -176,7 +175,7 @@ class RemovePasswordClearsLocksTest {
             themeManager = themeManager,
             dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true),
             getWebApps = getWebApps,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             passwordManager = passwordManager,
             backupSettings = backupSettings,
             backupManager = mockk<BackupManager>(relaxed = true),

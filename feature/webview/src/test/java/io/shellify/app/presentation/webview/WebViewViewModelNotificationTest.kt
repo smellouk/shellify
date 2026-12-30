@@ -47,6 +47,9 @@ class WebViewViewModelNotificationTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         coEvery { repository.getById(1L) } returns notAskedApp
+        coEvery { repository.update(any(), any()) } coAnswers {
+            repository.getById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { repository.save(it) }
+        }
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
         every { passwordManager.wipeOnFailedAttempts } returns MutableStateFlow(false)
     }

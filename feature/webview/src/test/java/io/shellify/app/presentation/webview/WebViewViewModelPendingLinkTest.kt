@@ -45,6 +45,9 @@ class WebViewViewModelPendingLinkTest {
     private val app = WebApp(id = 1L, name = "App", url = HOME, lockType = LockType.NONE)
     private val repository = mockk<WebAppRepository>(relaxed = true) {
         coEvery { getById(1L) } returns app
+        coEvery { update(any(), any()) } coAnswers {
+            getById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { save(it) }
+        }
     }
     private val torApp = app.copy(useTor = true)
 

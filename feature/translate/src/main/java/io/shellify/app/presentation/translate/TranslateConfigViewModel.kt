@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -19,7 +19,7 @@ data class TranslateConfigUiState(
 class TranslateConfigViewModel(
     private val appId: Long,
     private val getWebAppById: GetWebAppByIdUseCase,
-    private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(TranslateConfigUiState())
@@ -33,9 +33,8 @@ class TranslateConfigViewModel(
 
     private fun update(transform: (WebApp) -> WebApp) {
         val app = _state.value.app ?: return
-        val updated = transform(app)
-        _state.update { it.copy(app = updated) }
-        viewModelScope.launch { saveWebApp(updated) }
+        _state.update { it.copy(app = transform(app)) }
+        viewModelScope.launch { updateWebApp(appId, transform) }
     }
 
     fun setLanguage(lang: TranslateLanguage) = update { it.copy(translateTarget = lang) }

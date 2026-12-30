@@ -25,6 +25,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.core.ui.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -51,6 +52,7 @@ class AddViewModelTest {
     private val getWebAppById = mockk<GetWebAppByIdUseCase>()
     private val getWebAppByName = mockk<GetWebAppByNameUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val getCategories = mockk<GetCategoriesUseCase>()
     private val analyzer = mockk<PwaAnalyzer>(relaxed = true)
     private val faviconFetcher = mockk<FaviconFetcher>(relaxed = true)
@@ -70,6 +72,10 @@ class AddViewModelTest {
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
         coEvery { getWebAppByName(any()) } returns null
         coEvery { saveWebApp(any()) } returns 1L
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebAppById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
     }
 
     @After
@@ -82,6 +88,7 @@ class AddViewModelTest {
         getWebAppById = getWebAppById,
         getWebAppByName = getWebAppByName,
         saveWebApp = saveWebApp,
+        updateWebApp = updateWebApp,
         getCategories = getCategories,
         analyzer = analyzer,
         faviconFetcher = faviconFetcher,
@@ -405,6 +412,7 @@ class AddViewModelTest {
             getWebAppById = getWebAppById,
             getWebAppByName = getWebAppByName,
             saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             getCategories = getCategories,
             analyzer = analyzer,
             faviconFetcher = faviconFetcher,
@@ -504,6 +512,7 @@ class AddViewModelTest {
             getWebAppById = getWebAppById,
             getWebAppByName = getWebAppByName,
             saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             getCategories = getCategories,
             analyzer = analyzer,
             faviconFetcher = faviconFetcher,
@@ -531,6 +540,7 @@ class AddViewModelTest {
             getWebAppById = getWebAppById,
             getWebAppByName = getWebAppByName,
             saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             getCategories = getCategories,
             analyzer = analyzer,
             faviconFetcher = faviconFetcher,
@@ -597,6 +607,22 @@ class AddViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 1) { saveWebApp(match { it.customProxy == proxy }) }
+    }
+
+    @Test
+    fun `editing an app keeps a proxy that was set after the form was opened`() = runTest {
+        val app = WebApp(id = 1L, name = "Example", url = "https://example.com")
+        val proxy = CustomProxy(ProxyType.HTTP, "proxy.test", 3128)
+        coEvery { getWebAppById(1L) } returns app
+        val vm = newVm(appId = 1L)
+        advanceUntilIdle()
+        coEvery { getWebAppById(1L) } returns app.copy(customProxy = proxy)
+
+        vm.setName("Renamed")
+        vm.save()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { saveWebApp(match { it.customProxy == proxy && it.name == "Renamed" }) }
     }
 
     @Test

@@ -20,7 +20,7 @@ import io.shellify.app.domain.usecase.ExportNetworkLogsUseCase
 import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.app.presentation.settings.AppSettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,21 +41,21 @@ import org.junit.runner.RunWith
  * Verifies the per-app control center toggle via AppSettingsViewModel:
  * - Default state has showControlCenter = true
  * - toggleControlCenter() flips the value
- * - SaveWebAppUseCase is called with the updated value
+ * - UpdateWebAppUseCase is called with a change that has the new value
  */
 @RunWith(AndroidJUnit4::class)
 class ControlCenterToggleTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var context: Context
-    private lateinit var saveWebApp: SaveWebAppUseCase
+    private lateinit var updateWebApp: UpdateWebAppUseCase
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         context = ApplicationProvider.getApplicationContext()
-        saveWebApp = mockk()
-        coEvery { saveWebApp(any<WebApp>()) } returns 1L
+        updateWebApp = mockk()
+        coEvery { updateWebApp(any(), any()) } returns null
     }
 
     @After
@@ -84,10 +84,11 @@ class ControlCenterToggleTest {
     }
 
     @Test
-    fun toggleControlCenter_callsSaveWebApp_withUpdatedValue() = runTest {
-        val vm = buildVm(WebApp(id = 1L, name = "A", url = "https://a.test", showControlCenter = true))
+    fun toggleControlCenter_updatesTheStoredApp() = runTest {
+        val app = WebApp(id = 1L, name = "A", url = "https://a.test", showControlCenter = true)
+        val vm = buildVm(app)
         vm.toggleControlCenter()
-        coVerify { saveWebApp(match { !it.showControlCenter }) }
+        coVerify { updateWebApp(1L, match { change -> !change(app).showControlCenter }) }
     }
 
     @Test
@@ -104,7 +105,7 @@ class ControlCenterToggleTest {
         return AppSettingsViewModel(
             appId = app.id,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = mockk(relaxed = true),
             dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true),
             context = context,

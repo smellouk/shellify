@@ -341,7 +341,9 @@ class WebViewViewModelTest {
 
     @Test
     fun `saving an app that runs in a shared space keeps its private isolation id`() = runTest {
-        coEvery { repository.getById(1L) } returns app.copy(isolationId = "private")
+        coEvery { repository.update(1L, any()) } coAnswers {
+            secondArg<(WebApp) -> WebApp>()(app.copy(isolationId = "private")).also { repository.save(it) }
+        }
         val vm = newSharedVm()
         vm.onAdBlockChanged(true)
         coVerify(timeout = 2_000) { repository.save(match { it.isolationId == "private" }) }

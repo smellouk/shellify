@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import io.shellify.app.core.shortcut.PwaShortcutManager
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 
 class CreateShortcutViewModel(
     private val getWebApps: GetWebAppsUseCase,
-    private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     private val buildResult: (WebApp) -> Intent?,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
@@ -52,7 +52,7 @@ class CreateShortcutViewModel(
                 _uiState.update { it.copy(isCreating = false, hasFailed = true) }
                 return@launch
             }
-            saveWebApp(app.copy(hasLauncherShortcut = true))
+            updateWebApp(app.id) { it.copy(hasLauncherShortcut = true) }
             _commands.emit(CreateShortcutCommand.Finish(result))
         }
     }
@@ -64,7 +64,7 @@ class CreateShortcutViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = CreateShortcutViewModel(
             getWebApps = provider.getWebApps,
-            saveWebApp = provider.saveWebApp,
+            updateWebApp = provider.updateWebApp,
             buildResult = { PwaShortcutManager.createShortcutResultIntent(context, it) },
         ) as T
     }

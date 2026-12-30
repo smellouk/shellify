@@ -22,6 +22,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +47,7 @@ class AppSettingsViewModelNotificationTest {
 
     private val getWebAppById = mockk<GetWebAppByIdUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val deleteWebApp = mockk<DeleteWebAppUseCase>()
     private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
     private val context = mockk<Context>(relaxed = true)
@@ -77,6 +79,10 @@ class AppSettingsViewModelNotificationTest {
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)
         coEvery { getWebAppById(42L) } returns testApp
         coEvery { saveWebApp(any()) } returns 42L
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebAppById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
         coEvery { deleteWebApp(any()) } returns Unit
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
         every { context.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockk<NotificationManager>(relaxed = true)
@@ -85,7 +91,7 @@ class AppSettingsViewModelNotificationTest {
         viewModel = AppSettingsViewModel(
             appId = 42L,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = deleteWebApp,
             dataCleaner = dataCleaner,
             context = context,
@@ -125,7 +131,7 @@ class AppSettingsViewModelNotificationTest {
         viewModel = AppSettingsViewModel(
             appId = 42L,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = deleteWebApp,
             dataCleaner = dataCleaner,
             context = context,
@@ -155,7 +161,7 @@ class AppSettingsViewModelNotificationTest {
         viewModel = AppSettingsViewModel(
             appId = 42L,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = deleteWebApp,
             dataCleaner = dataCleaner,
             context = context,
@@ -220,7 +226,7 @@ class AppSettingsViewModelNotificationTest {
         viewModel = AppSettingsViewModel(
             appId = 42L,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = deleteWebApp,
             dataCleaner = dataCleaner,
             context = context,
@@ -267,7 +273,7 @@ class AppSettingsViewModelNotificationTest {
         viewModel = AppSettingsViewModel(
             appId = 42L,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = deleteWebApp,
             dataCleaner = dataCleaner,
             context = context,

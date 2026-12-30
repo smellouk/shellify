@@ -21,7 +21,7 @@ import io.shellify.app.core.theme.ThemeMode
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.core.ui.R as CoreUiR
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +69,7 @@ class GlobalSettingsViewModel(
     private val themeManager: ThemeManager,
     private val dataCleaner: IsolatedDataCleaner,
     private val getWebApps: GetWebAppsUseCase,
-    private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     private val passwordManager: PasswordManager,
     private val backupSettings: BackupSettings,
     private val backupManager: BackupManager,
@@ -248,7 +248,7 @@ class GlobalSettingsViewModel(
                     .filter { it.lockType != LockType.NONE }
                     .forEach { app ->
                         dataCleaner.clearApp(app)
-                        saveWebApp(app.copy(lockType = LockType.NONE))
+                        updateWebApp(app.id) { it.copy(lockType = LockType.NONE) }
                     }
                 passwordManager.clearPassword()
                 _state.update { it.copy(showPasswordDialog = false) }
