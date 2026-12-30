@@ -90,7 +90,7 @@ class AdBlockE2ETest {
     private companion object {
         const val TIMEOUT_S = 30L
 
-        /** Never resolves, so only a blocker can make a request to it succeed. */
+        /** Never resolves, so only a blocker can make a request to it succeed. Asked over HTTPS: plain HTTP is stopped before the blocker. */
         const val FAKE_AD_DOMAIN = "blocked.invalid"
 
         /** Blocked only by a rule of the app itself. */
@@ -102,7 +102,7 @@ class AdBlockE2ETest {
               ad.onload = ad.onerror = done;
               ad.src = '${OWN_PATH}ad.png?' + Math.random();
             });
-            const host = fetch('http://sub.$FAKE_AD_DOMAIN/ad.js', { mode: 'no-cors' }).then(() => 'blocked', () => 'failed');
+            const host = fetch('https://sub.$FAKE_AD_DOMAIN/ad.js', { mode: 'no-cors' }).then(() => 'blocked', () => 'failed');
             Promise.all([host, image]).then(([result]) => fetch('/done', { method: 'POST', body: result }));
             </script>"""
     }
