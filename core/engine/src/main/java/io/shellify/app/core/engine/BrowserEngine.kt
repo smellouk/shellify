@@ -22,6 +22,9 @@ interface BrowserEngine {
      */
     fun applyAdBlock(app: WebApp) {}
 
+    /** Takes over whether [app] may use plain HTTP, for requests from now on. */
+    fun applyAllowHttp(app: WebApp) {}
+
     fun loadUrl(url: String)
     fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)? = null)
     fun canGoBack(): Boolean
@@ -61,4 +64,9 @@ interface BrowserEngine {
      * Returns true if a popup was closed, false if none were open. Default: no popup support.
      */
     fun closeTopPopup(): Boolean = false
+
+    companion object {
+        /** Reported when a page was not opened because it uses plain HTTP and the app does not allow that. */
+        const val ERROR_HTTP_BLOCKED = -10_002
+    }
 }

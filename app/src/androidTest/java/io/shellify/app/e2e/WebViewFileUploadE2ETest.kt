@@ -188,7 +188,8 @@ class WebViewFileUploadE2ETest {
         }
         val url = server.baseUrl + path
         WebViewActivity.webAppOverride = WebApp(name = "Upload Test", url = url, engineType = engine)
-        val scenario = ActivityScenario.launch<WebViewActivity>(WebViewActivity.previewIntent(context, url, "Upload Test"))
+        val intent = WebViewActivity.previewIntent(context, url, "Upload Test", allowHttp = false)
+        val scenario = ActivityScenario.launch<WebViewActivity>(intent)
         assertNotNull("Page must load", server.awaitRequest("GET", path, timeoutSeconds = 30))
         return scenario
     }

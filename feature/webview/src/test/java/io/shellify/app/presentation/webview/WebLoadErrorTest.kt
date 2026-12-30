@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.webview
 
+import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.GeckoViewEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,5 +73,10 @@ class WebLoadErrorTest {
     @Test
     fun `a refused Tor route is recognised by its code`() {
         assertEquals(WebLoadError.TorUnavailable, WebLoadError.from(GeckoViewEngine.ERROR_TOR_ROUTING, "any"))
+    }
+
+    @Test
+    fun `blocked plain HTTP is recognised by its code`() {
+        assertEquals(WebLoadError.HttpBlocked, WebLoadError.from(BrowserEngine.ERROR_HTTP_BLOCKED, "any"))
     }
 }

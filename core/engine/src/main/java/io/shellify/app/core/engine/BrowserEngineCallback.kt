@@ -12,6 +12,13 @@ interface BrowserEngineCallback {
     fun onTitleChanged(title: String?)
     fun onIconReceived(icon: Bitmap?)
     fun onError(errorCode: Int, description: String)
+
+    /**
+     * The user went back from a page reported with [BrowserEngine.ERROR_HTTP_BLOCKED]. The page before it
+     * was never replaced and does not load again, so the host only has to show it.
+     */
+    fun onBlockedPageLeft() {}
+
     fun onSslError(error: String)
     fun onExternalLink(url: String)
     fun onShowCustomView(view: View?, callback: Any?)

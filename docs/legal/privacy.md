@@ -68,7 +68,7 @@ Shellify only communicates with external servers for specific functional purpose
 | Tor routing (if enabled for a web app) | Tor network | Traffic of web apps opened with the GeckoView engine, encrypted between Tor relays |
 | Web content | Any website you choose to open | Governed by that website, not by Shellify |
 
-Requests use HTTPS. The exceptions are localhost and `.onion` sites, which may use HTTP because Tor already encrypts that traffic.
+Requests use HTTPS. The exceptions are localhost and `.onion` sites, which may use HTTP because Tor already encrypts that traffic, and web apps for which you turn on "Allow HTTP". Others on the network can read and change what those apps load over HTTP.
 
 Tor hides your IP address from the websites you open. The website still sees what you do on it.
 

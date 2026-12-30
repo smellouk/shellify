@@ -54,6 +54,8 @@ Every other module depends on `core:domain`, either to consume its models or to 
 
 `ParseWebLinkUseCase` reads a link typed or pasted by the user. It accepts http and https only and adds https when there is no scheme (http for a bare `.onion` host).
 
+`isPlainHttpBlocked(url, allowHttp)` decides whether an address must not be requested because it would go out unencrypted. Every request made for an app has to ask it, since Android can only allow plain HTTP for all of Shellify. `localhost` and its subdomains, `127.0.0.1`, `10.0.2.2` (the computer behind an emulator) and `.onion` hosts are always allowed; `WebApp.allowHttp` allows the rest for one app.
+
 ## Dependencies
 
 ```kotlin

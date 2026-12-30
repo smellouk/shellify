@@ -151,6 +151,8 @@
     <string name="settings_always_incognito_desc">Chaque session est éphémère. Aucune donnée n\'est sauvegardée</string>
     <string name="settings_tracker_blocking">Bloquer les traceurs</string>
     <string name="settings_tracker_blocking_desc">Bloque les domaines de suivi connus en plus des publicités</string>
+    <string name="settings_allow_http">Autoriser HTTP</string>
+    <string name="settings_allow_http_desc">Permet à cette application de charger des pages sans chiffrement. D\'autres personnes sur le réseau peuvent les lire et les modifier</string>
     <string name="settings_adblock">Bloquer les publicités</string>
     <string name="settings_translate">Traduction automatique</string>
     <string name="settings_translate_configure">Configurer la langue</string>
@@ -445,7 +447,7 @@
     <string name="icon_fetch_tor_unavailable">Tor n\'est pas connecté, aucune requête n\'a donc été envoyée. Réessayez dans un instant.</string>
     <string name="error_shortcut_failed">Impossible de créer le raccourci</string>
     <string name="add_url_error_blank">Veuillez entrer une URL</string>
-    <string name="add_url_error_http">Utilisez HTTPS plutôt que HTTP</string>
+    <string name="add_url_error_http">HTTP n\'est pas chiffré. Utilisez HTTPS, ou activez « Autoriser HTTP » ci-dessous</string>
     <string name="add_name_error_blank">Veuillez entrer un nom</string>
     <string name="settings_control_center">Afficher le centre de contrôle</string>
     <string name="webview_error_retry">Réessayer</string>
@@ -461,6 +463,8 @@
     <string name="webview_error_tor_body">La connexion n\'a pas pu passer par Tor, rien n\'a donc été chargé. Réessayez.</string>
     <string name="webview_error_shared_tor_title">Tor n\'est pas connecté</string>
     <string name="webview_error_shared_tor_body">Une application Tor a été utilisée auparavant : vos autres applications GeckoView partagent sa connexion Tor. Réessayez, ou revenez à une connexion directe : fermez toutes les fenêtres de Shellify dans les applications récentes, ou touchez « Arrêter Tor et fermer Shellify » dans la notification de Shellify si elle est affichée.</string>
+    <string name="webview_error_http_title">Cette page utilise HTTP</string>
+    <string name="webview_error_http_body">HTTP n\'est pas chiffré : Shellify n\'a donc pas ouvert la page. Pour l\'ouvrir quand même, activez « Autoriser HTTP » dans les paramètres de cette application, puis réessayez.</string>
     <string name="webview_error_generic_title">Échec du chargement</string>
     <string name="webview_error_generic_body">Une erreur s\'est produite. Réessayez.</string>
     <string name="webview_download_started">Téléchargement de %1$s…</string>

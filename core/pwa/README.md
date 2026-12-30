@@ -129,6 +129,9 @@ Requests about the site of a saved app take the route that `SiteRouter.route(app
 Pass the route to `PwaAnalyzer.analyze` and `FaviconFetcher.fetch`. Both derive their client from the existing one with
 `newBuilder()`. Cancelling the calling coroutine ends a request that is under way.
 
+Both also take `allowHttp`, the setting of the app. Without it no plain HTTP request is sent, also not after a redirect
+(`SiteRequests.kt`). See `isPlainHttpBlocked` in `core/domain/README.md` for the hosts that are always allowed.
+
 On the direct route, `.onion` hosts are never looked up or contacted (`OnionGuard.kt`). This also covers redirects, icon
 addresses from a manifest and a proxy set in the network settings. Google's favicon service is not asked about them on
 any route. An `.onion` address in the form for a **new** app therefore gives no preview, because that app has no Tor

@@ -151,6 +151,8 @@
     <string name="settings_always_incognito_desc">كل جلسة مؤقتة. لا يتم حفظ أي بيانات</string>
     <string name="settings_tracker_blocking">حجب أدوات التتبع</string>
     <string name="settings_tracker_blocking_desc">يحجب نطاقات التتبع المعروفة بالإضافة إلى الإعلانات</string>
+    <string name="settings_allow_http">السماح بـ HTTP</string>
+    <string name="settings_allow_http_desc">يتيح لهذا التطبيق تحميل صفحات دون تشفير. يمكن لآخرين على الشبكة قراءتها وتغييرها</string>
     <string name="settings_adblock">حجب الإعلانات</string>
     <string name="settings_translate">الترجمة التلقائية</string>
     <string name="settings_translate_configure">تكوين اللغة</string>
@@ -445,7 +447,7 @@
     <string name="icon_fetch_tor_unavailable">Tor غير متصل، لذلك لم يُرسَل أي طلب. حاول مرة أخرى بعد قليل.</string>
     <string name="error_shortcut_failed">تعذَّر إنشاء الاختصار</string>
     <string name="add_url_error_blank">يرجى إدخال رابط</string>
-    <string name="add_url_error_http">استخدم HTTPS بدلاً من HTTP</string>
+    <string name="add_url_error_http">HTTP غير مشفّر. استخدم HTTPS، أو فعّل «السماح بـ HTTP» أدناه</string>
     <string name="add_name_error_blank">يرجى إدخال اسم</string>
     <string name="settings_control_center">عرض مركز التحكم</string>
     <string name="webview_error_retry">إعادة المحاولة</string>
@@ -461,6 +463,8 @@
     <string name="webview_error_tor_body">تعذَّر توجيه الاتصال عبر Tor، لذلك لم يُحمَّل أي شيء. أعد المحاولة.</string>
     <string name="webview_error_shared_tor_title">Tor غير متصل</string>
     <string name="webview_error_shared_tor_body">استُخدم تطبيق عبر Tor سابقًا، لذا تشارك تطبيقات GeckoView الأخرى اتصاله. أعد المحاولة، أو عُد إلى الاتصال المباشر: أغلق جميع نوافذ Shellify من التطبيقات الأخيرة، أو انقر على «إيقاف Tor وإغلاق Shellify» في إشعار Shellify إن كان ظاهرًا.</string>
+    <string name="webview_error_http_title">تستخدم هذه الصفحة HTTP</string>
+    <string name="webview_error_http_body">HTTP غير مشفّر، لذا لم يفتح Shellify الصفحة. لفتحها على أي حال، فعّل «السماح بـ HTTP» في إعدادات هذا التطبيق، ثم أعد المحاولة.</string>
     <string name="webview_error_generic_title">فشل تحميل الصفحة</string>
     <string name="webview_error_generic_body">حدث خطأ ما. أعد المحاولة.</string>
     <string name="webview_download_started">جارٍ تنزيل %1$s…</string>

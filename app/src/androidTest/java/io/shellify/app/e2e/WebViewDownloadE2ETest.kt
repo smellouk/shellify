@@ -255,7 +255,8 @@ class WebViewDownloadE2ETest {
         val url = server.baseUrl + "/"
         WebViewActivity.webAppOverride =
             WebApp(name = "Download Test", url = url, engineType = engine, alwaysIncognito = isIncognito)
-        val scenario = ActivityScenario.launch<WebViewActivity>(WebViewActivity.previewIntent(context, url, "Download Test"))
+        val intent = WebViewActivity.previewIntent(context, url, "Download Test", allowHttp = false)
+        val scenario = ActivityScenario.launch<WebViewActivity>(intent)
         assertNotNull("Page must load", server.awaitRequest("GET", "/", timeoutSeconds = 30))
         return scenario
     }

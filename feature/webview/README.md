@@ -29,7 +29,7 @@ class WebViewActivity : AppCompatActivity(), WebViewServiceProvider
 ```kotlin
 WebViewActivity.launchIntent(context, appId)           // a saved app, at its own address
 WebViewActivity.openLinkIntent(context, appId, url)    // a saved app, at a link
-WebViewActivity.previewIntent(context, url, name)      // a temporary app with default settings
+WebViewActivity.previewIntent(context, url, name, allowHttp)  // a temporary app with default settings
 ```
 
 To open a page in a saved app always use `openLinkIntent`. `previewIntent` knows nothing about the app's isolation, engine, privacy settings or lock.
@@ -98,6 +98,10 @@ The control center opens `FindInPageBar` above the page: a text field, the match
 - `WebViewFindInPage` is the view side. It passes the searches to `BrowserEngine` and moves the page below the bar, so that a match at the top of the page stays visible.
 - The searched text is kept in memory only, never in the saved instance state.
 
+**Plain HTTP**
+
+A page that needs *Allow HTTP* shows `WebLoadError.HttpBlocked`, which sends the user to the settings of the app. The Activity reads the stored setting again before each reload and when it returns to the front, so Retry works without reopening the app. Back returns to the page before, which is still loaded (`onBlockedPageLeft`). `BackgroundNotificationService` does not open such a page either. See `core/engine/README.md`.
+
 **Network log**
 
 `NetworkRequestLogger` keeps the requests of the current session in memory and also stores them for the history screen. For always-incognito and Tor apps it stores nothing.
@@ -119,6 +123,7 @@ Files from incognito and Tor apps stay in Downloads after the session ends.
 | Feature | Condition | Call |
 |---|---|---|
 | Ad-block | always | `browserEngine.applyAdBlock(webApp)`; see `core/engine/README.md` for what each engine does |
+| Plain HTTP | always | `browserEngine.applyAllowHttp(webApp)`, set by the engine itself in `createView` |
 | Translation | `webApp.translationConfig.enabled` | `translateBridge.attach(engineView, targetLanguage)` |
 | Fullscreen | `webApp.fullscreen` | `WindowInsetsControllerCompat.hide(SYSTEM_BARS)` |
 | Engine type | `webApp.engineType == GECKO` | swap `GeckoViewEngine` for `SystemWebViewEngine` |
@@ -221,9 +226,9 @@ sequenceDiagram
 
 ## Phase 2 Privacy Additions
 
-### Stealth mode: `applyTaskDescription`
+### Stealth mode
 
-`WebViewActivity.applyTaskDescription(app)` is called from `onResume()`. When `app.stealthMode = true`, the Activity shows generic Shellify branding (`R.string.app_name`, null icon, white background) instead of the PWA's name and icon in Android recents. Per D-01: stealth mode prevents observers from identifying which PWA the user is browsing.
+`WebApp.stealthMode` is stored but not acted on yet: Android recents always show the name and icon of the app (`applyTaskDescription`).
 
 ### Cookie auto-wipe
 
@@ -245,8 +250,7 @@ Both new sessions resolve the user agent again before their first load. A user a
 
 A setting changed here, the notification permission and *wipe and unlock* are saved with `UpdateWebAppUseCase`: one change at a time, in the order they were made, and only that field. The open app is an older copy, so saving it whole would undo what the settings screens saved meanwhile, a lock included.
 
-`WebViewControlCenterSheet` gained two new rows:
-- **Stealth mode**: `Switch` bound to `app.stealthMode`, callback `onStealthModeChanged` → `viewModel.onStealthModeChanged(on)` → saves updated app.
+`WebViewControlCenterSheet` gained a new row:
 - **Open incognito**: clickable row (no Switch), callback `onOpenIncognito` → `startActivity(incognitoIntent(context, pwaApp.url))` in the Activity.
 
 ### Panic button: PRIV-04

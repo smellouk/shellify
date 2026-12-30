@@ -182,7 +182,7 @@ class WebViewLinkActionsE2ETest {
     }
 
     private fun launch(url: String): ActivityScenario<WebViewActivity> =
-        ActivityScenario.launch(WebViewActivity.previewIntent(context, url, APP_NAME))
+        ActivityScenario.launch(WebViewActivity.previewIntent(context, url, APP_NAME, allowHttp = false))
 
     private fun tapAction(@StringRes label: Int) {
         tap(controlsButton)

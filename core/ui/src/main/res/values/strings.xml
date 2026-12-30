@@ -129,7 +129,7 @@
     <string name="add_engine_gecko_error">Error. Retry in Settings</string>
     <string name="settings_engine_gecko_missing">GeckoView not installed</string>
     <string name="add_url_error_blank">Please enter a URL</string>
-    <string name="add_url_error_http">Use HTTPS instead of HTTP</string>
+    <string name="add_url_error_http">HTTP is not encrypted. Use HTTPS, or turn on \"Allow HTTP\" below</string>
     <string name="add_name_error_blank">Please enter a name</string>
 
     <!-- WebView -->
@@ -171,6 +171,8 @@
     <string name="webview_error_tor_body">The connection couldn\'t be routed through Tor, so nothing was loaded. Try again.</string>
     <string name="webview_error_shared_tor_title">Tor is not connected</string>
     <string name="webview_error_shared_tor_body">A Tor app was used earlier, so your other GeckoView apps share its Tor connection. Try again, or go back to a direct connection: close all Shellify windows in the recent apps, or tap \"Stop Tor and close Shellify\" in Shellify\'s notification if it is shown.</string>
+    <string name="webview_error_http_title">This page uses HTTP</string>
+    <string name="webview_error_http_body">HTTP is not encrypted, so Shellify did not open the page. To open it anyway, turn on \"Allow HTTP\" in this app\'s settings, then try again.</string>
     <string name="webview_error_generic_title">Page failed to load</string>
     <string name="webview_error_generic_body">Something went wrong. Try again.</string>
     <string name="webview_download_started">Downloading %1$s…</string>
@@ -200,6 +202,8 @@
     <string name="settings_always_incognito_desc">Every session is ephemeral. No data is saved</string>
     <string name="settings_tracker_blocking">Block trackers</string>
     <string name="settings_tracker_blocking_desc">Blocks known tracking domains in addition to ads</string>
+    <string name="settings_allow_http">Allow HTTP</string>
+    <string name="settings_allow_http_desc">Let this app load pages without encryption. Others on the network can read and change them</string>
     <string name="settings_adblock">Block ads</string>
     <string name="settings_translate">Auto-translate</string>
     <string name="settings_translate_configure">Configure language</string>

@@ -64,6 +64,12 @@ class WebViewErrorScreenScreenshotTest {
     }
 
     @Test
+    fun httpBlocked() {
+        render(WebLoadError.HttpBlocked)
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
     fun generic() {
         render(WebLoadError.Generic("net::ERR_FAILED"))
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)

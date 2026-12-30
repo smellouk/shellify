@@ -68,6 +68,7 @@ data class WebAppEntity(
     @ColumnInfo(name = "cookie_auto_wipe") val cookieAutoWipe: Boolean = false,
     @ColumnInfo(name = "always_incognito") val alwaysIncognito: Boolean = false,
     @ColumnInfo(name = "tracker_blocking_enabled") val trackerBlockingEnabled: Boolean = false,
+    @ColumnInfo(name = "allow_http") val allowHttp: Boolean = false,
     // Tor
     @ColumnInfo(name = "use_tor") val useTor: Boolean = false,
     @ColumnInfo(name = "preserve_tor_identity") val preserveTorIdentity: Boolean = false,

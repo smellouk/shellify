@@ -50,8 +50,8 @@ class OnionGuardTest {
     private val themeManager = mockk<ThemeManager> { every { defaultUaMode } returns flowOf(UserAgentMode.CHROME_MOBILE) }
 
     private suspend fun icon(url: String, client: OkHttpClient = this.client, route: SiteRoute = SiteRoute.Direct): String? {
-        val iconUrl = PwaAnalyzer(client).analyze(url, route).bestIconUrl(url)
-        return FaviconFetcher(RuntimeEnvironment.getApplication(), themeManager, client).fetch(iconUrl, url, "iso", route)
+        val iconUrl = PwaAnalyzer(client).analyze(url, route, allowHttp = true).bestIconUrl(url)
+        return FaviconFetcher(RuntimeEnvironment.getApplication(), themeManager, client).fetch(iconUrl, url, "iso", route, allowHttp = true)
     }
 
     @After

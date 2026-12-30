@@ -15,6 +15,7 @@ import io.shellify.app.data.local.entity.ClientCertificateEntity
 import io.shellify.app.data.local.entity.NotificationEntity
 import io.shellify.app.data.local.entity.WebAppEntity
 import io.shellify.app.data.local.migration.MIGRATION_7_8
+import io.shellify.app.data.local.migration.MIGRATION_8_9
 import io.shellify.app.domain.recovery.DatabaseHealth
 import io.shellify.app.domain.recovery.UnreadableRow
 import kotlinx.coroutines.flow.first
@@ -116,6 +117,7 @@ class DatabaseDoctorImplTest {
     @Test
     fun `a database from before the client certificates is saved and updated`() = runTest {
         change("DROP TABLE client_certificates")
+        dropAllowHttp()
         change("PRAGMA user_version = 7")
         assertEquals(3, doctor.salvage().appCount)
         assertEquals(DatabaseHealth.Healthy, doctor.check())
@@ -210,6 +212,22 @@ class DatabaseDoctorImplTest {
     private fun change(sql: String) =
         SQLiteDatabase.openDatabase(access.file.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.execSQL(sql) }
 
+    // The SQLite of this test cannot drop a column, so the table is built again without it.
+    private fun dropAllowHttp() = SQLiteDatabase.openDatabase(access.file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+        val definitions = db.rawQuery("SELECT sql FROM sqlite_master WHERE tbl_name = 'web_apps' ORDER BY type DESC", null).use {
+            generateSequence { if (it.moveToNext()) it.getString(0) else null }.toList()
+        }
+        val columns = db.rawQuery("SELECT * FROM web_apps LIMIT 0", null).use { it.columnNames.toList() }
+        val kept = (columns - "allow_http").joinToString()
+        db.execSQL("CREATE TABLE saved AS SELECT $kept FROM web_apps")
+        db.execSQL("DROP TABLE web_apps")
+        val older = definitions.map { it.replace("`allow_http` INTEGER NOT NULL, ", "") }
+        assertFalse(older.any { "allow_http" in it })
+        older.forEach(db::execSQL)
+        db.execSQL("INSERT INTO web_apps ($kept) SELECT $kept FROM saved")
+        db.execSQL("DROP TABLE saved")
+    }
+
     private fun overwrite(at: Int, count: Int) = RandomAccessFile(access.file, "rw").use {
         it.seek(at.toLong())
         it.write(ByteArray(count) { 0x5A })
@@ -240,7 +258,7 @@ class DatabaseDoctorImplTest {
 
         override fun openRoom(): AppDatabase = room ?: Room.databaseBuilder(context, AppDatabase::class.java, NAME)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-            .addMigrations(MIGRATION_7_8)
+            .addMigrations(MIGRATION_7_8, MIGRATION_8_9)
             .build().also { room = it }
 
         override fun closeRoom() {

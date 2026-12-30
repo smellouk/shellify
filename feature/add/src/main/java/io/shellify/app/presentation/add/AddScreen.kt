@@ -155,7 +155,7 @@ fun AddScreen(
 
     LaunchedEffect(state.previewUrl) {
         val url = state.previewUrl ?: return@LaunchedEffect
-        context.startActivity(WebViewActivity.previewIntent(context, url, state.name))
+        context.startActivity(WebViewActivity.previewIntent(context, url, state.name, state.allowHttp))
         viewModel.onPreviewed()
     }
 
@@ -310,6 +310,15 @@ fun AddScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(Dimens.cornerLg),
                 )
+
+                if (state.showAllowHttp) {
+                    SubToggleRow(
+                        stringResource(R.string.settings_allow_http),
+                        stringResource(R.string.settings_allow_http_desc),
+                        state.allowHttp,
+                        viewModel::setAllowHttp,
+                    )
+                }
 
                 Spacer(Modifier.height(Dimens.spaceSm))
 

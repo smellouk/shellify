@@ -87,6 +87,21 @@ class AddScreenTest {
     }
 
     @Test
+    fun allowHttp_isOfferedOnlyForAnHttpAddress() {
+        val state = MutableStateFlow(AddUiState(url = "https://example.com"))
+        val viewModel = buildViewModel(state.value)
+        every { viewModel.uiState } returns state
+        composeTestRule.setContent {
+            ShellifyTheme { AddScreen(viewModel = viewModel, onSaved = {}, onBack = {}) }
+        }
+        val label = context.getString(CoreUiR.string.settings_allow_http)
+        composeTestRule.onNodeWithText(label).assertDoesNotExist()
+
+        state.value = AddUiState(url = "http://example.com")
+        composeTestRule.onNodeWithText(label).assertIsDisplayed()
+    }
+
+    @Test
     fun urlField_showsPrefilledUrl() {
         setAddScreen(AddUiState(url = "https://github.com"))
         composeTestRule

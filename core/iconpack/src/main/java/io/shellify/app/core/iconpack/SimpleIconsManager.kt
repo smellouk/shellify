@@ -42,6 +42,8 @@ class SimpleIconsManager(private val context: Context) {
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
+        // Never go from HTTPS to plain HTTP, which Android allows for the whole app.
+        .followSslRedirects(false)
         .build()
 
     val dataFile: File get() = File(context.filesDir, "icon_packs/$DATA_FILE_NAME")

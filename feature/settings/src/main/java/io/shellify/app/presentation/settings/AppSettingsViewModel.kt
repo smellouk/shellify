@@ -187,8 +187,8 @@ class AppSettingsViewModel(
         iconJob = viewModelScope.launch {
             val path = try {
                 siteRouter.route(app) { route ->
-                    val iconUrl = runCatching { analyzer.analyze(url, route).bestIconUrl(url) }.getOrNull()
-                    faviconFetcher.fetch(iconUrl, url, app.isolationId, route)
+                    val iconUrl = runCatching { analyzer.analyze(url, route, app.allowHttp).bestIconUrl(url) }.getOrNull()
+                    faviconFetcher.fetch(iconUrl, url, app.isolationId, route, app.allowHttp)
                 }
             } catch (_: TorUnavailableException) {
                 _state.update { it.copy(isFetchingIcon = false, isTorUnavailable = true) }
@@ -210,6 +210,7 @@ class AppSettingsViewModel(
 
     fun toggleAlwaysIncognito() = update { it.copy(alwaysIncognito = !it.alwaysIncognito) }
     fun toggleTrackerBlocking() = update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }
+    fun toggleAllowHttp() = update { it.copy(allowHttp = !it.allowHttp) }
     fun setTranslateTarget(lang: TranslateLanguage) =
         update { it.copy(translateTarget = lang) }
 

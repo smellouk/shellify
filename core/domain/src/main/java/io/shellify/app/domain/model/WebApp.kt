@@ -50,6 +50,8 @@ data class WebApp(
     val cookieAutoWipe: Boolean = false,
     val alwaysIncognito: Boolean = false,
     val trackerBlockingEnabled: Boolean = false,
+    /** Lets this app load pages over plain HTTP; see [isPlainHttpBlocked]. */
+    val allowHttp: Boolean = false,
     // Tor
     val useTor: Boolean = false,
     val preserveTorIdentity: Boolean = false,

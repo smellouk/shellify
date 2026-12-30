@@ -68,6 +68,19 @@ class DownloadContentTest {
     }
 
     @Test
+    fun `a blocked address is not requested, not even after a redirect`() {
+        val blocked = TestSite { "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok" }
+        val first = TestSite { "HTTP/1.1 302 Found\r\nLocation: ${blocked.url}/f\r\nContent-Length: 0\r\n\r\n" }
+        val isBlocked = { url: String -> url.startsWith(blocked.url) }
+
+        assertFails(http(blocked.url + "/f", isBlocked = isBlocked))
+        assertFails(http(first.url + "/f", isBlocked = isBlocked))
+
+        assertEquals(1, first.requests.size)
+        assertEquals(0, blocked.requests.size)
+    }
+
+    @Test
     fun `http error is a failure`() =
         assertFails(http(TestSite { "HTTP/1.1 403 Forbidden\r\nContent-Length: 2\r\n\r\nno" }.url))
 
@@ -151,8 +164,8 @@ class DownloadContentTest {
 
     // ── Helpers ─────────────────────────────────────────────────────────────────
 
-    private fun http(url: String, page: String? = null, mimeType: String? = null) =
-        HttpContent(url, "Agent/1.0", page, mimeType, cookies)
+    private fun http(url: String, page: String? = null, mimeType: String? = null, isBlocked: (String) -> Boolean = { false }) =
+        HttpContent(url, "Agent/1.0", page, mimeType, cookies, isBlocked)
 
     private fun DownloadContent.read(): String {
         val out = ByteArrayOutputStream()

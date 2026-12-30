@@ -49,7 +49,7 @@ class SiteRequestsTorTest {
     })
 
     private suspend fun SiteRouter.icon(app: WebApp?, url: String): String? = route(app) { route ->
-        fetcher.fetch(analyzer.analyze(url, route).bestIconUrl(url), url, "iso", route)
+        fetcher.fetch(analyzer.analyze(url, route, allowHttp = true).bestIconUrl(url), url, "iso", route, allowHttp = true)
     }
 
     @After
@@ -97,7 +97,7 @@ class SiteRequestsTorTest {
         val url = "http://${site.serverHost}"
         val path = router.route(torApp) { route ->
             site.stopProxy()
-            fetcher.fetch(analyzer.analyze(url, route).bestIconUrl(url), url, "iso", route)
+            fetcher.fetch(analyzer.analyze(url, route, allowHttp = true).bestIconUrl(url), url, "iso", route, allowHttp = true)
         }
 
         assertNull(path)

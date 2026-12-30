@@ -24,6 +24,8 @@ import io.shellify.app.core.webview.WebViewManager
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
+import java.io.ByteArrayInputStream
+import java.net.HttpURLConnection.HTTP_FORBIDDEN
 
 // Extracted so unit tests can verify the main-frame guard and blocked flag without
 // requiring a real WebView or AdBlocker (same pattern used for dispatchNotification).
@@ -81,7 +83,8 @@ class SystemWebViewEngine internal constructor(
     // with the engine even if the page never fires onCloseWindow.
     private val popups = mutableListOf<WebView>()
 
-    private val downloads = SystemWebViewDownloads { storedCallback?.onDownload(it) ?: it.discard() }
+    private val httpGuard = PlainHttpGuard()
+    private val downloads = SystemWebViewDownloads(httpGuard::isBlocked) { storedCallback?.onDownload(it) ?: it.discard() }
     private var isPageScriptInstalled = false
     private var certificates: WebViewClientCertificates? = null
 
@@ -95,6 +98,7 @@ class SystemWebViewEngine internal constructor(
         val certificates = WebViewClientCertificates(ClientCertificateSession.of(app), certificateGuard, callback)
         this.certificates = certificates
         applyAdBlock(app)
+        applyAllowHttp(app)
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate
         val wv = PullAwareWebView(context, gate)
@@ -103,7 +107,7 @@ class SystemWebViewEngine internal constructor(
 
         wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                val result = filter(request)
+                val result = blockPlainHttp(request) ?: filter(request)
                 dispatchInterceptedRequest(
                     url = request.url.toString(),
                     isForMainFrame = request.isForMainFrame,
@@ -124,10 +128,16 @@ class SystemWebViewEngine internal constructor(
                     callback.onExternalLink(url)
                     return true
                 }
-                return false
+                return request.isForMainFrame && httpGuard.stops(url, callback)
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                // Not every load asks shouldOverrideUrlLoading, for example going back or a redirected form.
+                if (httpGuard.stops(url, callback)) {
+                    view.stopLoading()
+                    return
+                }
+                httpGuard.onPageStarted(url)
                 downloads.onPageStarted(view)
                 callback.onPageStarted(url)
             }
@@ -215,7 +225,7 @@ class SystemWebViewEngine internal constructor(
         WebViewManager.configure(popup, userAgent)
         popup.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                filter(request) ?: certificates?.blockForeignAnswer(request.url)
+                blockPlainHttp(request) ?: filter(request) ?: certificates?.blockForeignAnswer(request.url)
 
             override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) {
                 certificates?.onRequest(request) ?: request.ignore()
@@ -227,7 +237,9 @@ class SystemWebViewEngine internal constructor(
                 }
             }
 
-            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) = downloads.onPageStarted(view)
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                if (!stopsPopup(view, url, callback)) downloads.onPageStarted(view)
+            }
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
@@ -235,7 +247,7 @@ class SystemWebViewEngine internal constructor(
                     callback.onExternalLink(url)
                     return true
                 }
-                return false
+                return request.isForMainFrame && stopsPopup(view, url, callback)
             }
 
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
@@ -261,6 +273,15 @@ class SystemWebViewEngine internal constructor(
         }
         popups.add(popup)
         return popup
+    }
+
+    // The error covers the page that opened the popup, and an empty popup would cover the error.
+    private fun stopsPopup(popup: WebView, url: String, callback: BrowserEngineCallback): Boolean {
+        if (!httpGuard.stops(url, callback)) return false
+        popup.stopLoading()
+        // Not right away: WebView is still in the middle of a call to this popup.
+        popup.post { if (popup in popups) closePopup(popup, callback) }
+        return true
     }
 
     private fun closePopup(popup: WebView, callback: BrowserEngineCallback) {
@@ -298,8 +319,22 @@ class SystemWebViewEngine internal constructor(
     private fun filter(request: WebResourceRequest): WebResourceResponse? =
         filter?.let { adBlocker.shouldBlock(request, it.hasTrackerBlocking, it.appRules) }
 
+    override fun applyAllowHttp(app: WebApp) {
+        httpGuard.isAllowed = app.allowHttp
+    }
+
+    // An empty answer, so that nothing is sent.
+    private fun blockPlainHttp(request: WebResourceRequest): WebResourceResponse? =
+        if (httpGuard.isBlocked(request.url.toString())) {
+            WebResourceResponse("text/plain", "utf-8", HTTP_FORBIDDEN, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        } else {
+            null
+        }
+
     override fun loadUrl(url: String) {
         val view = webView ?: return
+        if (httpGuard.stops(url, storedCallback)) return
+        httpGuard.onPageStarted(url)
         // Not in createView: touching the page before the host sets the isolated profile makes that fail.
         if (!isPageScriptInstalled) downloads.installPageScript(view)
         isPageScriptInstalled = true
@@ -321,12 +356,21 @@ class SystemWebViewEngine internal constructor(
         webView?.evaluateJavascript(script, resultCallback)
     }
 
-    override fun canGoBack() = webView?.canGoBack() ?: false
+    override fun canGoBack() = httpGuard.hasPageBehind(webView?.url) || webView?.canGoBack() ?: false
+
     override fun goBack() {
-        webView?.goBack()
+        if (httpGuard.hasPageBehind(webView?.url)) httpGuard.leave(storedCallback) else webView?.goBack()
     }
 
-    override fun reload() = whenCertificatesAreOwn { it.reload() }
+    override fun reload() {
+        val blockedUrl = httpGuard.blockedUrl
+        when {
+            blockedUrl != null -> loadUrl(blockedUrl)
+            // The switch may have been turned off since this page was opened.
+            httpGuard.stops(webView?.url.orEmpty(), storedCallback) -> Unit
+            else -> whenCertificatesAreOwn { it.reload() }
+        }
+    }
 
     override fun stopLoading() {
         webView?.stopLoading()

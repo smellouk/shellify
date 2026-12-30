@@ -1,7 +1,6 @@
 package io.shellify.app.presentation.add
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.lifecycle.ViewModel
@@ -33,6 +32,7 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.isPlainHttpBlocked
 import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
@@ -57,6 +57,7 @@ data class AddUiState(
     val isSaving: Boolean = false,
     val name: String = "",
     val url: String = "",
+    val allowHttp: Boolean = false,
     val iconPath: String? = null,
     val iconSource: IconSource? = null,
     val themeColor: String? = null,
@@ -105,7 +106,10 @@ data class AddUiState(
     val packIcons: List<SimpleIconEntry> = emptyList(),
     val iconPickerQuery: String = "",
     val isSelectingPackIcon: Boolean = false,
-)
+) {
+    /** The switch only matters for an address that needs it, or to turn it off again. */
+    val showAllowHttp: Boolean get() = allowHttp || isPlainHttpBlocked(url, allowHttp = false)
+}
 
 class AddViewModel(
     private val appId: Long,
@@ -138,11 +142,6 @@ class AddViewModel(
 
     private var originalApp: WebApp? = null
 
-    // Debug builds may load plain-HTTP origins (e.g. http://localhost:8080 for the docs/tools page)
-    // for local development and testing. Release builds keep enforcing HTTPS.
-    private val isDebuggable: Boolean =
-        (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-
     init {
         if (appId != 0L) {
             viewModelScope.launch {
@@ -153,6 +152,7 @@ class AddViewModel(
                         isLoading = false,
                         name = app.name,
                         url = app.url,
+                        allowHttp = app.allowHttp,
                         iconPath = app.iconPath,
                         iconSource = app.iconSource,
                         themeColor = app.themeColor,
@@ -212,6 +212,7 @@ class AddViewModel(
         _state.update { it.copy(name = v, nameError = null, duplicateError = null) }
 
     fun setUrl(v: String) = _state.update { it.copy(url = v, urlError = null) }
+    fun setAllowHttp(v: Boolean) = _state.update { it.copy(allowHttp = v, urlError = null) }
     fun setCategoryId(id: Long?) = _state.update { it.copy(categoryId = id) }
     fun setThemeColor(v: String?) {
         _state.update { it.copy(themeColor = v) }
@@ -276,12 +277,13 @@ class AddViewModel(
     /** Fetches only the icon for the current URL without running full PWA analysis. */
     fun fetchIcon() {
         val url = normalizeAndValidateUrl(_state.value.url) ?: return
+        val allowHttp = _state.value.allowHttp
         _state.update { it.copy(isFetchingIcon = true, analyzeError = null) }
         viewModelScope.launch {
             val path = try {
                 siteRouter.route(savedApp()) { route ->
-                    val iconUrl = runCatching { analyzer.analyze(url, route).bestIconUrl(url) }.getOrNull()
-                    faviconFetcher.fetch(iconUrl, url, _state.value.isolationId, route)
+                    val iconUrl = runCatching { analyzer.analyze(url, route, allowHttp).bestIconUrl(url) }.getOrNull()
+                    faviconFetcher.fetch(iconUrl, url, _state.value.isolationId, route, allowHttp)
                 }
             } catch (_: TorUnavailableException) {
                 onTorUnavailable()
@@ -300,12 +302,14 @@ class AddViewModel(
 
     fun analyze() {
         val rawUrl = normalizeAndValidateUrl(_state.value.url) ?: return
+        val allowHttp = _state.value.allowHttp
         _state.update { it.copy(isAnalyzing = true, analyzeError = null, url = rawUrl) }
         viewModelScope.launch {
             val (manifest, iconPath) = try {
                 siteRouter.route(savedApp()) { route ->
-                    val manifest = runCatching { analyzer.analyze(rawUrl, route) }.getOrNull()
-                    manifest to faviconFetcher.fetch(manifest?.bestIconUrl(rawUrl), rawUrl, _state.value.isolationId, route)
+                    val manifest = runCatching { analyzer.analyze(rawUrl, route, allowHttp) }.getOrNull()
+                    val iconUrl = manifest?.bestIconUrl(rawUrl)
+                    manifest to faviconFetcher.fetch(iconUrl, rawUrl, _state.value.isolationId, route, allowHttp)
                 }
             } catch (_: TorUnavailableException) {
                 onTorUnavailable()
@@ -361,7 +365,7 @@ class AddViewModel(
     // ── Validation ────────────────────────────────────────────────────────────
 
     private fun normalizeAndValidateUrl(raw: String): String? {
-        val trimmed = raw.trim()
+        val trimmed = withLowercaseScheme(raw.trim())
         if (trimmed.isBlank()) {
             _state.update { it.copy(urlError = context.getString(R.string.add_url_error_blank)) }
             return null
@@ -370,28 +374,19 @@ class AddViewModel(
         // traffic is encrypted end-to-end by the Tor circuit. Allow http://*.onion as-is
         // and normalize bare *.onion hostnames to http:// (never https://).
         if (isOnionUrl(trimmed)) {
-            val normalized = if (!trimmed.startsWith("http")) "http://$trimmed" else trimmed
+            val normalized = if (hasWebScheme(trimmed)) trimmed else "http://$trimmed"
             if (!isValidUrl(normalized)) {
                 _state.update { it.copy(urlError = context.getString(R.string.error_invalid_url)) }
                 return null
             }
             return normalized
         }
-        // Debug builds keep an explicit http:// origin as-is (local dev servers, e.g. localhost).
-        if (isDebuggable && trimmed.startsWith("http://")) {
-            if (!isValidUrl(trimmed)) {
-                _state.update { it.copy(urlError = context.getString(R.string.error_invalid_url)) }
-                return null
-            }
-            return trimmed
-        }
-        // Explicitly typed http:// must be upgraded to https before saving.
-        if (trimmed.startsWith("http://")) {
+        if (isPlainHttpBlocked(trimmed, _state.value.allowHttp)) {
             _state.update { it.copy(urlError = context.getString(R.string.add_url_error_http)) }
             return null
         }
-        val normalized = if (!trimmed.startsWith("https://")) "https://$trimmed" else trimmed
-        if (!isValidHttpsUrl(normalized)) {
+        val normalized = if (hasWebScheme(trimmed)) trimmed else "https://$trimmed"
+        if (!isValidUrl(normalized)) {
             _state.update { it.copy(urlError = context.getString(R.string.error_invalid_url)) }
             return null
         }
@@ -407,14 +402,16 @@ class AddViewModel(
         return host.trimEnd('/').endsWith(".onion", ignoreCase = true)
     }
 
+    private fun hasWebScheme(url: String): Boolean =
+        url.startsWith("http://", ignoreCase = true) || url.startsWith("https://", ignoreCase = true)
+
+    // Links from outside may use capitals, which the rest of Shellify does not expect in a saved address.
+    private fun withLowercaseScheme(url: String): String =
+        if (hasWebScheme(url)) url.substringBefore(':').lowercase() + url.dropWhile { it != ':' } else url
+
     private fun isValidUrl(url: String): Boolean = try {
         val parsed = java.net.URL(url)
         parsed.host.isNotEmpty() && !parsed.host.contains(' ')
-    } catch (_: Exception) { false }
-
-    private fun isValidHttpsUrl(url: String): Boolean = try {
-        val parsed = java.net.URL(url)
-        parsed.protocol == "https" && parsed.host.isNotEmpty() && !parsed.host.contains(' ')
     } catch (_: Exception) { false }
 
     private fun validate(): String? {
@@ -527,6 +524,7 @@ class AddViewModel(
             id = appId,
             name = s.name.trim(),
             url = url,
+            allowHttp = s.allowHttp,
             iconSource = s.iconSource,
             themeColor = s.themeColor,
             categoryId = s.categoryId,

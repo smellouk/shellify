@@ -34,6 +34,7 @@ class AddViewModel(
 | Pre-fill | On manifest result: auto-populates all fields; user edits are applied on top |
 | Edit mode | If `webAppId != null` on init: calls `GetWebAppById` and pre-fills from existing `WebApp` |
 | Save | `saveWebApp()` maps UI state → `WebApp` domain model → calls `SaveWebApp` use case → emits `NavigateBack` effect |
+| Plain HTTP | `setAllowHttp(on)`. An address that `isPlainHttpBlocked` stops is not analyzed, previewed or saved until the switch is on. Debug and release builds behave the same |
 | Icon override | `selectIcon(SimpleIcon)` or `setCustomIconUrl(url)` update icon field independently |
 
 ### `AddScreen`
@@ -43,6 +44,7 @@ Top-level Composable.
 | UI element | Behaviour |
 |---|---|
 | URL field + Analyze button | `OutlinedTextField` + `Button`; triggers `viewModel.analyzeUrl()` |
+| Allow HTTP switch | Below the URL field, only for an address that needs it or when it is on (`AddUiState.showAllowHttp`) |
 | Analysis progress | `LinearProgressIndicator` shown while coroutine is running |
 | Icon picker | `LazyVerticalGrid` of Simple Icons + "Custom URL" option; opens `IconPickerSheet` |
 | Name field | Editable; auto-filled from manifest `name` or `short_name` |
@@ -70,7 +72,7 @@ dependencies {
 
 Navigation targets (runtime, not compile-time):
 
-- `feature:webview`: "Run" previews the address in a plain session with default settings, without saving. It is not offered for a saved Tor or always-incognito app (`AddUiState.canPreview`)
+- `feature:webview`: "Run" previews the address in a plain session with default settings and the Allow HTTP switch of the form, without saving. It is not offered for a saved Tor or always-incognito app (`AddUiState.canPreview`)
 
 ## Usage / How to navigate here
 

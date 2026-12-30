@@ -102,6 +102,7 @@ flowchart TD
 | Cache location | `context.cacheDir/simple_icons/simple-icons.zip` |
 | Library version pin | `@latest` (update by deleting cache and re-downloading) |
 | Network requirement | Internet required for first download only |
+| Redirects | Never from HTTPS to HTTP |
 | Offline support | Full offline access after initial download |
 | SVG format | Raw SVG strings, no rasterisation until `SvgIconRenderer` is called |
 

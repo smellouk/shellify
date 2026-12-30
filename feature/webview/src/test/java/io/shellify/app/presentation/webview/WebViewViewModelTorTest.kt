@@ -6,6 +6,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import io.shellify.app.core.isolation.IsolatedDataCleaner
+import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
@@ -531,5 +532,37 @@ class WebViewViewModelTorTest {
 
     private companion object {
         const val LINK = "https://example.onion/linked"
+    }
+
+    @Test
+    fun `a blocked HTTP page is never blamed on Tor, and retry only loads it again`() = testScope.runTest {
+        every { torManager.isSharedByAllApps } returns MutableStateFlow(true)
+        torStateFlow.value = TorState.Error("gave up")
+        val vm = createViewModel(nonTorApp.copy(engineType = EngineType.GECKOVIEW))
+        val commands = mutableListOf<WebViewCommand>()
+        backgroundScope.launch { vm.commands.collect { commands += it } }
+        runCurrent()
+
+        vm.onError(BrowserEngine.ERROR_HTTP_BLOCKED, "")
+        assertEquals(WebLoadError.HttpBlocked, vm.uiState.value.error)
+
+        vm.onRetry()
+        runCurrent()
+        verify(exactly = 0) { torManager.retry() }
+        assertEquals(listOf<WebViewCommand>(WebViewCommand.Reload), commands)
+
+        vm.onError(BrowserEngine.ERROR_HTTP_BLOCKED, "")
+        assertFalse(vm.uiState.value.isRetrying)
+    }
+
+    @Test
+    fun `going back from a blocked HTTP page removes the error`() = testScope.runTest {
+        val vm = createViewModel(nonTorApp)
+        vm.onError(BrowserEngine.ERROR_HTTP_BLOCKED, "")
+
+        vm.onBlockedPageLeft()
+
+        assertEquals(null, vm.uiState.value.error)
+        assertTrue(vm.uiState.value.isPageLoaded)
     }
 }

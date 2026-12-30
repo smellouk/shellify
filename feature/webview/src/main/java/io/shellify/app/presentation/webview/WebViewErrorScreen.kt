@@ -88,6 +88,11 @@ fun WebViewErrorScreen(
             titleRes = R.string.webview_error_shared_tor_title
             bodyRes = R.string.webview_error_shared_tor_body
         }
+        WebLoadError.HttpBlocked -> {
+            icon = Icons.Default.LockOpen
+            titleRes = R.string.webview_error_http_title
+            bodyRes = R.string.webview_error_http_body
+        }
         is WebLoadError.Generic -> {
             icon = Icons.Default.Warning
             titleRes = R.string.webview_error_generic_title

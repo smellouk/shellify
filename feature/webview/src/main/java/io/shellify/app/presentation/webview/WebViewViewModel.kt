@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.shellify.app.core.clientcert.ClientCertificateManager
 import io.shellify.app.core.clientcert.ClientCertificateSession
+import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.GeckoViewEngine
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.TorState
@@ -184,6 +185,12 @@ class WebViewViewModel(
     }
 
     fun onError(code: Int, desc: String) {
+        // Shellify's own decision, so neither Tor nor a missing connection can be the reason.
+        if (code == BrowserEngine.ERROR_HTTP_BLOCKED) {
+            loadFailed = true
+            _uiState.update { it.copy(error = WebLoadError.HttpBlocked, isPageLoaded = true, isRetrying = false) }
+            return
+        }
         // Suppress errors that arrive while the Tor circuit is not yet ready. They indicate
         // SOCKS-proxy unavailability (expected during bootstrapping), not real page failures.
         // The Tor connecting overlay covers the screen during this phase, so surfacing an
@@ -198,6 +205,12 @@ class WebViewViewModel(
         if (isCutOff) hasLoadFailedWithoutTor = true
         val error = if (isCutOff) WebLoadError.SharedTorDown else WebLoadError.from(code, desc)
         _uiState.update { it.copy(error = error, isPageLoaded = true) }
+    }
+
+    /** The page before the blocked one was never replaced, so nothing loads that would clear the error. */
+    fun onBlockedPageLeft() {
+        loadFailed = false
+        _uiState.update { it.copy(error = null, isPageLoaded = true, isRetrying = false) }
     }
 
     fun onSslError(error: String) {
@@ -215,7 +228,7 @@ class WebViewViewModel(
             return
         }
         _uiState.update { it.copy(isRetrying = true) }
-        if (isCutOffWithTor()) {
+        if (_uiState.value.error != WebLoadError.HttpBlocked && isCutOffWithTor()) {
             reconnectSharedTor()
             return
         }

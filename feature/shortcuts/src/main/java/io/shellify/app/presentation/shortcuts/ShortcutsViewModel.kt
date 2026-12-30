@@ -153,8 +153,8 @@ class ShortcutsViewModel(
         // Tor may have been turned on since the list was loaded.
         val app = readAgain(item.app) ?: return IconRefreshState.Error
         val path = siteRouter.route(app) { route ->
-            val iconUrl = runCatching { analyzer.analyze(app.url, route).bestIconUrl(app.url) }.getOrNull()
-            faviconFetcher.fetch(iconUrl, app.url, app.isolationId, route)
+            val iconUrl = runCatching { analyzer.analyze(app.url, route, app.allowHttp).bestIconUrl(app.url) }.getOrNull()
+            faviconFetcher.fetch(iconUrl, app.url, app.isolationId, route, app.allowHttp)
         } ?: return IconRefreshState.Error
         // The request may have taken long enough to change the app's settings, which must not be undone.
         val updated = (readAgain(app) ?: return IconRefreshState.Error).copy(iconSource = IconSource.Path(path))

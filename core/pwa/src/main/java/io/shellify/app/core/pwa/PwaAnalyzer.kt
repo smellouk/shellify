@@ -16,10 +16,17 @@ import java.util.concurrent.TimeUnit
  */
 class PwaAnalyzer(private val client: OkHttpClient) {
 
-    /** @param route get it from [SiteRouter] if the site may belong to a saved app. */
-    suspend fun analyze(rawUrl: String, route: SiteRoute = SiteRoute.Direct): PwaManifest = withContext(Dispatchers.IO) {
+    /**
+     * @param route get it from [SiteRouter] if the site may belong to a saved app.
+     * @param allowHttp whether the app may use plain HTTP.
+     */
+    suspend fun analyze(
+        rawUrl: String,
+        route: SiteRoute = SiteRoute.Direct,
+        allowHttp: Boolean = false,
+    ): PwaManifest = withContext(Dispatchers.IO) {
         val url = rawUrl.trimEnd('/')
-        val routed = client.on(route)
+        val routed = client.on(route, allowHttp)
         val html = routed.load(url, USER_AGENT) { it.body?.string() } ?: return@withContext PwaManifest()
 
         val manifestUrl = extractManifestUrl(html, url)

@@ -91,7 +91,7 @@ class WebViewFindInPageE2ETest {
         }
         val url = server.baseUrl + "/"
         WebViewActivity.webAppOverride = WebApp(name = APP_NAME, url = url, engineType = engine)
-        val scenario = ActivityScenario.launch<WebViewActivity>(WebViewActivity.previewIntent(context, url, APP_NAME))
+        val scenario = ActivityScenario.launch<WebViewActivity>(WebViewActivity.previewIntent(context, url, APP_NAME, allowHttp = false))
         assertNotNull("The page must load", server.awaitRequest("GET", "/", timeoutSeconds = 30))
         tap(hasContentDescription(text(CoreUiR.string.webview_controls_fab_cd)))
         val row = hasText(text(CoreUiR.string.webview_find_in_page))

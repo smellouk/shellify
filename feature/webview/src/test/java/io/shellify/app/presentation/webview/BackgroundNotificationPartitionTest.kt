@@ -166,6 +166,25 @@ class BackgroundNotificationPartitionTest {
     }
 
     @Test
+    fun `an http address loads in the background only if its app allows it`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+
+        val app = webApp(useTor = false).copy(url = "http://example.com")
+        coEvery { provider.getWebAppById(APP_ID) } returns app
+        partition.value = SessionPartition("cat_1", isIncognito = false)
+        waitUntil { opened.size == 2 }
+        settle()
+        verify(exactly = 0) { opened[1].session.loadUri(any<String>()) }
+
+        coEvery { provider.getWebAppById(APP_ID) } returns app.copy(allowHttp = true)
+        partition.value = SessionPartition("cat_2", isIncognito = false)
+        waitUntil { opened.size == 3 }
+        settle()
+        verify(exactly = 1) { opened[2].session.loadUri("http://example.com") }
+    }
+
+    @Test
     fun `the session follows the ad-block switch of its app`() {
         start(useTor = false)
         waitUntil { opened.size == 1 }

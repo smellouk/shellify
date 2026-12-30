@@ -123,6 +123,7 @@ class WebViewActivity : FragmentActivity() {
         const val EXTRA_APP_ID = "app_id"
         const val EXTRA_PREVIEW_URL = "preview_url"
         const val EXTRA_PREVIEW_NAME = "preview_name"
+        const val EXTRA_PREVIEW_ALLOW_HTTP = "preview_allow_http"
 
         /** Page to open first in the saved app named by [EXTRA_APP_ID], instead of its own address. */
         const val EXTRA_LINK_URL = "link_url"
@@ -158,10 +159,11 @@ class WebViewActivity : FragmentActivity() {
         fun openLinkIntent(context: android.content.Context, appId: Long, url: String): Intent =
             launchIntent(context, appId).putExtra(EXTRA_LINK_URL, url)
 
-        fun previewIntent(context: android.content.Context, url: String, name: String): Intent =
+        fun previewIntent(context: android.content.Context, url: String, name: String, allowHttp: Boolean): Intent =
             Intent(context, WebViewActivity::class.java)
                 .putExtra(EXTRA_PREVIEW_URL, url)
                 .putExtra(EXTRA_PREVIEW_NAME, name)
+                .putExtra(EXTRA_PREVIEW_ALLOW_HTTP, allowHttp)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 
         private const val SPLASH_MIN_MS = 500L
@@ -247,6 +249,7 @@ class WebViewActivity : FragmentActivity() {
             previewUrl != null -> WebApp(
                 name = intent.getStringExtra(EXTRA_PREVIEW_NAME) ?: previewUrl,
                 url = previewUrl,
+                allowHttp = intent.getBooleanExtra(EXTRA_PREVIEW_ALLOW_HTTP, false),
             )
             else -> null
         }
@@ -743,6 +746,7 @@ class WebViewActivity : FragmentActivity() {
                         WebViewCommand.Reload -> {
                             userAgentCheck?.join()
                             if (!viewModel.isPartitionLeft) {
+                                applyStoredAllowHttp()
                                 engine.reload()
                                 viewModel.onPageCommandHandled(command)
                             }
@@ -885,6 +889,12 @@ class WebViewActivity : FragmentActivity() {
         viewModel.uiState.value.app?.let(engine::applyAdBlock)
     }
 
+    // For a retry: the error screen sends the user to the settings for this switch.
+    private suspend fun applyStoredAllowHttp() {
+        val openApp = viewModel.uiState.value.app ?: return
+        (application as WebViewServiceProvider).getWebAppById(openApp.id)?.let(engine::applyAllowHttp)
+    }
+
     private var userAgentCheck: Job? = null
 
     // Settings can change while this activity stays open in the background (launching the app again
@@ -897,6 +907,7 @@ class WebViewActivity : FragmentActivity() {
             val partition = provider.observeSessionPartition(openApp.id).first()
             if (partition != null && viewModel.hasLeftPartition(partition)) return@launch
             val stored = provider.getWebAppById(openApp.id) ?: openApp
+            engine.applyAllowHttp(stored)
             if (applyUserAgent(stored) && engine.getCurrentUrl() != null && viewModel.onUserAgentChanged()) engine.reload()
         }
     }
@@ -1062,6 +1073,11 @@ class WebViewActivity : FragmentActivity() {
                 engine.getView()?.visibility = View.INVISIBLE
                 hideSplash()
                 swipeRefreshLayout.isRefreshing = false
+            }
+
+            override fun onBlockedPageLeft() {
+                viewModel.onBlockedPageLeft()
+                engine.getView()?.visibility = View.VISIBLE
             }
 
             override fun onSslError(error: String) {

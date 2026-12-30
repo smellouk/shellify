@@ -8,7 +8,10 @@ import androidx.webkit.WebViewFeature
 import org.json.JSONTokener
 
 /** Turns System WebView's download events into [DownloadRequest]s. Main thread only. */
-internal class SystemWebViewDownloads(private val onDownload: (DownloadRequest) -> Unit) {
+internal class SystemWebViewDownloads(
+    private val isBlocked: (String) -> Boolean,
+    private val onDownload: (DownloadRequest) -> Unit,
+) {
 
     /**
      * [opener] is the WebView that opened [webView] as a popup. A popup that only started a
@@ -55,7 +58,7 @@ internal class SystemWebViewDownloads(private val onDownload: (DownloadRequest) 
     ): DownloadContent = when {
         url.startsWith("blob:", ignoreCase = true) -> BlobContent(page, url)
         url.startsWith("data:", ignoreCase = true) -> DataUrlContent(url)
-        else -> HttpContent(url, userAgent, page.url, mimeType, cookies)
+        else -> HttpContent(url, userAgent, page.url, mimeType, cookies, isBlocked)
     }
 
     private fun jsonString(json: String?): String? =

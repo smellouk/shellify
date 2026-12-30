@@ -97,17 +97,20 @@ class AddScreenScreenshotTest {
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 
+    private fun showState(state: AddUiState) = composeTestRule.setContent {
+        ShellifyTheme { AddScreen(viewModel = buildVm(state), onSaved = {}, onBack = {}) }
+    }
+
     @Test
     fun urlError_httpScheme() {
-        composeTestRule.setContent {
-            ShellifyTheme {
-                AddScreen(
-                    viewModel = buildVm(AddUiState(url = "http://example.com", urlError = "Use HTTPS instead of HTTP")),
-                    onSaved = {},
-                    onBack = {},
-                )
-            }
-        }
+        val error = ApplicationProvider.getApplicationContext<Context>().getString(CoreUiR.string.add_url_error_http)
+        showState(AddUiState(url = "http://example.com", urlError = error))
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun allowHttp_on() {
+        showState(AddUiState(name = "Router", url = "http://192.168.1.1", allowHttp = true))
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 

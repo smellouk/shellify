@@ -76,7 +76,7 @@ You can switch between these files later: install the other one over it, and you
 - **App lock**: password, fingerprint or face, chosen per app
 - **Passkeys** with [a password manager that accepts Shellify](#passkeys)
 - **Client certificates (mTLS)**: choose one that is installed in Android when a site asks for it. With GeckoView, a site that names the certificate authorities it accepts cannot ask; use System WebView for such a site
-- **HTTPS only**: plain HTTP is refused, except on localhost and `.onion` sites
+- **HTTPS by default**: plain HTTP is refused, except on localhost and `.onion` sites. You can allow it for a single app, for example for a device in your home network
 - **Screenshot protection**: optional, also hides Shellify in the recent apps screen
 - **Emergency wipe**: delete all web apps and their data at once
 
@@ -361,10 +361,10 @@ Two URI schemes are registered for importing app configurations:
 
 | Scheme | Example |
 |---|---|
-| Custom | `shellify://add?url=<base64url-encoded-https-url>&name=<app-name>` |
-| HTTPS | `https://shellify.app/add?url=<base64url-encoded-https-url>&name=<app-name>` |
+| Custom | `shellify://add?url=<base64url-encoded-url>&name=<app-name>` |
+| HTTPS | `https://shellify.app/add?url=<base64url-encoded-url>&name=<app-name>` |
 
-The URL parameter must be **Base64url-encoded** (no padding) and must decode to an `https://` URL: HTTP is rejected.
+The URL parameter must be **Base64url-encoded** (no padding) and must decode to an `https://` or `http://` URL. An `http://` address can only be saved after the user turns on **Allow HTTP** in the form.
 
 A confirmation dialog showing the destination host is displayed before any app is added.
 

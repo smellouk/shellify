@@ -227,6 +227,74 @@ class AddViewModelTest {
         assertFalse(vm.uiState.value.saved)
     }
 
+    // ── allow HTTP ─────────────────────────────────────────────────────────────
+
+    /** Saves [url] and returns the app that was stored, or null if the form refused it. */
+    private fun saved(url: String, allowHttp: Boolean = false): WebApp? {
+        val stored = mutableListOf<WebApp>()
+        coEvery { saveWebApp(capture(stored)) } returns 1L
+        coEvery { getWebAppById(1L) } returns WebApp(id = 1L, name = "App", url = url)
+        val vm = newVm()
+        vm.setName("App")
+        vm.setUrl(url)
+        vm.setAllowHttp(allowHttp)
+        vm.save()
+        return stored.firstOrNull()
+    }
+
+    @Test
+    fun `an http address is saved once HTTP is allowed`() = runTest {
+        assertNull(saved("http://192.168.1.10:8123"))
+
+        val app = saved("http://192.168.1.10:8123", allowHttp = true)
+        assertEquals("http://192.168.1.10:8123", app?.url)
+        assertEquals(true, app?.allowHttp)
+    }
+
+    @Test
+    fun `an address without a scheme becomes https even when HTTP is allowed`() = runTest {
+        assertEquals("https://example.com", saved("example.com", allowHttp = true)?.url)
+    }
+
+    @Test
+    fun `an http address on this device needs no switch`() = runTest {
+        val app = saved("http://localhost:8080/tools.html")
+        assertEquals("http://localhost:8080/tools.html", app?.url)
+        assertEquals(false, app?.allowHttp)
+    }
+
+    @Test
+    fun `a scheme in capitals is saved in lower case and follows the same rule`() = runTest {
+        assertNull(saved("HTTP://Example.com/Path"))
+        assertEquals("http://Example.com/Path", saved("HTTP://Example.com/Path", allowHttp = true)?.url)
+        assertEquals("https://Example.com/Path", saved("HTTPS://Example.com/Path")?.url)
+    }
+
+    @Test
+    fun `the switch is offered for an http address, clears the error and can be turned off again`() {
+        val vm = newVm()
+        vm.setUrl("https://example.com")
+        assertFalse(vm.uiState.value.showAllowHttp)
+
+        vm.setUrl("http://example.com")
+        assertTrue(vm.uiState.value.showAllowHttp)
+        vm.save()
+        assertNotNull(vm.uiState.value.urlError)
+
+        vm.setAllowHttp(true)
+        assertNull(vm.uiState.value.urlError)
+        vm.setUrl("https://example.com")
+        assertTrue(vm.uiState.value.showAllowHttp)
+    }
+
+    @Test
+    fun `editing an app shows its switch`() = runTest {
+        coEvery { getWebAppById(3L) } returns WebApp(id = 3L, name = "App", url = "http://example.com", allowHttp = true)
+        val vm = newVm(appId = 3L)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.allowHttp)
+    }
+
     // ── fetchIcon validation ───────────────────────────────────────────────────
 
     @Test

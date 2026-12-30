@@ -71,7 +71,7 @@ Each PWA runs in its own isolated, locked, privacy-hardened container: users get
 - Clean Architecture + MVVM; manual DI via `ShellifyApplication`; no Hilt/Koin
 - Kotlin + Jetpack Compose + Room (SQLCipher) + GeckoView (downloaded at runtime for arm64-v8a, armeabi-v7a, x86_64 and x86)
 - 31 modules: `:app`, `:core:*` (18 modules), `:feature:*` (12 modules)
-- `AppDatabase` is at `version = 8` with `exportSchema = true`; schemas `1.json` to `8.json` are committed. Every schema change needs a migration, the new schema file and migration tests
+- `AppDatabase` is at `version = 9` with `exportSchema = true`; schemas `1.json` to `9.json` are committed. Every schema change needs a migration, the new schema file and migration tests
 - The compile-time GeckoView dependency is arm64-only; `GeckoEngineManager` picks the right processor type at runtime
 - `AppNavigation.kt` is 452 lines with suppressed complexity; add routes here, do not refactor
 - Four independent `OkHttpClient` instances exist; do not add a fifth; reuse existing clients

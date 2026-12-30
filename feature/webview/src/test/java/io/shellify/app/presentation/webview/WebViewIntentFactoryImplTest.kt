@@ -50,7 +50,7 @@ class WebViewIntentFactoryImplTest {
     @Test
     fun `the extra wins and other addresses name no app`() {
         assertEquals(7L, WebViewActivity.appIdOf(WebViewActivity.launchIntent(context, 7L)))
-        assertEquals(-1L, WebViewActivity.appIdOf(WebViewActivity.previewIntent(context, "https://example.com/7", "Example")))
+        assertEquals(-1L, WebViewActivity.appIdOf(WebViewActivity.previewIntent(context, "https://example.com/7", "Example", false)))
         assertEquals(-1L, WebViewActivity.appIdOf(Intent().setData(Uri.parse("https://app/7"))))
         assertEquals(-1L, WebViewActivity.appIdOf(Intent().setData(Uri.parse("shellify://app/x"))))
     }

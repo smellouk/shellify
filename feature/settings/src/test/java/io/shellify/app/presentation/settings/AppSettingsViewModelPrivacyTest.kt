@@ -129,6 +129,15 @@ class AppSettingsViewModelPrivacyTest {
     }
 
     @Test
+    fun `toggleAllowHttp flips allowHttp and saves`() = runTest {
+        assertFalse(viewModel.uiState.value.app?.allowHttp ?: true)
+        viewModel.toggleAllowHttp()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.app?.allowHttp ?: false)
+        coVerify(exactly = 1) { saveWebApp(match { it.allowHttp }) }
+    }
+
+    @Test
     fun `remembered client certificates are shown until they are gone`() = runTest {
         assertEquals(listOf(choice), viewModel.uiState.value.clientCertificates)
         rememberedCertificates.value = emptyList()

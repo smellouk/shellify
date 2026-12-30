@@ -1,8 +1,10 @@
 package io.shellify.app.core.pwa
 
+import io.shellify.app.domain.model.isPlainHttpBlocked
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -16,15 +18,29 @@ private const val TOR_TIMEOUT_SECONDS = 30L
 /**
  * This client on [route]. The proxy also applies to redirects. OkHttp hands host names to a SOCKS proxy
  * unresolved, and has no direct fallback for a proxy that was set explicitly. Onion addresses fail on the direct
- * route without leaving the device.
+ * route without leaving the device, and so does plain HTTP unless [allowHttp].
  */
-internal fun OkHttpClient.on(route: SiteRoute): OkHttpClient = when (route) {
-    SiteRoute.Direct -> withoutOnions()
-    is SiteRoute.Tor -> newBuilder()
-        .proxy(route.proxy)
-        .connectTimeout(TOR_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .readTimeout(TOR_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .build()
+internal fun OkHttpClient.on(route: SiteRoute, allowHttp: Boolean): OkHttpClient {
+    val routed = when (route) {
+        SiteRoute.Direct -> withoutOnions()
+        is SiteRoute.Tor -> newBuilder()
+            .proxy(route.proxy)
+            .connectTimeout(TOR_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(TOR_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .build()
+    }
+    return if (allowHttp) routed else routed.withoutPlainHttp()
+}
+
+// Once before the first connection, and once per redirect, which only a network interceptor sees. That one
+// runs after connecting, but before anything is sent.
+private fun OkHttpClient.withoutPlainHttp(): OkHttpClient {
+    val guard = Interceptor { chain ->
+        val request = chain.request()
+        if (isPlainHttpBlocked(request.url.toString(), allowHttp = false)) throw IOException("Plain HTTP is not allowed")
+        chain.proceed(request)
+    }
+    return newBuilder().addInterceptor(guard).addNetworkInterceptor(guard).build()
 }
 
 /**

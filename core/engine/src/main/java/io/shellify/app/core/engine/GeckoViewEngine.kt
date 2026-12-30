@@ -68,6 +68,9 @@ internal fun dispatchContentLoaded(uri: String, cb: BrowserEngineCallback) {
 private fun WebRequestError.canBeRefusedCertificate(): Boolean =
     code in setOf(WebRequestError.ERROR_SECURITY_SSL, WebRequestError.ERROR_NET_RESET, WebRequestError.ERROR_NET_INTERRUPT)
 
+private fun answer(isAllowed: Boolean): GeckoResult<AllowOrDeny> =
+    GeckoResult.fromValue(if (isAllowed) AllowOrDeny.ALLOW else AllowOrDeny.DENY)
+
 class GeckoViewEngine(
     private val context: Context,
     private val engineManager: GeckoEngineManager,
@@ -92,6 +95,7 @@ class GeckoViewEngine(
     private var canGoBackFlag = false
     private var geckoScrollY: Int = 0
     private var pullGate: PullToRefreshGate? = null
+    private val httpGuard = PlainHttpGuard()
 
     // For crash recovery
     private var userAgent = UserAgentMode.CHROME_MOBILE
@@ -118,6 +122,7 @@ class GeckoViewEngine(
         this.callback = callback
         this.lastApp = app
         this.contextId = app.isolationId
+        applyAllowHttp(app)
 
         userAgent = app.uaMode ?: userAgent
 
@@ -210,13 +215,18 @@ class GeckoViewEngine(
                     cb.onExternalLink(uri)
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
-                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                return answer(!httpGuard.stops(uri, cb))
             }
+
+            override fun onSubframeLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest,
+            ): GeckoResult<AllowOrDeny>? = answer(!httpGuard.isBlocked(request.uri))
 
             override fun onNewSession(
                 session: GeckoSession,
                 uri: String
-            ): GeckoResult<GeckoSession>? = GeckoResult.fromValue(openPopupSession(session))
+            ): GeckoResult<GeckoSession>? = openPopup(session, uri)
 
             override fun onLoadError(
                 session: GeckoSession,
@@ -236,6 +246,7 @@ class GeckoViewEngine(
 
         s.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
+                httpGuard.onPageStarted(url)
                 cb.onPageStarted(url)
                 // Log main-frame navigation as a non-blocked entry (D-05: page-level only for GeckoView).
                 cb.onRequestIntercepted(url, blocked = false)
@@ -273,6 +284,10 @@ class GeckoViewEngine(
 
         return s
     }
+
+    // Without a session Gecko opens no window, so nothing empty is left on the screen.
+    private fun openPopup(parent: GeckoSession, uri: String): GeckoResult<GeckoSession>? =
+        if (httpGuard.stops(uri, callback)) null else GeckoResult.fromValue(openPopupSession(parent))
 
     // Honour window.open() / OAuth popups by returning a NEW child session (the onNewSession
     // contract requires an unopened session: GeckoView opens it). The child inherits the parent's
@@ -328,11 +343,19 @@ class GeckoViewEngine(
                     cb?.onExternalLink(uri)
                     return GeckoResult.fromValue(AllowOrDeny.DENY)
                 }
-                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                val isStopped = httpGuard.stops(uri, cb)
+                // The error covers the page that opened the popup, and an empty popup would cover the error.
+                if (isStopped) popupView.post { closePopup(session) }
+                return answer(!isStopped)
             }
 
+            override fun onSubframeLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest,
+            ): GeckoResult<AllowOrDeny>? = answer(!httpGuard.isBlocked(request.uri))
+
             override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? =
-                GeckoResult.fromValue(openPopupSession(session))
+                openPopup(session, uri)
         }
 
         // GeckoView accepts an unopened session and renders it once GeckoView core opens the
@@ -418,11 +441,17 @@ class GeckoViewEngine(
         if (canUseAddons()) engineManager.adBlockAddons.follow(app.adBlockEnabled)
     }
 
+    override fun applyAllowHttp(app: WebApp) {
+        httpGuard.isAllowed = app.allowHttp
+    }
+
     // An incognito session never gets an add-on, and next to a Tor app they are off for everyone.
     private fun canUseAddons(): Boolean = lastApp?.let { !it.alwaysIncognito && !it.useTor } ?: false
 
     override fun loadUrl(url: String) {
         lastRequestedUrl = url
+        if (httpGuard.stops(url, callback)) return
+        httpGuard.onPageStarted(url)
         if (!usesTor()) {
             val addons = engineManager.adBlockAddons
             if (canUseAddons() && addons.hasAddons) {
@@ -461,16 +490,19 @@ class GeckoViewEngine(
         resultCallback?.invoke(null)
     }
 
-    override fun canGoBack() = canGoBackFlag
+    override fun canGoBack() = httpGuard.hasPageBehind(currentUrl) || canGoBackFlag
 
     override fun canScrollUp(): Boolean = pullGate?.isHeldByPage == true || geckoScrollY > 0
 
     override fun goBack() {
-        session?.goBack()
+        if (httpGuard.hasPageBehind(currentUrl)) httpGuard.leave(callback) else session?.goBack()
     }
 
     override fun reload() {
         val target = session ?: return
+        httpGuard.blockedUrl?.let { return loadUrl(it) }
+        // The switch may have been turned off since this page was opened.
+        if (httpGuard.stops(currentUrl.orEmpty(), callback)) return
         // A Tor session that was refused never opened, and one whose first load never got through still
         // shows Gecko's initial blank page. Reloading either would lose the page that was asked for.
         val hasPage = target.isOpen && !currentUrl.isNullOrBlank() && currentUrl != "about:blank"

@@ -30,6 +30,7 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 | `WebAppMapper` | Maps `WebAppEntity` ↔ `WebApp` domain model |
 | `CategoryMapper` | Maps `CategoryEntity` ↔ `Category` domain model |
 | `ClientCertificateEntity`, `ClientCertificateDao` | `client_certificates` (v8): the alias of the certificate an app uses per host and port. Removed with its app (`ON DELETE CASCADE`), never part of a backup |
+| `web_apps.allow_http` (v9) | Whether the app may use plain HTTP; off for the apps that were there before |
 | `ClientCertificateRepositoryImpl` | Implements `ClientCertificateRepository`; a choice for an app that no longer exists is dropped |
 | `IconSourceConverter` | `@TypeConverter`: serialises/deserialises the `IconSource` sealed class to/from JSON |
 | `WebAppRepositoryImpl` | Implements `WebAppRepository`; delegates to `WebAppDao` + `WebAppMapper` |

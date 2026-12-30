@@ -27,6 +27,7 @@ import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.effectiveUaMode
+import io.shellify.app.domain.model.isPlainHttpBlocked
 import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,8 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 
@@ -276,7 +279,20 @@ class BackgroundNotificationService : Service() {
         session.promptDelegate = GeckoCertificatePromptDelegate(cb)
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
-        session.loadUri(webApp.url)
+        session.navigationDelegate = object : GeckoSession.NavigationDelegate {
+            override fun onLoadRequest(
+                session: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest,
+            ): GeckoResult<AllowOrDeny>? {
+                val isBlocked = isPlainHttpBlocked(request.uri, webApp.allowHttp)
+                return GeckoResult.fromValue(if (isBlocked) AllowOrDeny.DENY else AllowOrDeny.ALLOW)
+            }
+        }
+        if (isPlainHttpBlocked(webApp.url, webApp.allowHttp)) {
+            Log.w(TAG, "Plain HTTP is not allowed (appId=${webApp.id})")
+        } else {
+            session.loadUri(webApp.url)
+        }
 
         backgroundSession = session
         backgroundAppId = webApp.id

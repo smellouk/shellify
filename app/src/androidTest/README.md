@@ -18,6 +18,7 @@ androidTest/
   util/
     FakeData.kt   centralised domain-object builders; use these, never construct manually
     LocalTestServer.kt  loopback HTTP server for WebView tests that must not depend on the network
+                        (reach it as 0.0.0.0 where the address must not count as this device, see AllowHttpE2ETest)
     FakeTorNetwork.kt  SOCKS proxy on Tor's port plus a web server, recording which requests bypassed the proxy
 ```
 

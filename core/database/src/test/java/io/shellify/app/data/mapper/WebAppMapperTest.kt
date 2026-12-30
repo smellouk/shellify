@@ -268,6 +268,7 @@ class WebAppMapperTest {
         assertEquals(false, app.cookieAutoWipe)
         assertEquals(false, app.alwaysIncognito)
         assertEquals(false, app.trackerBlockingEnabled)
+        assertEquals(false, app.allowHttp)
         assertEquals(false, app.useTor)
         assertEquals(false, app.preserveTorIdentity)
     }
@@ -279,6 +280,7 @@ class WebAppMapperTest {
             cookieAutoWipe = true,
             alwaysIncognito = true,
             trackerBlockingEnabled = true,
+            allowHttp = true,
             useTor = true,
             preserveTorIdentity = true,
         )
@@ -287,6 +289,7 @@ class WebAppMapperTest {
         assertEquals(true, entity.cookieAutoWipe)
         assertEquals(true, entity.alwaysIncognito)
         assertEquals(true, entity.trackerBlockingEnabled)
+        assertEquals(true, entity.allowHttp)
         assertEquals(true, entity.useTor)
         assertEquals(true, entity.preserveTorIdentity)
     }
@@ -298,6 +301,7 @@ class WebAppMapperTest {
             cookieAutoWipe = true,
             alwaysIncognito = true,
             trackerBlockingEnabled = true,
+            allowHttp = true,
             useTor = true,
             preserveTorIdentity = true,
         )
@@ -306,6 +310,7 @@ class WebAppMapperTest {
         assertEquals(true, app.cookieAutoWipe)
         assertEquals(true, app.alwaysIncognito)
         assertEquals(true, app.trackerBlockingEnabled)
+        assertEquals(true, app.allowHttp)
         assertEquals(true, app.useTor)
         assertEquals(true, app.preserveTorIdentity)
     }
@@ -317,6 +322,7 @@ class WebAppMapperTest {
             cookieAutoWipe = true,
             alwaysIncognito = true,
             trackerBlockingEnabled = true,
+            allowHttp = true,
             useTor = true,
             preserveTorIdentity = true,
         )
@@ -325,6 +331,7 @@ class WebAppMapperTest {
         assertEquals(true, roundTripped.cookieAutoWipe)
         assertEquals(true, roundTripped.alwaysIncognito)
         assertEquals(true, roundTripped.trackerBlockingEnabled)
+        assertEquals(true, roundTripped.allowHttp)
         assertEquals(true, roundTripped.useTor)
         assertEquals(true, roundTripped.preserveTorIdentity)
     }
@@ -336,6 +343,7 @@ class WebAppMapperTest {
             cookieAutoWipe = false,
             alwaysIncognito = false,
             trackerBlockingEnabled = false,
+            allowHttp = false,
             useTor = false,
             preserveTorIdentity = false,
         )
@@ -344,6 +352,7 @@ class WebAppMapperTest {
         assertEquals(false, roundTripped.cookieAutoWipe)
         assertEquals(false, roundTripped.alwaysIncognito)
         assertEquals(false, roundTripped.trackerBlockingEnabled)
+        assertEquals(false, roundTripped.allowHttp)
         assertEquals(false, roundTripped.useTor)
         assertEquals(false, roundTripped.preserveTorIdentity)
     }

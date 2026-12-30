@@ -2,6 +2,10 @@ package io.shellify.app.screenshot
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -354,6 +358,25 @@ class AppSettingsScreenScreenshotTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_applock)).performScrollTo()
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_tracker_blocking)).assertDoesNotExist()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun privacySection_allowHttp_enabled() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(app = app("Router", "http://192.168.1.1").copy(allowHttp = true), isLoading = false)
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val label = context.getString(CoreUiR.string.settings_allow_http)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).assertIsOn()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
     }
 }

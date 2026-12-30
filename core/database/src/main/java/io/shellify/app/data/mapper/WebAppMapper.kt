@@ -49,6 +49,7 @@ fun WebAppEntity.toDomain(): WebApp = WebApp(
     cookieAutoWipe = cookieAutoWipe,
     alwaysIncognito = alwaysIncognito,
     trackerBlockingEnabled = trackerBlockingEnabled,
+    allowHttp = allowHttp,
     useTor = useTor,
     preserveTorIdentity = preserveTorIdentity,
 )
@@ -91,6 +92,7 @@ fun WebApp.toEntity(): WebAppEntity = WebAppEntity(
     cookieAutoWipe = cookieAutoWipe,
     alwaysIncognito = alwaysIncognito,
     trackerBlockingEnabled = trackerBlockingEnabled,
+    allowHttp = allowHttp,
     useTor = useTor,
     preserveTorIdentity = preserveTorIdentity,
 )

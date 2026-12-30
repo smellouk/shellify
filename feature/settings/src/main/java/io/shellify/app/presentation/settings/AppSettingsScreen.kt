@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Http
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -644,6 +645,20 @@ fun AppSettingsScreen(
                     )
                     CardDivider()
                 }
+                ToggleListItem(
+                    label = stringResource(R.string.settings_allow_http),
+                    checked = app.allowHttp,
+                    onToggle = viewModel::toggleAllowHttp,
+                    icon = { Icon(Icons.Default.Http, null) },
+                    supportingContent = {
+                        Text(
+                            stringResource(R.string.settings_allow_http_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                )
+                CardDivider()
                 ListItem(
                     leadingContent = {
                         Icon(

@@ -26,8 +26,15 @@ class FaviconFetcher(
      * Falls back to /favicon.ico from [siteUrl] if [iconUrl] is null.
      *
      * @param route get it from [SiteRouter] if the site may belong to a saved app.
+     * @param allowHttp whether the app may use plain HTTP.
      */
-    suspend fun fetch(iconUrl: String?, siteUrl: String, isolationId: String, route: SiteRoute = SiteRoute.Direct): String? =
+    suspend fun fetch(
+        iconUrl: String?,
+        siteUrl: String,
+        isolationId: String,
+        route: SiteRoute = SiteRoute.Direct,
+        allowHttp: Boolean = false,
+    ): String? =
         withContext(Dispatchers.IO) {
             val uaMode = themeManager.defaultUaMode.first()
             val userAgent = uaMode.uaString ?: UserAgentMode.CHROME_MOBILE.uaString!!
@@ -43,7 +50,7 @@ class FaviconFetcher(
                 if (route == SiteRoute.Direct && !isOnionUrl(origin)) add("https://www.google.com/s2/favicons?domain=$host&sz=128")
             }
 
-            val routed = client.on(route)
+            val routed = client.on(route, allowHttp)
             for (url in candidates) {
                 val bitmap = routed.load(url, userAgent, ::readBitmap) ?: continue
                 val file = saveIcon(bitmap, isolationId)
