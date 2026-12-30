@@ -15,8 +15,22 @@ import android.webkit.JavascriptInterface
 class ShellifyBridge(
     private val permissionProvider: () -> String = { "UNKNOWN" },
     private val permissionRequestCallback: () -> Unit = {},
+    private val taggedNotificationCallback: (TaggedNotification) -> Unit = {},
+    private val closeCallback: (tag: String) -> Unit = {},
     private val notificationCallback: (title: String, body: String, icon: String) -> Unit,
 ) {
+
+    /**
+     * A notification that can be replaced or closed later. [isSilentUpdate] is the default of the web: replacing one
+     * that is still shown makes no sound.
+     */
+    data class TaggedNotification(
+        val title: String,
+        val body: String,
+        val icon: String,
+        val tag: String,
+        val isSilentUpdate: Boolean,
+    )
 
     companion object {
         private const val TAG = "ShellifyBridge"
@@ -34,6 +48,32 @@ class ShellifyBridge(
             .onFailure { Log.d(TAG, "requestNotificationPermission: callback threw", it) }
     }
 
+    /** Used by the script of [NotificationBridge]. [tag] is untrusted and only ever compared within the same app. */
+    @JavascriptInterface
+    fun showNotification(title: String?, body: String?, icon: String?, tag: String?, isSilentUpdate: Boolean) {
+        if (title.isNullOrBlank() || tag.isNullOrEmpty()) {
+            Log.d(TAG, "showNotification: rejected: no title or no tag")
+            return
+        }
+        val notification = TaggedNotification(
+            title = title.take(MAX_TITLE_LEN),
+            body = (body ?: "").take(MAX_BODY_LEN),
+            icon = (icon ?: "").take(MAX_ICON_LEN),
+            tag = tag,
+            isSilentUpdate = isSilentUpdate,
+        )
+        runCatching { taggedNotificationCallback(notification) }
+            .onFailure { Log.d(TAG, "showNotification: callback threw", it) }
+    }
+
+    @JavascriptInterface
+    fun closeNotification(tag: String?) {
+        if (tag.isNullOrEmpty()) return
+        runCatching { closeCallback(tag) }
+            .onFailure { Log.d(TAG, "closeNotification: callback threw", it) }
+    }
+
+    /** For pages that call the bridge themselves, such as the developer tools of the website. */
     @JavascriptInterface
     fun onNotification(title: String?, body: String?, icon: String?) {
         if (title.isNullOrBlank()) {

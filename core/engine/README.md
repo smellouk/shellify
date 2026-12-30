@@ -202,6 +202,12 @@ Both engines send passkey requests to Android's Credential Manager (Android 14+)
 
 Each provider decides whether it trusts Shellify as a browser. Bitwarden asks the user once; Google Password Manager needs an approval from Google for the package name and signing certificate. Without it, registration fails at once with `NotReadableError`, and logcat shows `rejecting asserted origin` (confirmed on a Pixel with Android 17). The "use another device" option goes through the same check. The root README lists which password managers are expected to work and how to set up Bitwarden: keep that table current. Passkeys belong to the provider, not to a Shellify app: two isolated apps on the same site can use the same passkey.
 
+## Notifications (GeckoView)
+
+`GeckoNotificationDelegate` hands the notifications of all sites to one `BrowserEngineCallback`: `onNotificationReceived` for a new one or a replacement, `onNotificationClosed` when the site calls `close()`. It is set on the `GeckoRuntime`, so the engine or service that set it last gets everything.
+
+Gecko 140 does not pass on the tag the site chose, but a hash of origin, context id and tag (or a random id). It is never empty, and the same value means the same notification. Gecko does not say whether the site set `renotify`, so every replacement alerts again. Closing or leaving the page closes no notifications.
+
 ## Safe Browsing (GeckoView)
 
 Off by default, a global setting. `GeckoEngineManager.applySafeBrowsing` switches the check and the two

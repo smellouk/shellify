@@ -22,6 +22,9 @@ interface BrowserEngineCallback {
 
     fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?)
 
+    /** The site closed the notification it had shown under [tag]. Default: leave it, for hosts that show none. */
+    fun onNotificationClosed(tag: String) {}
+
     fun onNotificationPermissionRequested(onResult: (Boolean) -> Unit)
 
     fun onRequestIntercepted(url: String, blocked: Boolean) {}

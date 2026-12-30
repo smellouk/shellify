@@ -19,6 +19,7 @@ import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.GeckoCertificatePromptDelegate
 import io.shellify.app.core.engine.GeckoEngineManager
+import io.shellify.app.core.engine.GeckoNotificationDelegate
 import io.shellify.app.core.engine.NotificationDelegateFactory
 import io.shellify.app.core.engine.applyUserAgent
 import io.shellify.app.domain.model.NotificationPermission
@@ -39,8 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
-import org.mozilla.geckoview.WebNotification
-import org.mozilla.geckoview.WebNotificationDelegate
 
 class BackgroundNotificationService : Service() {
 
@@ -265,13 +264,7 @@ class BackgroundNotificationService : Service() {
         val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = isolationId))
         val cb = buildCallback(webApp, dispatcher, provider.clientCertificates, certificates)
         val runtime = provider.geckoEngineManager.getRuntime()
-        runtime.setWebNotificationDelegate(object : WebNotificationDelegate {
-            override fun onShowNotification(notification: WebNotification) {
-                val title = notification.title ?: return
-                cb.onNotificationReceived(title, notification.text, notification.imageUrl, notification.tag)
-            }
-            override fun onCloseNotification(notification: WebNotification) = Unit
-        })
+        runtime.setWebNotificationDelegate(GeckoNotificationDelegate(cb))
 
         val settings = GeckoSessionSettings.Builder()
             .contextId(isolationId)
@@ -301,8 +294,12 @@ class BackgroundNotificationService : Service() {
         object : BrowserEngineCallback {
             override fun onClientCertificateRequested(request: ClientCertificateRequest) =
                 clientCertificates.request(certificates, request)
+            // On the main thread, where the events of a site stay in the order they came in.
             override fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?) {
-                scope.launch { dispatcher.dispatch(webApp, title, body, iconUrl, tag) }
+                scope.launch(Dispatchers.Main) { dispatcher.dispatch(webApp, title, body, iconUrl, tag) }
+            }
+            override fun onNotificationClosed(tag: String) {
+                scope.launch(Dispatchers.Main) { dispatcher.close(webApp.id, tag) }
             }
             override fun onNotificationPermissionRequested(onResult: (Boolean) -> Unit) {
                 // Background: no dialog available, so respect the stored permission.

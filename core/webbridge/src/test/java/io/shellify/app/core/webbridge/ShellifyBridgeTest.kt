@@ -82,4 +82,41 @@ class ShellifyBridgeTest {
         assertEquals("", calls.first().body)
         assertEquals("", calls.first().icon)
     }
+
+    @Test
+    fun `showNotification truncates the texts but never the tag`() {
+        val shown = mutableListOf<ShellifyBridge.TaggedNotification>()
+        val bridge = ShellifyBridge(taggedNotificationCallback = { shown += it }) { _, _, _ -> }
+        val tag = "t".repeat(5000)
+
+        bridge.showNotification("A".repeat(300), "B".repeat(1100), "I".repeat(3000), tag, true)
+
+        val expected = ShellifyBridge.TaggedNotification("A".repeat(256), "B".repeat(1024), "I".repeat(2048), tag, true)
+        assertEquals(listOf(expected), shown)
+    }
+
+    @Test
+    fun `showNotification without a title or a tag does not invoke`() {
+        val shown = mutableListOf<ShellifyBridge.TaggedNotification>()
+        val bridge = ShellifyBridge(taggedNotificationCallback = { shown += it }) { _, _, _ -> }
+
+        bridge.showNotification(" ", "", "", "tag", false)
+        bridge.showNotification(null, "", "", "tag", false)
+        bridge.showNotification("Title", "", "", "", false)
+        bridge.showNotification("Title", "", "", null, false)
+
+        assertTrue(shown.isEmpty())
+    }
+
+    @Test
+    fun `closeNotification passes the tag on and ignores an empty one`() {
+        val closed = mutableListOf<String>()
+        val bridge = ShellifyBridge(closeCallback = { closed += it }) { _, _, _ -> }
+
+        bridge.closeNotification("tag")
+        bridge.closeNotification("")
+        bridge.closeNotification(null)
+
+        assertEquals(listOf("tag"), closed)
+    }
 }

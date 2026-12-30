@@ -407,6 +407,16 @@ class WebViewActivity : FragmentActivity() {
                     notificationCallback = { t: String, b: String, i: String ->
                         viewModel.onNotificationReceived(t, b, i, null)
                     },
+                    taggedNotificationCallback = { notification ->
+                        viewModel.onNotificationReceived(
+                            title = notification.title,
+                            body = notification.body,
+                            iconUrl = notification.icon,
+                            tag = notification.tag,
+                            isSilentUpdate = notification.isSilentUpdate,
+                        )
+                    },
+                    closeCallback = { tag -> viewModel.onNotificationClosed(tag) },
                     permissionProvider = {
                         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) "BLOCKED_BY_OS"
                         else viewModel.uiState.value.app?.notificationPermission?.name ?: "NOT_ASKED"
@@ -1114,6 +1124,8 @@ class WebViewActivity : FragmentActivity() {
             override fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?) {
                 viewModel.onNotificationReceived(title, body, iconUrl, tag)
             }
+
+            override fun onNotificationClosed(tag: String) = viewModel.onNotificationClosed(tag)
 
             override fun onNotificationPermissionRequested(onResult: (Boolean) -> Unit) {
                 viewModel.onNotificationPermissionRequested(onResult)

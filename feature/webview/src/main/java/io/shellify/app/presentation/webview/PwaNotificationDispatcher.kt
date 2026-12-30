@@ -20,6 +20,10 @@ import io.shellify.app.domain.usecase.GetCategoryByIdUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.core.ui.R
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.security.MessageDigest
+import java.util.UUID
 
 class PwaNotificationDispatcher(
     private val context: Context,
@@ -55,6 +59,9 @@ class PwaNotificationDispatcher(
     },
 ) {
 
+    // Keeps a close behind the notification it belongs to: posting one waits for the database.
+    private val order = Mutex()
+
     private val smallIcon: Int get() = R.drawable.ic_app_logo_fg
 
     private val isNightMode: Boolean
@@ -62,7 +69,7 @@ class PwaNotificationDispatcher(
             Configuration.UI_MODE_NIGHT_YES
 
     sealed interface DispatchResult {
-        data class Posted(val notificationId: Int) : DispatchResult
+        data class Posted(val notificationTag: String) : DispatchResult
         sealed interface Dropped : DispatchResult {
             data object GloballyDisabled : Dropped
             data object PermissionDenied : Dropped
@@ -74,6 +81,9 @@ class PwaNotificationDispatcher(
     }
 
     companion object {
+        /** All notifications of sites share this id. Android tells them apart by [notificationTag]. */
+        const val NOTIFICATION_ID = 1
+
         const val RATE_LIMIT_PER_DAY = 100
         const val MAX_TITLE_LEN = 256
         const val MAX_BODY_LEN = 1024
@@ -82,6 +92,17 @@ class PwaNotificationDispatcher(
         private const val GROUP_ID_DEFAULT = "pwa_group_cat_default"
 
         fun channelId(isolationId: String) = NotificationChannelId.forApp(isolationId)
+
+        /**
+         * The Android tag of the notification that app [appId] shows under [siteTag]. It follows from both
+         * alone, so nothing has to be remembered: a notification can still be replaced or closed after the
+         * process was restarted. Hashed because a site may choose a tag of any length.
+         */
+        fun notificationTag(appId: Long, siteTag: String): String {
+            val hash = MessageDigest.getInstance("SHA-256").digest(siteTag.toByteArray())
+            return "web:$appId:" + hash.joinToString("") { "%02x".format(it) }
+        }
+
         private const val TAG = "PwaNotifDispatcher"
         @Suppress("MagicNumber")
         private const val POST_NOTIFICATIONS_SDK_INT = 33
@@ -99,12 +120,31 @@ class PwaNotificationDispatcher(
         return BitmapFactory.decodeFile(path, opts)
     }
 
+    /**
+     * Shows a notification, in place of the one that [app] already shows under the same [tag]. One without a
+     * tag never replaces another. [isSilentUpdate] replaces without sound or vibration.
+     */
     suspend fun dispatch(
         app: WebApp,
         title: String,
         body: String?,
         iconUrl: String?,
         tag: String?,
+        isSilentUpdate: Boolean = false,
+    ): DispatchResult = order.withLock { post(app, title, body, iconUrl, tag, isSilentUpdate) }
+
+    /** Removes what app [appId] shows under [tag]. Quiet hours and permissions do not matter: this only takes away. */
+    suspend fun close(appId: Long, tag: String) = order.withLock {
+        notificationManagerProvider(context).cancel(notificationTag(appId, tag), NOTIFICATION_ID)
+    }
+
+    private suspend fun post(
+        app: WebApp,
+        title: String,
+        body: String?,
+        iconUrl: String?,
+        tag: String?,
+        isSilentUpdate: Boolean,
     ): DispatchResult {
         // Gate 0: global notifications disabled
         if (!isGlobalNotificationsEnabled()) {
@@ -182,12 +222,12 @@ class PwaNotificationDispatcher(
             .setContentText(safeBody)
             .setContentIntent(tapIntentProvider(app.id))
             .setAutoCancel(true)
+            .setOnlyAlertOnce(isSilentUpdate)
             .build()
 
-        @Suppress("MagicNumber")
-        val notificationId = (app.id.toInt() shl 16) or (System.currentTimeMillis().toInt() and 0xFFFF)
+        val notificationTag = notificationTag(app.id, tag?.ifEmpty { null } ?: UUID.randomUUID().toString())
         @Suppress("MissingPermission") // POST_NOTIFICATIONS declared in app manifest; gated by checkPostPermission above
-        manager.notify(notificationId, notification)
+        manager.notify(notificationTag, NOTIFICATION_ID, notification)
 
         saveNotification(
             PwaNotification(
@@ -200,6 +240,6 @@ class PwaNotificationDispatcher(
             )
         )
 
-        return DispatchResult.Posted(notificationId)
+        return DispatchResult.Posted(notificationTag)
     }
 }

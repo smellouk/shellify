@@ -1,6 +1,10 @@
 package io.shellify.app.presentation.webview
 
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationManagerCompat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -14,6 +18,11 @@ import io.shellify.app.domain.usecase.CountNotificationsTodayUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher.DispatchResult
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -25,6 +34,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PwaNotificationDispatcherTest {
@@ -78,7 +88,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Dropped.PermissionDenied)
-        coVerify(exactly = 0) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 0) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 0) { saveNotification(any()) }
     }
 
@@ -90,7 +100,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Dropped.NotAsked)
-        coVerify(exactly = 0) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 0) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 0) { saveNotification(any()) }
     }
 
@@ -103,7 +113,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Dropped.DndActive)
-        coVerify(exactly = 0) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 0) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 0) { saveNotification(any()) }
     }
 
@@ -117,7 +127,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Dropped.RateLimited)
-        coVerify(exactly = 0) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 0) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 0) { saveNotification(any()) }
     }
 
@@ -144,7 +154,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Posted)
-        coVerify(exactly = 1) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 1) { mockManager.notify(any<String>(), any(), any()) }
     }
 
     @Test
@@ -159,7 +169,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Hello", "World", null, null)
 
         assertTrue(result is DispatchResult.Posted)
-        coVerify(exactly = 1) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 1) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 1) { saveNotification(any()) }
         assertNotNull(notificationSlot.captured)
         assertEquals("Hello", notificationSlot.captured.title)
@@ -207,7 +217,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", null, null, null)
 
         assertTrue(result is DispatchResult.Posted)
-        coVerify(exactly = 1) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 1) { mockManager.notify(any<String>(), any(), any()) }
     }
 
     @Test
@@ -220,7 +230,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Dropped.GloballyDisabled)
-        coVerify(exactly = 0) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 0) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 0) { saveNotification(any()) }
     }
 
@@ -234,7 +244,133 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Dropped.OsPermissionMissing)
-        coVerify(exactly = 0) { mockManager.notify(any(), any()) }
+        coVerify(exactly = 0) { mockManager.notify(any<String>(), any(), any()) }
         coVerify(exactly = 0) { saveNotification(any()) }
+    }
+
+    // Replacing and closing: against Android's own notification manager, which decides what is on screen.
+
+    private val shown get() = context.getSystemService(NotificationManager::class.java).activeNotifications.toList()
+    private val shownTitles get() = shown.map { it.notification.extras.getString(Notification.EXTRA_TITLE) }.sortedBy { it }
+
+    private fun realDispatcher(isGlobalNotificationsEnabled: () -> Boolean = { true }): PwaNotificationDispatcher {
+        every { isDndActive(any(), any(), any()) } returns false
+        coEvery { countToday(any(), any()) } returns 0
+        coEvery { saveNotification(any()) } returns 1L
+        return PwaNotificationDispatcher(
+            context = context,
+            isGlobalNotificationsEnabled = isGlobalNotificationsEnabled,
+            isDndActive = isDndActive,
+            saveNotification = saveNotification,
+            countToday = countToday,
+            checkPostPermission = { true },
+            channelNameProvider = { it },
+            channelDescProvider = { it },
+            tapIntentProvider = { id -> PendingIntent.getActivity(context, id.toInt(), Intent(), PendingIntent.FLAG_IMMUTABLE) },
+        )
+    }
+
+    private val granted = appWith(NotificationPermission.GRANTED)
+
+    @Test
+    fun `same tag replaces the notification and keeps it tappable`() = runTest {
+        val dispatcher = realDispatcher()
+
+        dispatcher.dispatch(granted, "One", null, null, "chat")
+        dispatcher.dispatch(granted, "Two", null, null, "chat")
+
+        assertEquals(listOf("Two"), shownTitles)
+        assertNotNull(shown.single().notification.contentIntent)
+    }
+
+    @Test
+    fun `notifications without a tag stay separate`() = runTest {
+        val dispatcher = realDispatcher()
+
+        listOf(null, null, "", "").forEachIndexed { i, tag -> dispatcher.dispatch(granted, "$i", null, null, tag) }
+
+        assertEquals(listOf("0", "1", "2", "3"), shownTitles)
+    }
+
+    @Test
+    fun `the same tag in another app is another notification`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "First", null, null, "chat")
+        dispatcher.dispatch(granted.copy(id = 2L), "Second", null, null, "chat")
+
+        dispatcher.close(2L, "chat")
+
+        assertEquals(listOf("First"), shownTitles)
+    }
+
+    @Test
+    fun `close removes only the notification with that tag`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "A", null, null, "a")
+        dispatcher.dispatch(granted, "B", null, null, "b")
+
+        dispatcher.close(granted.id, "a")
+        dispatcher.close(granted.id, "unknown")
+
+        assertEquals(listOf("B"), shownTitles)
+    }
+
+    @Test
+    fun `close works for a notification from before the process was restarted`() = runTest {
+        realDispatcher().dispatch(granted, "A", null, null, "a")
+
+        realDispatcher().close(granted.id, "a")
+
+        assertEquals(emptyList<String>(), shownTitles)
+    }
+
+    @Test
+    fun `close works in quiet hours and with notifications turned off`() = runTest {
+        realDispatcher().dispatch(granted, "A", null, null, "a")
+        val dispatcher = realDispatcher(isGlobalNotificationsEnabled = { false })
+        every { isDndActive(any(), any(), any()) } returns true
+
+        dispatcher.close(granted.id, "a")
+
+        assertEquals(emptyList<String>(), shownTitles)
+    }
+
+    @Test
+    fun `replacement in quiet hours is dropped`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "One", null, null, "chat")
+        every { isDndActive(any(), any(), any()) } returns true
+
+        dispatcher.dispatch(granted, "Two", null, null, "chat")
+
+        assertEquals(listOf("One"), shownTitles)
+    }
+
+    @Test
+    fun `close that arrives while the notification is being posted still removes it`() = runTest {
+        val dispatcher = realDispatcher()
+        val gate = CompletableDeferred<Int>()
+        coEvery { countToday(any(), any()) } coAnswers { gate.await() }
+
+        launch { dispatcher.dispatch(granted, "A", null, null, "a") }
+        runCurrent()
+        launch { dispatcher.close(granted.id, "a") }
+        runCurrent()
+        gate.complete(0)
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { saveNotification(any()) }
+        assertEquals(emptyList<String>(), shownTitles)
+    }
+
+    @Test
+    fun `only a silent update asks Android to alert once`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "Loud", null, null, "loud")
+        dispatcher.dispatch(granted, "Silent", null, null, "silent", isSilentUpdate = true)
+
+        val once = shown.filter { it.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 }
+
+        assertEquals(listOf("Silent"), once.map { it.notification.extras.getString(Notification.EXTRA_TITLE) })
     }
 }

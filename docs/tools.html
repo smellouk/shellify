@@ -448,6 +448,8 @@
         <button class="btn-tool secondary" onclick="checkPermission()">Check permission state</button>
         <button class="btn-tool secondary" onclick="requestPermission()">Request permission (triggers dialog)</button>
         <button class="btn-tool primary"   onclick="fireApi()">new Notification("Hello")</button>
+        <button class="btn-tool secondary" onclick="fireApi(true)">Replace it (same tag)</button>
+        <button class="btn-tool secondary" onclick="closeApi()">Close it with close()</button>
 
         <div style="border-top:1px solid var(--border);margin:16px 0;"></div>
 
@@ -1103,12 +1105,23 @@ function requestPermission() {
   Notification.requestPermission().then(r => log('requestPermission() → ' + r, r === 'granted' ? 'ok' : null)).catch(e => log('Error: ' + e, 'err'));
 }
 
-function fireApi() {
+let apiNotification = null;
+let apiCount = 0;
+
+function fireApi(isReplacement) {
   if (typeof Notification === 'undefined') { log('window.Notification undefined: grant permission + reload first', 'err'); return; }
   try {
-    new Notification('API Test', { body: 'via window.Notification', tag: 'api-test' });
-    log('Fired via window.Notification API', 'ok');
+    const body = isReplacement ? 'Replaced ' + (++apiCount) + ' times: there must be only one' : 'via window.Notification';
+    apiNotification = new Notification('API Test', { body: body, tag: 'api-test' });
+    log(isReplacement ? 'Replaced via the same tag' : 'Fired via window.Notification API', 'ok');
   } catch(e) { log('Error: ' + e.message, 'err'); }
+}
+
+function closeApi() {
+  if (!apiNotification || !apiNotification.close) { log('No notification to close: fire one first', 'err'); return; }
+  apiNotification.onclose = () => log('close event received', 'ok');
+  apiNotification.close();
+  log('close() called: the notification must be gone', 'ok');
 }
 
 // ── Background timer ───────────────────────────────────

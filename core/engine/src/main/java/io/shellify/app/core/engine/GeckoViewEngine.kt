@@ -18,7 +18,6 @@ import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebNotification
-import org.mozilla.geckoview.WebNotificationDelegate
 import org.mozilla.geckoview.WebRequestError
 import org.mozilla.geckoview.WebResponse
 
@@ -47,6 +46,10 @@ internal fun dispatchNotification(notification: WebNotification, cb: BrowserEngi
         ),
         cb,
     )
+}
+
+internal fun dispatchNotificationClosed(tag: String?, cb: BrowserEngineCallback) {
+    if (!tag.isNullOrEmpty()) cb.onNotificationClosed(tag)
 }
 
 // Extracted so unit tests can exercise ContentBlocking.Delegate fan-out without a real GeckoSession.
@@ -107,12 +110,7 @@ class GeckoViewEngine(
     @androidx.annotation.MainThread
     fun reattachNotificationDelegate() {
         val cb = callback ?: return
-        engineManager.getRuntime().setWebNotificationDelegate(object : WebNotificationDelegate {
-            override fun onShowNotification(notification: WebNotification) {
-                dispatchNotification(notification, cb)
-            }
-            override fun onCloseNotification(notification: WebNotification) = Unit
-        })
+        engineManager.getRuntime().setWebNotificationDelegate(GeckoNotificationDelegate(cb))
     }
 
     override fun createView(context: Context, app: WebApp, callback: BrowserEngineCallback): View {
@@ -128,15 +126,7 @@ class GeckoViewEngine(
 
         // WebNotificationDelegate is runtime-scoped (GeckoView 140 API): one delegate for all sessions.
         // Overwrite on each createView so the active callback is always current.
-        engineManager.getRuntime().setWebNotificationDelegate(object : WebNotificationDelegate {
-            override fun onShowNotification(notification: WebNotification) {
-                dispatchNotification(notification, callback)
-            }
-
-            override fun onCloseNotification(notification: WebNotification) {
-                // No-op: notification lifecycle management is the caller's concern (Plan 05).
-            }
-        })
+        engineManager.getRuntime().setWebNotificationDelegate(GeckoNotificationDelegate(callback))
 
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate

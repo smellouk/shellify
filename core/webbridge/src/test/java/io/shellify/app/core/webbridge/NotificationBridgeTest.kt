@@ -11,8 +11,12 @@ class NotificationBridgeTest {
         val script = NotificationBridge.buildScript()
         assertTrue("Script must not be empty", script.isNotEmpty())
         assertTrue(
-            "Script must call window.ShellifyBridge.onNotification",
-            script.contains("window.ShellifyBridge.onNotification"),
+            "Script must call window.ShellifyBridge.showNotification",
+            script.contains("window.ShellifyBridge.showNotification"),
+        )
+        assertTrue(
+            "Script must call window.ShellifyBridge.closeNotification",
+            script.contains("window.ShellifyBridge.closeNotification"),
         )
         assertTrue(
             "Script must reference window.Notification",

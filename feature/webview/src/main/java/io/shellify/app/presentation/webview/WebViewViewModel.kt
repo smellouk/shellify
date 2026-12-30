@@ -79,6 +79,9 @@ class WebViewViewModel(
     // Holds the pending callback from the engine until the user answers the dialog.
     private var pendingPermissionResult: ((Boolean) -> Unit)? = null
 
+    // Tag of the notification that is shown once the user allows it. Main thread only.
+    private var tagAwaitingPermission: String? = null
+
     // An update reads the stored app and saves it again, so two at once could undo each other.
     private val saveLock = Mutex()
 
@@ -593,18 +596,36 @@ class WebViewViewModel(
      * Called when the engine or JS bridge delivers a notification.
      * Delegates to PwaNotificationDispatcher for all gating and posting logic.
      */
-    fun onNotificationReceived(title: String, body: String?, iconUrl: String?, tag: String?) {
+    fun onNotificationReceived(
+        title: String,
+        body: String?,
+        iconUrl: String?,
+        tag: String?,
+        isSilentUpdate: Boolean = false,
+    ) {
         val app = currentApp()
         val disp = notificationDispatcher ?: return
         viewModelScope.launch {
-            val result = disp.dispatch(app, title, body, iconUrl, tag)
+            val result = disp.dispatch(app, title, body, iconUrl, tag, isSilentUpdate)
             if (result == PwaNotificationDispatcher.DispatchResult.Dropped.NotAsked) {
+                tagAwaitingPermission = tag
                 onNotificationPermissionRequested { granted ->
-                    if (granted) {
+                    // The site may have closed it while the user was still being asked.
+                    if (granted && tagAwaitingPermission == tag) {
                         viewModelScope.launch { disp.dispatch(currentApp(), title, body, iconUrl, tag) }
                     }
                 }
             }
+        }
+    }
+
+    /** Called when the site closed the notification it had shown under [tag]. */
+    fun onNotificationClosed(tag: String) {
+        val appId = initialApp.id
+        val disp = notificationDispatcher ?: return
+        viewModelScope.launch {
+            if (tagAwaitingPermission == tag) tagAwaitingPermission = null
+            disp.close(appId, tag)
         }
     }
 

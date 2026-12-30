@@ -92,6 +92,10 @@ The control center shares, copies and opens links. `WebViewLinkActions` owns the
 
 `NetworkRequestLogger` keeps the requests of the current session in memory and also stores them for the history screen. For always-incognito and Tor apps it stores nothing.
 
+**Notifications of sites**
+
+Both engines end in `PwaNotificationDispatcher`, which checks permission, quiet hours and the daily limit and then posts. The Android tag of a notification is made of the app id and a hash of the site's tag, so a notification with the same tag replaces the old one, apps cannot touch each other's, and nothing has to be remembered: closing still works after the process was restarted. `close()` ignores quiet hours and permissions because it only takes away. A replacement that arrives in quiet hours is dropped and the old text stays. Every replacement counts for the daily limit and gets its own line in the history. Posting and closing run one after the other, or a quick `close()` would come before the notification is shown.
+
 **Downloads**
 
 `BrowserEngineCallback.onDownload` goes to `DownloadLauncher`, which asks for the storage permission on Android 8 and 9 and then hands the request to `DownloadController`. The controller belongs to the process (`WebViewServiceProvider.downloads`), so closing the web app does not cancel a download that no longer needs its page. It shows a toast when a download starts, is saved, or fails.

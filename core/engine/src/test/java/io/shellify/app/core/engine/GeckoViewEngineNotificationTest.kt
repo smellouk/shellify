@@ -36,4 +36,23 @@ class GeckoViewEngineNotificationTest {
 
         verify(exactly = 1) { cb.onNotificationReceived("OK", null, null, "") }
     }
+
+    @Test
+    fun `dispatchNotificationClosed passes the tag on`() {
+        val cb = mockk<BrowserEngineCallback>(relaxed = true)
+
+        dispatchNotificationClosed("0123456789", cb)
+
+        verify(exactly = 1) { cb.onNotificationClosed("0123456789") }
+    }
+
+    @Test
+    fun `dispatchNotificationClosed without a tag is ignored`() {
+        val cb = mockk<BrowserEngineCallback>(relaxed = true)
+
+        dispatchNotificationClosed("", cb)
+        dispatchNotificationClosed(null, cb)
+
+        verify(exactly = 0) { cb.onNotificationClosed(any()) }
+    }
 }

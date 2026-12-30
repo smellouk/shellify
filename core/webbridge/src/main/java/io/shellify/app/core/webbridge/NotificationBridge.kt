@@ -4,7 +4,8 @@ package io.shellify.app.core.webbridge
  * Builds JS payloads for System WebView notification handling.
  *
  * [buildScript]: full bridge for GRANTED state. Patches window.Notification so that
- * `new Notification()` calls are forwarded to ShellifyBridge.onNotification().
+ * `new Notification()` is forwarded to ShellifyBridge.showNotification() and its `close()` to
+ * closeNotification(). System WebView has no Notification of its own that this would hide.
  *
  * [buildPermissionRequestScript]: lightweight interceptor for NOT_ASKED state. Patches
  * window.Notification.requestPermission() to route the request through the native dialog
@@ -23,19 +24,41 @@ object NotificationBridge {
 (function() {
   if (window.__shellifyNotificationLoaded) return;
   window.__shellifyNotificationLoaded = true;
-  const OriginalNotification = window.Notification;
-  window.Notification = function(title, options) {
+  var count = 0;
+  function ShellifyNotification(title, options) {
+    options = options || {};
+    var self;
+    try { self = Reflect.construct(EventTarget, [], ShellifyNotification); } catch (e) { self = this; }
+    self.title = String(title);
+    self.body = options.body || '';
+    self.icon = options.icon || '';
+    self.tag = options.tag ? String(options.tag) : '';
+    self.data = options.data === undefined ? null : options.data;
+    self.onclose = null;
+    // Without a tag of its own a notification must not replace another one, but close() has to find it.
+    var key = self.tag
+      ? 'tag:' + location.origin + '#' + self.tag
+      : 'id:' + Date.now() + '-' + (++count) + '-' + Math.random();
+    var isClosed = false;
+    self.close = function() {
+      if (isClosed) return;
+      isClosed = true;
+      if (window.ShellifyBridge) window.ShellifyBridge.closeNotification(key);
+      setTimeout(function() {
+        var event = new Event('close');
+        if (self.dispatchEvent) self.dispatchEvent(event);
+        if (typeof self.onclose === 'function') self.onclose(event);
+      }, 0);
+    };
     if (window.ShellifyBridge) {
-      window.ShellifyBridge.onNotification(
-        title || '',
-        (options && options.body) || '',
-        (options && options.icon) || ''
+      window.ShellifyBridge.showNotification(
+        self.title, String(self.body), String(self.icon), key, !!self.tag && !options.renotify
       );
     }
-    if (OriginalNotification) {
-      try { return new OriginalNotification(title, options); } catch(e) {}
-    }
-  };
+    return self;
+  }
+  if (window.EventTarget) ShellifyNotification.prototype = Object.create(EventTarget.prototype);
+  window.Notification = ShellifyNotification;
   window.Notification.permission = 'granted';
   window.Notification.requestPermission = function(cb) {
     if (cb) cb('granted');
