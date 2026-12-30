@@ -11,6 +11,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import androidx.webkit.WebViewFeature
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.webview.BackgroundAudioController
@@ -23,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +62,7 @@ class BackgroundAudioE2ETest {
 
     @Test
     fun soundGoesOnBehindAnotherApp_andEndsWithTheWebApp() {
+        assumeAudioIsReported()
         open(isEnabled = true).use {
             waitUntil("The notification must name the track") { titleOf(notification()) == TRACK }
             assertEquals(Notification.VISIBILITY_PUBLIC, notification()?.visibility)
@@ -76,6 +79,7 @@ class BackgroundAudioE2ETest {
 
     @Test
     fun incognitoApp_showsNeitherNameNorTrack() {
+        assumeAudioIsReported()
         open(isEnabled = true, isIncognito = true).use {
             waitUntil("The notification must be shown") { notification() != null }
             val shown = checkNotNull(notification())
@@ -94,6 +98,13 @@ class BackgroundAudioE2ETest {
             assertNull(notification())
         }
     }
+
+    // Older WebViews, such as the one that Android 11 came with, cannot tell what a page plays.
+    private fun assumeAudioIsReported() = assumeTrue(
+        "WebView without support for background audio",
+        WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER),
+    )
 
     private fun open(isEnabled: Boolean, isIncognito: Boolean = false): ActivityScenario<WebViewActivity> {
         WebViewActivity.webAppOverride = WebApp(

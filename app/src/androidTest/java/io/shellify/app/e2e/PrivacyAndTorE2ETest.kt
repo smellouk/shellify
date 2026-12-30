@@ -1,7 +1,10 @@
 package io.shellify.app.e2e
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
@@ -99,8 +102,11 @@ class PrivacyAndTorE2ETest {
             app = FakeData.webApp(useTor = false),
             engineType = EngineType.SYSTEM_WEBVIEW,
         )
+        // The proxy row further down says the same.
         composeRule
-            .onNodeWithText(context.getString(CoreUiR.string.settings_tor_requires_gecko))
+            .onAllNodesWithText(context.getString(CoreUiR.string.settings_tor_requires_gecko))
+            .assertCountEquals(2)
+            .onFirst()
             .performScrollTo()
             .assertIsDisplayed()
     }
