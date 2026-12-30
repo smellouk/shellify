@@ -1,6 +1,11 @@
 package io.shellify.app.mock.screen
 
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -17,10 +22,14 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.core.ui.R as CoreUiR
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.domain.model.ClientCertificateChoice
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.ProxyType
+import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.settings.AppSettingsScreen
 import io.shellify.app.presentation.settings.AppSettingsUiState
 import io.shellify.app.presentation.settings.AppSettingsViewModel
+import io.shellify.app.presentation.settings.ProxyForm
 import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.app.util.FakeData
 import io.mockk.every
@@ -92,6 +101,50 @@ class AppSettingsScreenTest {
         composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).performClick()
         verify(exactly = 1) { viewModel.toggleAllowHttp() }
+    }
+
+    // ─── Proxy ────────────────────────────────────────────────────────────────
+
+    private fun showProxy(app: WebApp, form: ProxyForm? = null): AppSettingsViewModel {
+        val viewModel = buildViewModel(AppSettingsUiState(app = app, isLoading = false, proxyForm = form))
+        composeTestRule.setContent {
+            ShellifyTheme { AppSettingsScreen(viewModel = viewModel, onBack = {}, onDeleted = {}) }
+        }
+        return viewModel
+    }
+
+    private fun proxySwitch(): SemanticsNodeInteraction {
+        val label = context.getString(CoreUiR.string.settings_proxy_enable)
+        composeTestRule.onNodeWithText(label).performScrollTo()
+        return composeTestRule.onNode(isToggleable() and hasAnyAncestor(hasText(label)))
+    }
+
+    @Test
+    fun proxy_ofAGeckoApp_opensTheForm() {
+        val viewModel = showProxy(FakeData.webApp().copy(engineType = EngineType.GECKOVIEW))
+        proxySwitch().assertIsOff().performClick()
+        verify(exactly = 1) { viewModel.openProxyForm() }
+    }
+
+    @Test
+    fun proxy_ofASystemWebViewApp_cannotBeTurnedOn() {
+        showProxy(FakeData.webApp().copy(engineType = EngineType.SYSTEM_WEBVIEW))
+        proxySwitch().assertIsNotEnabled()
+    }
+
+    @Test
+    fun proxy_thatIsSet_asksBeforeItIsTurnedOff() {
+        val proxy = CustomProxy(ProxyType.SOCKS5, "proxy.test", 1080)
+        val viewModel = showProxy(FakeData.webApp().copy(engineType = EngineType.GECKOVIEW, customProxy = proxy))
+        proxySwitch().assertIsOn().performClick()
+        verify(exactly = 1) { viewModel.requestProxyOff() }
+    }
+
+    @Test
+    fun proxyLogin_isOfferedForHttpOnly() {
+        showProxy(FakeData.webApp().copy(engineType = EngineType.GECKOVIEW), ProxyForm(type = ProxyType.SOCKS5))
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_proxy_host)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_proxy_password)).assertDoesNotExist()
     }
 
     // ─── Client certificates ──────────────────────────────────────────────────

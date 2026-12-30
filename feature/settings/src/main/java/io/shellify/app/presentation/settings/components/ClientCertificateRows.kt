@@ -69,8 +69,4 @@ internal fun ClientCertificateRows(
     }
 }
 
-@Composable
-private fun SupportingText(text: String) =
-    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
 private fun ClientCertificateChoice.site() = if (port == ClientCertificateChoice.UNKNOWN_PORT) host else "$host:$port"

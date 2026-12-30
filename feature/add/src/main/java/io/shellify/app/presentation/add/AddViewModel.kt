@@ -173,7 +173,7 @@ class AddViewModel(
                         notificationsEnabled = app.notificationPermission != NotificationPermission.DENIED,
                         lockType = app.lockType,
                         wipeOnFailedAttempts = app.wipeOnFailedAttempts,
-                        canPreview = !app.useTor && !app.alwaysIncognito,
+                        canPreview = !app.useTor && !app.alwaysIncognito && app.customProxy == null,
                     )
                 }
             }

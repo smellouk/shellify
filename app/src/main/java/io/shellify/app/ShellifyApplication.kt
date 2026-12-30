@@ -74,8 +74,8 @@ import io.shellify.app.presentation.recovery.RecoveryActivity
 import io.shellify.app.presentation.shortcut.CreateShortcutServiceProvider
 import io.shellify.app.presentation.shortcut.ShortcutActivity
 import io.shellify.app.presentation.webview.DownloadController
-import io.shellify.app.presentation.webview.PwaNotificationDispatcher
 import io.shellify.app.presentation.webview.ProcessRestart
+import io.shellify.app.presentation.webview.PwaNotificationDispatcher
 import io.shellify.app.presentation.webview.TorExit
 import io.shellify.app.presentation.webview.WebViewIntentFactoryImpl
 import io.shellify.app.presentation.webview.WebViewServiceProvider

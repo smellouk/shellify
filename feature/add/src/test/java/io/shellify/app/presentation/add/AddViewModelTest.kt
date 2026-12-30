@@ -19,6 +19,8 @@ import io.shellify.app.domain.model.PwaManifest
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
@@ -572,15 +574,29 @@ class AddViewModelTest {
     }
 
     @Test
-    fun `preview is not offered for a saved Tor or incognito app`() = runTest {
+    fun `preview is not offered for a saved app with Tor, a proxy or incognito`() = runTest {
         val app = WebApp(id = 1L, name = "Example", url = "https://example.com")
-        listOf(app.copy(useTor = true), app.copy(alwaysIncognito = true)).forEach { saved ->
+        val proxy = CustomProxy(ProxyType.SOCKS5, "proxy.test", 1080)
+        listOf(app.copy(useTor = true), app.copy(alwaysIncognito = true), app.copy(customProxy = proxy)).forEach { saved ->
             coEvery { getWebAppById(1L) } returns saved
             val vm = newVm(appId = 1L)
             vm.run()
             assertFalse(vm.uiState.value.canPreview)
             assertNull(vm.uiState.value.previewUrl)
         }
+    }
+
+    @Test
+    fun `editing an app keeps its proxy`() = runTest {
+        val proxy = CustomProxy(ProxyType.HTTP, "proxy.test", 3128, "user", "secret")
+        coEvery { getWebAppById(1L) } returns WebApp(id = 1L, name = "Example", url = "https://example.com", customProxy = proxy)
+        val vm = newVm(appId = 1L)
+        advanceUntilIdle()
+
+        vm.save()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { saveWebApp(match { it.customProxy == proxy }) }
     }
 
     @Test

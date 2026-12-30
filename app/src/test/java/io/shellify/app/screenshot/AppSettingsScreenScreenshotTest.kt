@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -18,12 +19,15 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.ClientCertificateChoice
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.settings.AppSettingsScreen
 import io.shellify.app.presentation.settings.AppSettingsUiState
 import io.shellify.app.presentation.settings.AppSettingsViewModel
+import io.shellify.app.presentation.settings.ProxyForm
 import io.shellify.app.presentation.theme.ShellifyTheme
 import io.shellify.app.presentation.settings.AppSettingsCommand
 import io.shellify.core.ui.R as CoreUiR
@@ -378,5 +382,73 @@ class AppSettingsScreenScreenshotTest {
         composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).assertIsOn()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    // ── Proxy ─────────────────────────────────────────────────────────────────
+
+    private val httpProxy = CustomProxy(ProxyType.HTTP, "proxy.example.com", 3128, "work", "secret")
+
+    private fun showProxy(engine: EngineType = EngineType.GECKOVIEW, proxy: CustomProxy? = null, form: ProxyForm? = null) =
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(
+                            app = app("Intranet", "https://intranet.example.com").copy(engineType = engine, customProxy = proxy),
+                            isLoading = false,
+                            proxyForm = form,
+                        )
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+
+    private fun captureProxyRow() {
+        val label = ApplicationProvider.getApplicationContext<Context>().getString(CoreUiR.string.settings_proxy_enable)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    private fun captureProxyDialog() =
+        composeTestRule.onNode(isDialog()).captureRoboImage(roborazziOptions = screenshotOptions)
+
+    @Test
+    fun proxyRow_set() {
+        showProxy(proxy = httpProxy)
+        captureProxyRow()
+    }
+
+    @Test
+    fun proxyRow_systemWebView() {
+        showProxy(engine = EngineType.SYSTEM_WEBVIEW)
+        captureProxyRow()
+    }
+
+    @Test
+    fun proxyDialog_socks5() {
+        showProxy(form = ProxyForm(ProxyType.SOCKS5, "192.168.1.20", "1080"))
+        captureProxyDialog()
+    }
+
+    @Test
+    @Config(qualifiers = "+h891dp")
+    fun proxyDialog_httpWithLogin() {
+        showProxy(form = ProxyForm(httpProxy))
+        captureProxyDialog()
+    }
+
+    @Test
+    @Config(qualifiers = "+h891dp")
+    fun proxyDialog_errors() {
+        showProxy(form = ProxyForm(ProxyType.HTTP, "http://proxy", "0", password = "secret", showErrors = true))
+        captureProxyDialog()
+    }
+
+    @Test
+    @Config(qualifiers = "+ar-night")
+    fun proxyDialog_arabicDark() {
+        showProxy(form = ProxyForm(httpProxy))
+        captureProxyDialog()
     }
 }

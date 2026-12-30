@@ -640,7 +640,7 @@
     <!-- Proxy per app -->
     <string name="settings_proxy_enable">استخدام بروكسي</string>
     <string name="settings_proxy_enable_desc">يمرّر حركة بيانات هذا التطبيق عبر بروكسي SOCKS5 أو HTTP خاص بك</string>
-    <string name="settings_proxy_requires_gecko">لا يدعم البروكسي سوى GeckoView، لذا يظل هذا التطبيق يُفتح به</string>
+    <string name="settings_proxy_requires_gecko">لا يدعم البروكسي سوى GeckoView، لذا يُفتح هذا التطبيق به أو لا يُفتح إطلاقًا</string>
     <string name="settings_proxy_edit_cd">تعديل البروكسي</string>
     <string name="settings_proxy_dialog_title">بروكسي هذا التطبيق</string>
     <string name="settings_proxy_host">اسم المضيف أو عنوان IP</string>

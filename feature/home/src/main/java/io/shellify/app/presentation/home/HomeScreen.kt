@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.items as staggeredItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.filled.VpnLock
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -135,6 +136,7 @@ import io.shellify.app.presentation.theme.TagDnd
 import io.shellify.app.presentation.theme.TagFullscreen
 import io.shellify.app.presentation.theme.TagLockPassword
 import io.shellify.app.presentation.theme.TagLockSystem
+import io.shellify.app.presentation.theme.TagProxy
 import io.shellify.app.presentation.theme.TagTor
 import io.shellify.app.presentation.theme.TagTranslate
 import io.shellify.app.presentation.share.AppShareSheet
@@ -1014,6 +1016,7 @@ private fun FeatureTags(app: WebApp) {
         if (app.isFullscreen) add(Tag(Icons.Default.Fullscreen, "Fullscreen", TagFullscreen))
         if (app.adBlockEnabled) add(Tag(Icons.Default.Shield, "Ad block", TagAdBlock))
         if (app.useTor) add(Tag(Icons.Default.VpnLock, "Tor", TagTor))
+        if (app.customProxy != null) add(Tag(Icons.Default.VpnKey, stringResource(R.string.webview_proxy_label), TagProxy))
         if (app.translateEnabled) add(Tag(Icons.Default.GTranslate, "Translate", TagTranslate))
         if (app.dndStartHour != -1) add(Tag(Icons.Default.DoNotDisturb, "DND", TagDnd))
         when (app.lockType) {

@@ -72,7 +72,7 @@ dependencies {
 
 Navigation targets (runtime, not compile-time):
 
-- `feature:webview`: "Run" previews the address in a plain session with default settings and the Allow HTTP switch of the form, without saving. It is not offered for a saved Tor or always-incognito app (`AddUiState.canPreview`)
+- `feature:webview`: "Run" previews the address in a plain session with default settings and the Allow HTTP switch of the form, without saving. It is not offered for a saved app that uses Tor or a proxy or is always incognito (`AddUiState.canPreview`)
 
 ## Usage / How to navigate here
 
@@ -146,4 +146,4 @@ sequenceDiagram
 - **Deep-link scheme**: `shellify://add?url=<encoded-url>`. The scheme is declared in `:app`'s `AndroidManifest.xml`; `feature:add` does not register its own manifest entry.
 - **GeckoView engine selector**: only shown if `core:engine` reports that GeckoView is installed (checked via `GeckoEngineManager.isAvailable()`). On devices where it is not installed, the selector is hidden and engine defaults to system WebView.
 - **Icon search**: the Simple Icons catalogue is loaded lazily from `core:iconpack`'s bundled JSON asset; no network call is made for icon browsing.
-- **Saved Tor apps**: when editing an app that uses Tor, analysis and icon fetch go through Tor only (`SiteRouter`, see `core/pwa/README.md`). If Tor is not connected, nothing is requested and the form says so.
+- **Saved apps with Tor or a proxy**: when editing such an app, analysis and icon fetch go through Tor or its proxy only (`SiteRouter`, see `core/pwa/README.md`). If Tor is not connected, nothing is requested and the form says so.

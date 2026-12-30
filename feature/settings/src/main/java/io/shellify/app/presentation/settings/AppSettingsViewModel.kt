@@ -1,6 +1,7 @@
 package io.shellify.app.presentation.settings
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.shellify.app.core.clientcert.ClientCertificateManager
@@ -35,6 +36,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.core.ui.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -57,6 +59,7 @@ sealed interface AppSettingsCommand {
     data class ShareNetworkLog(val content: String) : AppSettingsCommand
     // Tor: signals AppSettingsActivity to call torManager.newIdentity() (D-07)
     data object NewTorIdentity : AppSettingsCommand
+    data class ShowMessage(@StringRes val textRes: Int) : AppSettingsCommand
 }
 
 data class AppSettingsUiState(
@@ -78,6 +81,9 @@ data class AppSettingsUiState(
     val hasNetworkLogs: Boolean = false,
     val defaultUaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
     val clientCertificates: List<ClientCertificateChoice> = emptyList(),
+    /** Not null while the proxy dialog is open. */
+    val proxyForm: ProxyForm? = null,
+    val showProxyOffDialog: Boolean = false,
 )
 
 class AppSettingsViewModel(
@@ -221,12 +227,50 @@ class AppSettingsViewModel(
 
     // ── Tor ───────────────────────────────────────────────────────────────────
 
-    /** Enables or disables routing this app's traffic through the Tor daemon. */
+    /** Enables or disables routing this app's traffic through the Tor daemon, which takes the place of a proxy. */
     fun toggleUseTor() {
+        val app = _state.value.app ?: return
+        val isProxyReplaced = !app.useTor && app.customProxy != null
+        changeRoute { it.copy(useTor = !it.useTor, customProxy = it.customProxy.takeUnless { isProxyReplaced }) }
+        if (isProxyReplaced) _commands.tryEmit(AppSettingsCommand.ShowMessage(R.string.settings_tor_replaced_proxy))
+    }
+
+    private fun changeRoute(transform: (WebApp) -> WebApp) {
         // An icon that is still being fetched took the previous route.
         iconJob?.cancel()
         _state.update { it.copy(isFetchingIcon = false, isTorUnavailable = false) }
-        update { it.copy(useTor = !it.useTor) }
+        update(transform)
+    }
+
+    // ── Proxy ─────────────────────────────────────────────────────────────────
+
+    fun openProxyForm() = _state.update { it.copy(proxyForm = it.app?.customProxy?.let(::ProxyForm) ?: ProxyForm()) }
+
+    fun setProxyForm(form: ProxyForm) = _state.update { it.copy(proxyForm = form) }
+
+    fun dismissProxyForm() = _state.update { it.copy(proxyForm = null) }
+
+    /** Takes the place of Tor. Until the form is right, the dialog stays open and says what is wrong. */
+    fun saveProxy() {
+        val form = _state.value.proxyForm ?: return
+        val app = _state.value.app ?: return
+        val proxy = form.toProxy()
+        if (proxy == null) {
+            setProxyForm(form.copy(showErrors = true))
+            return
+        }
+        dismissProxyForm()
+        changeRoute { it.copy(customProxy = proxy, useTor = false) }
+        if (app.useTor) _commands.tryEmit(AppSettingsCommand.ShowMessage(R.string.settings_proxy_replaced_tor))
+    }
+
+    fun requestProxyOff() = _state.update { it.copy(showProxyOffDialog = true) }
+
+    fun dismissProxyOffDialog() = _state.update { it.copy(showProxyOffDialog = false) }
+
+    fun removeProxy() {
+        dismissProxyOffDialog()
+        changeRoute { it.copy(customProxy = null) }
     }
 
     /**

@@ -31,6 +31,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
@@ -129,6 +130,8 @@ import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.settings.components.ClientCertificateRows
 import io.shellify.app.presentation.settings.components.DndRangeRow
+import io.shellify.app.presentation.settings.components.ProxyDialogs
+import io.shellify.app.presentation.settings.components.ProxyRow
 import io.shellify.app.presentation.settings.components.TimePickerHourDialog
 import io.shellify.app.presentation.share.AppShareSheet
 import io.shellify.app.presentation.components.SimpleIconPickerSheet
@@ -214,6 +217,7 @@ fun AppSettingsScreen(
                 // Tor identity rotation delegates to the caller (Activity/NavHost) which owns
                 // the TorManager instance. Activities may access core:* directly per CLAUDE.md.
                 AppSettingsCommand.NewTorIdentity -> onNewTorIdentity()
+                is AppSettingsCommand.ShowMessage -> Toast.makeText(context, command.textRes, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -802,6 +806,8 @@ fun AppSettingsScreen(
                     )
                 }
                 CardDivider()
+                ProxyRow(app, onEdit = viewModel::openProxyForm, onTurnOff = viewModel::requestProxyOff)
+                CardDivider()
                 ListItem(
                     leadingContent = { Icon(Icons.Default.Dns, contentDescription = null) },
                     headlineContent = {
@@ -894,6 +900,8 @@ fun AppSettingsScreen(
                 isDestructive = true,
             )
         }
+
+        ProxyDialogs(state, viewModel)
 
         if (state.showDeleteDialog) {
             ConfirmDialog(

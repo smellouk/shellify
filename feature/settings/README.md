@@ -83,10 +83,26 @@ New `AppSettingsViewModel` methods:
 
 | Method | Effect |
 |---|---|
-| `toggleUseTor()` | Flips `WebApp.useTor` and persists |
+| `toggleUseTor()` | Flips `WebApp.useTor`, removes a proxy, and persists |
 | `togglePreserveTorIdentity()` | Flips `WebApp.preserveTorIdentity` and persists |
 | `resetClientCertificate(choice)` | Forgets one remembered client certificate; the site asks again at its next connection |
 | `onNewTorIdentity()` | Emits `AppSettingsCommand.NewTorIdentity` |
+
+### Proxy row in `AppSettingsScreen`
+
+**Use a proxy** (`components/ProxySettings.kt`) follows the Tor rows. It opens a dialog for the type (SOCKS5 or HTTP), the
+address and, for HTTP only, a login: GeckoView cannot log in to a SOCKS5 proxy, so the dialog says that instead of offering fields without
+an effect. It needs GeckoView like Tor. A proxy that is set can be turned off with either engine, after a confirmation,
+because the app then shows the user's own address again.
+
+Tor and a proxy replace each other, and a message says which one was turned off. `ProxyForm` holds what is typed until it is right; its
+text form never contains the login. How the process keeps the proxies of several apps apart is described in `core/engine/README.md`.
+
+| Method | Effect |
+|---|---|
+| `openProxyForm()`, `setProxyForm(form)`, `dismissProxyForm()` | The dialog and what is typed in it |
+| `saveProxy()` | Stores the proxy and turns Tor off, or shows what is wrong |
+| `requestProxyOff()`, `dismissProxyOffDialog()`, `removeProxy()` | Turns the proxy off after a confirmation and deletes its address and login |
 
 ### `AppSettingsScreen`
 

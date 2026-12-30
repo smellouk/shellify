@@ -24,6 +24,7 @@ val TagLockPassword = Color(0xFF7C4DFF) // purple  – password-lock indicator
 val TagLockSystem = Color(0xFF3F51B5) // indigo  – system-lock indicator
 val TagDnd = Color(0xFF00897B) // teal   – DND schedule indicator
 val TagTor = Color(0xFF7B1FA2) // violet – Tor routing indicator
+val TagProxy = Color(0xFF546E7A) // slate: proxy indicator
 val GeckoWarning = Color(0xFFFF9800) // orange  – GeckoView not installed
 val VerifiedGreen = Color(0xFF4CAF50) // green   – SHA-256 integrity verified
 

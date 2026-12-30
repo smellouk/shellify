@@ -695,7 +695,7 @@
     <!-- Proxy per app -->
     <string name="settings_proxy_enable">Use a proxy</string>
     <string name="settings_proxy_enable_desc">Sends the traffic of this app through your own SOCKS5 or HTTP proxy</string>
-    <string name="settings_proxy_requires_gecko">Only GeckoView supports a proxy, so this app still opens in it</string>
+    <string name="settings_proxy_requires_gecko">Only GeckoView supports a proxy, so this app opens in it or not at all</string>
     <string name="settings_proxy_edit_cd">Edit the proxy</string>
     <string name="settings_proxy_dialog_title">Proxy for this app</string>
     <string name="settings_proxy_type_socks5" translatable="false">SOCKS5</string>
