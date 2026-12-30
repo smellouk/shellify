@@ -270,7 +270,7 @@ class GeckoRouting internal constructor(
                 "network.proxy.no_proxies_on" to "",
                 "network.proxy.failover_direct" to true,
                 "network.proxy.allow_bypass" to true,
-            ) + udpPrefs(isAllowed = true)
+            ) + bypassPrefs(isAllowed = true)
         }
 
         private fun manualPrefs(): List<Pair<String, Any>> = listOf(
@@ -282,13 +282,15 @@ class GeckoRouting internal constructor(
             // Gecko retries without the proxy when it is down unless told not to.
             "network.proxy.failover_direct" to false,
             "network.proxy.allow_bypass" to false,
-        ) + udpPrefs(isAllowed = false) + (PROXY_TYPE to PROXY_TYPE_MANUAL)
+        ) + bypassPrefs(isAllowed = false) + (PROXY_TYPE to PROXY_TYPE_MANUAL)
 
-        // These use UDP, which Gecko sends to no proxy, so they would go around it.
-        private fun udpPrefs(isAllowed: Boolean): List<Pair<String, Any>> = listOf(
+        // All of these go around a proxy: Gecko sends UDP to none, and it leaves HLS streams to an Android player
+        // with connections of its own. Without that player, pages load a stream through Gecko, as in Firefox on a PC.
+        private fun bypassPrefs(isAllowed: Boolean): List<Pair<String, Any>> = listOf(
             "media.peerconnection.enabled" to isAllowed,
             "network.webtransport.enabled" to isAllowed,
             "network.http.http3.enable" to isAllowed,
+            "media.hls.enabled" to isAllowed,
         )
     }
 }

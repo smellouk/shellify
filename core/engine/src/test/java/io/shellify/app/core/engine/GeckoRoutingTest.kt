@@ -42,6 +42,7 @@ class GeckoRoutingTest {
         assertEquals(true, prefs.values["network.proxy.socks_remote_dns"])
         assertEquals(false, prefs.values["network.proxy.failover_direct"])
         assertEquals(false, prefs.values["media.peerconnection.enabled"])
+        assertEquals(false, prefs.values["media.hls.enabled"])
     }
 
     @Test
@@ -220,6 +221,7 @@ class GeckoRoutingTest {
             "media.peerconnection.enabled",
             "network.webtransport.enabled",
             "network.http.http3.enable",
+            "media.hls.enabled",
         ).forEach { assertEquals(it, false, prefs.values[it]) }
     }
 
@@ -377,6 +379,8 @@ class GeckoRoutingTest {
             "media.peerconnection.enabled" to true,
             "network.webtransport.enabled" to true,
             "network.http.http3.enable" to true,
+            // Not read there, but from its list of defaults for a release.
+            "media.hls.enabled" to true,
         )
     }
 }
