@@ -15,6 +15,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Key
@@ -97,9 +100,24 @@ fun WhatsNewScreen(onDismissed: () -> Unit) {
                         body = stringResource(R.string.whats_new_passkeys_body),
                     )
                     FeatureRow(
+                        icon = Icons.Rounded.Block,
+                        title = stringResource(R.string.whats_new_ad_blocker_title),
+                        body = stringResource(R.string.whats_new_ad_blocker_body),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.Build,
+                        title = stringResource(R.string.whats_new_repair_title),
+                        body = stringResource(R.string.whats_new_repair_body),
+                    )
+                    FeatureRow(
                         icon = Icons.Rounded.Link,
                         title = stringResource(R.string.whats_new_links_title),
                         body = stringResource(R.string.whats_new_links_body),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.Badge,
+                        title = stringResource(R.string.whats_new_certificates_title),
+                        body = stringResource(R.string.whats_new_certificates_body),
                     )
                     FeatureRow(
                         icon = Icons.Rounded.VpnLock,

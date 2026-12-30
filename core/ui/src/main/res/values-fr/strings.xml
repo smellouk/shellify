@@ -476,8 +476,14 @@
     <string name="whats_new_downloads_body">Les fichiers téléchargés sont maintenant enregistrés dans le dossier Download de votre téléphone, et les sites peuvent vous demander de choisir des fichiers à envoyer.</string>
     <string name="whats_new_passkeys_title">Clés d\'accès</string>
     <string name="whats_new_passkeys_body">Connectez-vous avec une clé d\'accès sur Android 14 ou version ultérieure. Le Gestionnaire de mots de passe de Google n\'accepte pas encore Shellify. Essayez plutôt Bitwarden : sélectionnez-le dans les réglages des clés d\'accès de votre téléphone et acceptez de faire confiance à Shellify quand il le demande.</string>
+    <string name="whats_new_ad_blocker_title">Choisissez votre bloqueur de publicités</string>
+    <string name="whats_new_ad_blocker_body">Les applications qui utilisent GeckoView peuvent bloquer les publicités avec uBlock Origin. Choisissez-le dans les paramètres. Il n\'est téléchargé que si vous le voulez.</string>
+    <string name="whats_new_repair_title">Écran de réparation</string>
+    <string name="whats_new_repair_body">Si Shellify plante sans arrêt, il cherche maintenant la cause, et peut enregistrer vos applications puis les remettre en place.</string>
     <string name="whats_new_links_title">Liens et raccourcis</string>
     <string name="whats_new_links_body">Partagez, copiez ou ouvrez le lien actuel depuis le centre de contrôle, et ajoutez des applications depuis le menu de raccourcis de votre lanceur.</string>
+    <string name="whats_new_certificates_title">Certificats clients</string>
+    <string name="whats_new_certificates_body">Les sites qui demandent un certificat fonctionnent maintenant. Installez-le dans les paramètres de votre téléphone, puis choisissez-le quand le site le demande.</string>
     <string name="whats_new_tor_title">Tor plus fiable</string>
     <string name="whats_new_tor_body">Les applications Tor restent sur Tor pendant que vous en utilisez d\'autres, et leurs icônes sont aussi chargées via Tor.</string>
 

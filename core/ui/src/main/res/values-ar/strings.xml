@@ -476,8 +476,14 @@
     <string name="whats_new_downloads_body">تُحفظ الملفات التي تنزّلها الآن في مجلد Download على هاتفك، ويمكن للمواقع أن تطلب منك اختيار ملفات لرفعها.</string>
     <string name="whats_new_passkeys_title">مفاتيح المرور</string>
     <string name="whats_new_passkeys_body">سجّل الدخول بمفتاح مرور على Android 14 أو أحدث. لا يقبل مدير كلمات المرور من Google تطبيق Shellify بعد. جرّب Bitwarden بدلاً منه: اختره في إعدادات مفاتيح المرور على هاتفك ووافق على الوثوق بـ Shellify عندما يطلب ذلك.</string>
+    <string name="whats_new_ad_blocker_title">اختر مانع الإعلانات</string>
+    <string name="whats_new_ad_blocker_body">يمكن للتطبيقات التي تستخدم GeckoView حظر الإعلانات باستخدام uBlock Origin. اختره من الإعدادات. لا يُنزَّل إلا إذا أردت ذلك.</string>
+    <string name="whats_new_repair_title">شاشة الإصلاح</string>
+    <string name="whats_new_repair_body">إذا استمر Shellify في التعطّل، فإنه يبحث الآن عن السبب، ويمكنه حفظ تطبيقاتك وإعادتها.</string>
     <string name="whats_new_links_title">الروابط والاختصارات</string>
     <string name="whats_new_links_body">شارك الرابط الحالي أو انسخه أو افتحه من مركز التحكم، وأضف التطبيقات من قائمة الاختصارات في المشغّل.</string>
+    <string name="whats_new_certificates_title">شهادات العميل</string>
+    <string name="whats_new_certificates_body">تعمل الآن المواقع التي تطلب شهادة. ثبّت الشهادة في إعدادات هاتفك، ثم اخترها عندما يطلبها الموقع.</string>
     <string name="whats_new_tor_title">Tor أكثر موثوقية</string>
     <string name="whats_new_tor_body">تبقى تطبيقات Tor على شبكة Tor أثناء استخدامك تطبيقات أخرى، وتُحمّل أيقوناتها عبر Tor أيضاً.</string>
 

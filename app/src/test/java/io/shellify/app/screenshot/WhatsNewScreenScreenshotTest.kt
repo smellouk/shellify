@@ -21,12 +21,27 @@ class WhatsNewScreenScreenshotTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun whatsNewScreen_defaultState() {
+    fun whatsNewScreen_defaultState() = capture()
+
+    @Test
+    @Config(qualifiers = ALL_ENTRIES)
+    fun whatsNewScreen_allEntries() = capture()
+
+    @Test
+    @Config(qualifiers = "+ar-ldrtl-$ALL_ENTRIES")
+    fun whatsNewScreen_allEntries_arabic() = capture()
+
+    private fun capture() {
         composeRule.setContent {
             ShellifyTheme {
                 WhatsNewScreen(onDismissed = {})
             }
         }
         composeRule.onRoot().captureRoboImage()
+    }
+
+    private companion object {
+        /** High enough for the whole list without scrolling. */
+        const val ALL_ENTRIES = "w411dp-h1300dp-xhdpi"
     }
 }

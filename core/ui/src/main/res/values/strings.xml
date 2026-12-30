@@ -357,8 +357,14 @@
     <string name="whats_new_downloads_body">Files you download are now saved in your phone\'s Download folder, and websites can ask you to choose files to upload.</string>
     <string name="whats_new_passkeys_title">Passkeys</string>
     <string name="whats_new_passkeys_body">Sign in with a passkey on Android 14 or later. Google Password Manager does not accept Shellify yet. Try Bitwarden instead: select it in your phone\'s passkey settings and tap Trust when it asks.</string>
+    <string name="whats_new_ad_blocker_title">Choose your ad blocker</string>
+    <string name="whats_new_ad_blocker_body">Apps that use GeckoView can block ads with uBlock Origin. Choose it in the settings. It is downloaded only when you want it.</string>
+    <string name="whats_new_repair_title">Repair screen</string>
+    <string name="whats_new_repair_body">If Shellify keeps crashing, it now finds out why, and can save your apps and bring them back.</string>
     <string name="whats_new_links_title">Links and shortcuts</string>
     <string name="whats_new_links_body">Share, copy or open the current link from the control center, and add apps from your launcher\'s own shortcut menu.</string>
+    <string name="whats_new_certificates_title">Client certificates</string>
+    <string name="whats_new_certificates_body">Websites that ask for a certificate now work. Install it in the settings of your phone, then choose it when the website asks.</string>
     <string name="whats_new_tor_title">More reliable Tor</string>
     <string name="whats_new_tor_body">Tor apps stay on Tor while you use other apps, and their icons are loaded through Tor too.</string>
 
