@@ -143,6 +143,7 @@ flowchart TD
 ## Configuration
 
 - **Terms updates**: to require existing users to re-consent, increment `CURRENT_CONSENT_VERSION` in `ThemeManager`. Users whose stored `consent_version` is lower will see `UpdateConsentScreen` on the next launch. Update `consent_update_changes_*` strings to describe what changed.
+- **What's New**: `WhatsNewScreen` lists what works differently for existing users first, then the new features. For a release, update both groups (`whats_new_changed_*` and the feature strings) in en, fr and ar, and keep the first one in line with "Breaking changes" in the release notes.
 - **Step order**: the step list is defined as a `List<OnboardingStep>` sealed class in `OnboardingViewModel`. Reordering or removing steps requires only changing that list: the `HorizontalPager` derives its page count dynamically.
 - **RTL support**: step 1 language selection immediately triggers `AppCompatDelegate.setApplicationLocales()`, so the wizard itself re-renders in RTL for Arabic without requiring a restart.
 - **Permission requests**: step 7 uses `accompanist-permissions` (or Compose `rememberPermissionState`). Declined permissions are not re-requested within the wizard; the user can grant them later via system settings.

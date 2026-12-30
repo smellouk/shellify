@@ -20,7 +20,8 @@ import org.junit.runner.RunWith
  *
  * Covered scenarios:
  *  - Title is displayed
- *  - All 3 feature rows are reachable and displayed
+ *  - The changes in behavior come first: visible without scrolling, each row reachable
+ *  - The feature rows are reachable and displayed
  *  - "Got it" button calls onDismissed
  */
 @RunWith(AndroidJUnit4::class)
@@ -53,6 +54,31 @@ class WhatsNewE2ETest {
         composeRule
             .onNodeWithText(context.getString(CoreUiR.string.whats_new_subtitle))
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun changedBehavior_isVisibleWithoutScrolling() {
+        setScreen()
+        composeRule
+            .onNodeWithText(context.getString(CoreUiR.string.whats_new_changed_heading))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun changedBehaviorRows_areDisplayed() {
+        setScreen()
+        listOf(
+            CoreUiR.string.whats_new_changed_backup_title,
+            CoreUiR.string.whats_new_changed_schedule_title,
+            CoreUiR.string.whats_new_changed_ad_blocking_title,
+            CoreUiR.string.whats_new_changed_user_agent_title,
+            CoreUiR.string.whats_new_changed_tor_title,
+        ).forEach { title ->
+            composeRule
+                .onNodeWithText(context.getString(title))
+                .performScrollTo()
+                .assertIsDisplayed()
+        }
     }
 
     @Test

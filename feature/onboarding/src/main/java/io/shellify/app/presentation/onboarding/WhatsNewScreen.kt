@@ -2,6 +2,7 @@ package io.shellify.app.presentation.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,8 +22,11 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.VpnLock
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -35,6 +39,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.core.ui.R
@@ -75,63 +81,10 @@ fun WhatsNewScreen(onDismissed: () -> Unit) {
 
             Spacer(Modifier.height(Dimens.spaceXxs))
 
-            Surface(
-                shape = MaterialTheme.shapes.medium,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Dimens.spaceMd),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spaceMd),
-                ) {
-                    FeatureRow(
-                        icon = Icons.Rounded.Group,
-                        title = stringResource(R.string.whats_new_shared_sign_in_title),
-                        body = stringResource(R.string.whats_new_shared_sign_in_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Download,
-                        title = stringResource(R.string.whats_new_downloads_title),
-                        body = stringResource(R.string.whats_new_downloads_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Key,
-                        title = stringResource(R.string.whats_new_passkeys_title),
-                        body = stringResource(R.string.whats_new_passkeys_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Block,
-                        title = stringResource(R.string.whats_new_ad_blocker_title),
-                        body = stringResource(R.string.whats_new_ad_blocker_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Backup,
-                        title = stringResource(R.string.whats_new_backup_title),
-                        body = stringResource(R.string.whats_new_backup_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Build,
-                        title = stringResource(R.string.whats_new_repair_title),
-                        body = stringResource(R.string.whats_new_repair_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Link,
-                        title = stringResource(R.string.whats_new_links_title),
-                        body = stringResource(R.string.whats_new_links_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.Badge,
-                        title = stringResource(R.string.whats_new_certificates_title),
-                        body = stringResource(R.string.whats_new_certificates_body),
-                    )
-                    FeatureRow(
-                        icon = Icons.Rounded.VpnLock,
-                        title = stringResource(R.string.whats_new_tor_title),
-                        body = stringResource(R.string.whats_new_tor_body),
-                    )
-                }
-            }
+            // First, because the button is always visible and many people never scroll.
+            ChangedBehavior()
+            Spacer(Modifier.height(Dimens.spaceXxs))
+            NewFeatures()
         }
 
         HorizontalDivider()
@@ -144,6 +97,110 @@ fun WhatsNewScreen(onDismissed: () -> Unit) {
         ) {
             Text(stringResource(R.string.whats_new_got_it))
         }
+    }
+}
+
+@Composable
+private fun ChangedBehavior() {
+    EntryCard(stringResource(R.string.whats_new_changed_heading)) {
+        FeatureRow(
+            icon = Icons.Rounded.History,
+            title = stringResource(R.string.whats_new_changed_backup_title),
+            body = stringResource(R.string.whats_new_changed_backup_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Schedule,
+            title = stringResource(R.string.whats_new_changed_schedule_title),
+            body = stringResource(R.string.whats_new_changed_schedule_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Block,
+            title = stringResource(R.string.whats_new_changed_ad_blocking_title),
+            body = stringResource(R.string.whats_new_changed_ad_blocking_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Public,
+            title = stringResource(R.string.whats_new_changed_user_agent_title),
+            body = stringResource(R.string.whats_new_changed_user_agent_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.VpnLock,
+            title = stringResource(R.string.whats_new_changed_tor_title),
+            body = stringResource(R.string.whats_new_changed_tor_body),
+        )
+    }
+}
+
+@Composable
+private fun NewFeatures() {
+    EntryCard(stringResource(R.string.whats_new_features_heading)) {
+        FeatureRow(
+            icon = Icons.Rounded.Group,
+            title = stringResource(R.string.whats_new_shared_sign_in_title),
+            body = stringResource(R.string.whats_new_shared_sign_in_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Download,
+            title = stringResource(R.string.whats_new_downloads_title),
+            body = stringResource(R.string.whats_new_downloads_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Key,
+            title = stringResource(R.string.whats_new_passkeys_title),
+            body = stringResource(R.string.whats_new_passkeys_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Block,
+            title = stringResource(R.string.whats_new_ad_blocker_title),
+            body = stringResource(R.string.whats_new_ad_blocker_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Backup,
+            title = stringResource(R.string.whats_new_backup_title),
+            body = stringResource(R.string.whats_new_backup_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Build,
+            title = stringResource(R.string.whats_new_repair_title),
+            body = stringResource(R.string.whats_new_repair_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Link,
+            title = stringResource(R.string.whats_new_links_title),
+            body = stringResource(R.string.whats_new_links_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.Badge,
+            title = stringResource(R.string.whats_new_certificates_title),
+            body = stringResource(R.string.whats_new_certificates_body),
+        )
+        FeatureRow(
+            icon = Icons.Rounded.VpnLock,
+            title = stringResource(R.string.whats_new_tor_title),
+            body = stringResource(R.string.whats_new_tor_body),
+        )
+    }
+}
+
+@Composable
+private fun EntryCard(title: String, entries: @Composable ColumnScope.() -> Unit) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.semantics { heading() },
+    )
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimens.spaceMd),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spaceMd),
+            content = entries,
+        )
     }
 }
 

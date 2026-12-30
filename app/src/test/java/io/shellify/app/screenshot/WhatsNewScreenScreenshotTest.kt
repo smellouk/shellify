@@ -42,6 +42,6 @@ class WhatsNewScreenScreenshotTest {
 
     private companion object {
         /** High enough for the whole list without scrolling. */
-        const val ALL_ENTRIES = "w411dp-h1300dp-xhdpi"
+        const val ALL_ENTRIES = "w411dp-h1900dp-xhdpi"
     }
 }
