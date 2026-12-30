@@ -105,6 +105,27 @@ class GeckoTorRoutingTest {
     }
 
     @Test
+    fun `everything that would go around the proxy is off on Tor`() = runTest {
+        assertTrue(routing().enter())
+
+        unproxied.forEach { assertEquals(it, false, prefs.values[it]) }
+    }
+
+    @Test
+    fun `a session is refused if anything that would go around the proxy stays on`() = runTest {
+        unproxied.forEach { name ->
+            // Gecko's own value, which it then keeps.
+            prefs.values[name] = true
+            prefs.ignored = name
+            val routing = routing()
+
+            assertFalse(name, routing.enter())
+            assertFalse(name, routing.isTor.value)
+            assertFalse(name, isOnTor())
+        }
+    }
+
+    @Test
     fun `a setting that Gecko rejects once refuses the session and restores the direct route`() = runTest {
         prefs.rejected = "network.proxy.allow_bypass"
         prefs.isRejectedOnce = true
@@ -181,7 +202,15 @@ class GeckoTorRoutingTest {
     private companion object {
         const val ONE_DAY_MS = 86_400_000L
 
-        // Read from an untouched GeckoView 140 runtime.
+        val unproxied = listOf(
+            "media.peerconnection.enabled",
+            "network.webtransport.enabled",
+            "network.http.http3.enable",
+            "media.hls.enabled",
+            "media.webspeech.synth.enabled",
+        )
+
+        // Read from an untouched GeckoView 140 runtime, the last two from its StaticPrefList.yaml.
         val original = mapOf<String, Any>(
             "network.proxy.type" to 5,
             "network.proxy.socks" to "",
@@ -195,6 +224,8 @@ class GeckoTorRoutingTest {
             "media.peerconnection.enabled" to true,
             "network.webtransport.enabled" to true,
             "network.http.http3.enable" to true,
+            "media.hls.enabled" to true,
+            "media.webspeech.synth.enabled" to true,
         )
     }
 }
