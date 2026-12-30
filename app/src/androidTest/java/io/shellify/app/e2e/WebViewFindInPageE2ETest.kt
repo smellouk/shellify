@@ -63,7 +63,7 @@ class WebViewFindInPageE2ETest {
     @Test
     fun geckoView_backClosesTheSearchAndNotTheApp() = backClosesTheSearch(EngineType.GECKOVIEW)
 
-    private fun countsAndMoves(engine: EngineType) = openSearch(engine).use {
+    private fun countsAndMoves(engine: EngineType): Unit = openSearch(engine).use {
         composeTestRule.onNode(hasSetTextAction()).performTextInput("shell")
         awaitCount(1)
         tap(hasContentDescription(text(CoreUiR.string.webview_find_next)))
@@ -78,7 +78,7 @@ class WebViewFindInPageE2ETest {
         await(hasContentDescription(text(CoreUiR.string.webview_find_no_results)))
     }
 
-    private fun backClosesTheSearch(engine: EngineType) = openSearch(engine).use { scenario ->
+    private fun backClosesTheSearch(engine: EngineType): Unit = openSearch(engine).use { scenario ->
         scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         composeTestRule.waitUntilDoesNotExist(hasSetTextAction(), WAIT_MS)
         scenario.onActivity { assertFalse("The app must stay open", it.isFinishing) }

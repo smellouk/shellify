@@ -3,11 +3,13 @@ package io.shellify.app.e2e
 import android.content.Context
 import android.content.Intent
 import android.view.View
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -94,10 +96,8 @@ class PrivacyWebViewActivityE2ETest {
                 .onNodeWithContentDescription(context.getString(CoreUiR.string.webview_controls_fab_cd))
                 .performClick()
             composeRule.waitForIdle()
-            // Panic row is inside a ModalBottomSheet that may be partially expanded.
-            // ModalBottomSheet does not expose standard scroll semantics, so performScrollTo()
-            // cannot reliably bring the row into the viewport. assertExists() confirms the row
-            // is in the composition; the next two tests verify it is clickable.
+            // On a small screen the sheet opens half way and the row is below the edge, where a touch
+            // does not reach it. The tests below therefore use the click action of the row.
             composeRule
                 .onNodeWithText(context.getString(CoreUiR.string.webview_control_panic))
                 .assertExists()
@@ -116,7 +116,7 @@ class PrivacyWebViewActivityE2ETest {
             composeRule.waitForIdle()
             composeRule
                 .onNodeWithText(context.getString(CoreUiR.string.webview_control_panic))
-                .performClick()
+                .performSemanticsAction(SemanticsActions.OnClick)
             composeRule.waitForIdle()
             composeRule
                 .onNodeWithText(context.getString(CoreUiR.string.webview_panic_confirm_title))
@@ -136,7 +136,7 @@ class PrivacyWebViewActivityE2ETest {
             composeRule.waitForIdle()
             composeRule
                 .onNodeWithText(context.getString(CoreUiR.string.webview_control_panic))
-                .performClick()
+                .performSemanticsAction(SemanticsActions.OnClick)
             composeRule.waitForIdle()
             composeRule
                 .onNodeWithText(context.getString(CoreUiR.string.webview_panic_confirm_button))

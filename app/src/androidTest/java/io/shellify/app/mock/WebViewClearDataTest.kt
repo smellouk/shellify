@@ -3,11 +3,13 @@ package io.shellify.app.mock
 import android.content.Context
 import android.content.Intent
 import android.view.View
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -103,10 +105,10 @@ class WebViewClearDataTest {
                 .performClick()
             composeTestRule.waitForIdle()
 
-            // Tap the "Clear data" row.
+            // Not a touch: on a small screen the row is below the edge of the half open sheet.
             composeTestRule
-                .onNodeWithText(context.getString(R.string.webview_control_clear_data), useUnmergedTree = true)
-                .performClick()
+                .onNodeWithText(context.getString(R.string.webview_control_clear_data))
+                .performSemanticsAction(SemanticsActions.OnClick)
             composeTestRule.waitForIdle()
 
             // Confirm the destructive dialog.
@@ -140,8 +142,8 @@ class WebViewClearDataTest {
             composeTestRule.waitForIdle()
 
             composeTestRule
-                .onNodeWithText(context.getString(R.string.webview_control_clear_data), useUnmergedTree = true)
-                .performClick()
+                .onNodeWithText(context.getString(R.string.webview_control_clear_data))
+                .performSemanticsAction(SemanticsActions.OnClick)
             composeTestRule.waitForIdle()
 
             composeTestRule
