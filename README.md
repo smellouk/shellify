@@ -69,6 +69,7 @@ You can switch between these files later: install the other one over it, and you
 - **Ad and tracker blocking**, on or off per app
 - **Always incognito**: forget the site's data when the app is closed
 - **Tor**: send a web app through Tor, `.onion` sites included
+- **Proxy**: send a web app through your own SOCKS5 or HTTP proxy
 - **Network log**: see which addresses a web app contacted
 
 ### Keep it safe
@@ -102,10 +103,11 @@ You can switch between these files later: install the other one over it, and you
 
 ## Good to know
 
-- **Ad blocking is basic.** System WebView uses a small built-in list, GeckoView uses Mozilla's tracking protection. For GeckoView apps you can add uBlock Origin in the settings, except for incognito and Tor apps. Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
+- **Ad blocking is basic.** System WebView uses a small built-in list, GeckoView uses Mozilla's tracking protection. For GeckoView apps you can add uBlock Origin in the settings, except for incognito apps and apps with Tor or a proxy. Ads that a site serves itself, such as sponsored posts in a feed, are not blocked.
 - **No camera, microphone or location** for websites, so voice and video calls don't work.
 - **Isolation depends on your phone.** On Android 8 to 12 with System WebView, only cookies are separate. On Android 13 or later, or with GeckoView, storage and cache are separate too.
 - **Tor needs GeckoView.** Once you open a Tor app, all GeckoView apps use Tor until Shellify is closed completely. Tor hides your IP address, not who you are on a site where you sign in.
+- **A proxy needs GeckoView**, which can log in to an HTTP proxy, but not to a SOCKS5 proxy. All open GeckoView apps share one connection, so Shellify restarts when you switch between apps with different ones.
 - **Background notifications need GeckoView** and a permanent notification.
 - **Clearing data after 3 wrong passwords** is optional, and also removes the lock of that app.
 
@@ -116,7 +118,7 @@ Shellify is local-first. No account, no cloud sync, no analytics, no crash repor
 | When | Where |
 |---|---|
 | You open a web app | The website, and whatever it loads |
-| You add a web app | The website, for its name, icon and color; `www.google.com/s2/favicons` as a fallback for the icon (never for Tor apps or `.onion` sites) |
+| You add a web app | The website, for its name, icon and color; `www.google.com/s2/favicons` as a fallback for the icon (never for `.onion` sites or saved apps with Tor or a proxy) |
 | You download the brand icons or pick one | `cdn.jsdelivr.net` |
 | You install GeckoView | `maven.mozilla.org` |
 | You use a GeckoView app: tracker lists and engine settings | `shavar.services.mozilla.com`, `*.cdn.mozilla.net`, `firefox.settings.services.mozilla.com`, `detectportal.firefox.com` |
@@ -124,6 +126,7 @@ Shellify is local-first. No account, no cloud sync, no analytics, no crash repor
 | An ad blocker add-on is in use: its filter lists | Servers of the add-on's project and of the list authors |
 | Translation is on for an app | `translate.googleapis.com` |
 | You use a Tor app | The Tor network |
+| You use an app with a proxy | Your proxy, which connects to the website |
 | You turn on Safe Browsing for GeckoView (off by default) | The Safe Browsing service GeckoView is set up with |
 
 Your data stays on the phone, in a database encrypted with SQLCipher (AES-256).

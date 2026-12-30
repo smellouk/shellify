@@ -53,7 +53,7 @@ Each PWA runs in its own isolated, locked, privacy-hardened container: users get
 - [ ] Launcher mode: Shellify as Android home screen with native app drawer
 - [ ] Home screen widget (4×2 PWA icon grid)
 - [ ] PWA directory: browse and one-tap install curated web apps
-- [ ] Per-app custom proxy (SOCKS5/HTTP beyond global Tor option): 1.6.0
+- [x] Per-app custom proxy (SOCKS5/HTTP beyond global Tor option): 1.6.0
 - [ ] Usage limits per app with soft block screen
 - [ ] Find in page: in-page text search from control center: 1.6.0
 - [ ] App shortcuts: Android long-press shortcuts per PWA

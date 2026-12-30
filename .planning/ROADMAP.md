@@ -19,7 +19,7 @@ In order of work. No target date is set.
 | 2 | "Open in browser" in the app menu, and the plain website address in the share sheet of the home screen, next to the Shellify link and QR code (sharing the address of the open page already works) | - | In progress |
 | 3 | Find in page | 15 | In progress |
 | 4 | Close and update notifications when the website does so | follow-up to 6 | In progress |
-| 5 | Custom proxy per app (the branch is from May and needs a new database migration) | 18 | Planned |
+| 5 | Custom proxy per app | 18 | In progress |
 | 6 | Background audio | 7 | Planned |
 
 ---
@@ -59,7 +59,7 @@ In order of work. No target date is set.
 | 15 | Find in Page | In-page text search triggered from the control center | TBD | In progress for 1.6.0 | - |
 | 16 | Shareable App Configs | Export a PWA's full config as a shellify:// link or QR code for community sharing | TBD | Partly done: link and QR code | - |
 | 17 | Reading Mode | Strip a page down to its article text and images | BRWS-01 (1) | Complete | 2026-05-27 |
-| 18 | Per-App Custom Proxy | Set a custom SOCKS5/HTTP proxy per PWA beyond the global Tor option | PRX-01–16 (16) | Planned for 1.6.0 | - |
+| 18 | Per-App Custom Proxy | Set a custom SOCKS5/HTTP proxy per PWA beyond the global Tor option | PRX-01–16 (16) | In progress for 1.6.0 | - |
 | 19 | Usage Limits Per App | Daily time cap with a soft block screen, integrated with analytics data | TBD | Not started | - |
 | 20 | Import Bookmarks from Chrome/Firefox as Apps | One-tap migration of browser bookmarks into Shellify PWAs | TBD | Not started | - |
 | 21 | Profiles Support | Guest and named profiles to switch between independent sets of added apps | TBD | Not started | - |
@@ -497,7 +497,13 @@ Plans:
 
 **Goal:** Allow users to configure a custom SOCKS5 or HTTP proxy for each PWA individually, enabling corporate VPN routing, regional access, and granular network control beyond the global Tor option.
 
-**Status:** Planned for 1.6.0. The branch `feature/phase-18-per-app-custom-proxy` is from May. The database is at version 8 since 1.5.0, so the migration planned below as 6 to 7 (`MIGRATION_6_7`, `7.json`) must be redone with the next free number, and the engine part must be adapted to the reworked Tor routing (`GeckoTorRouting`).
+**Status:** Implemented for 1.6.0, to be checked on a phone. The plan below is from May and was reworked:
+
+- The database moves from version 9 to 10 (`MIGRATION_9_10`, `10.json`).
+- `GeckoRouting` replaces `GeckoTorRouting`. A GeckoView process has one proxy for all its apps, so apps with different ones never share a process: an app on another route is refused, and Shellify restarts for it.
+- GeckoView has no login for SOCKS5 proxies, so user name and password are offered for HTTP proxies only.
+- The control center shows the proxy but cannot turn it off for a session, because the app would then connect directly.
+- PRX-01 to PRX-16 were never written down in `REQUIREMENTS.md`; the success criteria below took their place.
 
 **Requirements:** PRX-01, PRX-02, PRX-03, PRX-04, PRX-05, PRX-06, PRX-07, PRX-08, PRX-09, PRX-10, PRX-11, PRX-12, PRX-13, PRX-14, PRX-15, PRX-16
 

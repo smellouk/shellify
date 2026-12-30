@@ -27,7 +27,7 @@ See: `.planning/PROJECT.md` (updated 2026-12-30)
 **Release:** 1.6.0, see the list in `.planning/ROADMAP.md`
 **Status:** Items 1 to 4 in progress (HTTP per app, open in browser, find in page, notification updates)
 **Last Activity:** 2026-12-30
-**Next action:** Phase 18 (custom proxy), then Phase 7 (background audio)
+**Next action:** Phase 7 (background audio)
 
 ## Phase History
 
