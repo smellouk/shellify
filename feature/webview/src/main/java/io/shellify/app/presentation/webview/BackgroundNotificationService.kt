@@ -64,7 +64,7 @@ class BackgroundNotificationService : Service() {
     // Accessed exclusively on the main thread.
     private var backgroundSession: GeckoSession? = null
     private var backgroundAppId: Long = -1L
-    private var backgroundIsolationId: String? = null
+    private var backgroundPartition: SessionPartition? = null
     private var backgroundCertificates: ClientCertificateSession? = null
 
     // Overridden in tests: Gecko itself does not run on the JVM.
@@ -197,7 +197,7 @@ class BackgroundNotificationService : Service() {
             stopSelf()
             return
         }
-        if (backgroundSession != null && backgroundAppId == appId && backgroundIsolationId == partition.isolationId) {
+        if (backgroundSession != null && backgroundAppId == appId && backgroundPartition == partition) {
             Log.d(TAG, "Background session already running for $appId")
             return
         }
@@ -211,10 +211,11 @@ class BackgroundNotificationService : Service() {
         // Read again for every partition: the app may have been switched to Tor, or to another user agent, since the last one.
         val webApp = provider.getWebAppById(appId) ?: return stopSelf()
         val userAgent = webApp.effectiveUaMode(provider.themeManager.defaultUaMode.first())
-        if (webApp.useTor) {
-            openTorSession(provider, webApp, dispatcher, partition.isolationId, userAgent)
+        // Tor may have been switched since the partition was read: then a new one follows, and until then Tor is safe.
+        if (webApp.useTor || partition.useTor) {
+            openTorSession(provider, webApp, dispatcher, partition, userAgent)
         } else {
-            openSession(provider, webApp, dispatcher, partition.isolationId, userAgent)
+            openSession(provider, webApp, dispatcher, partition, userAgent)
         }
     }
 
@@ -223,7 +224,7 @@ class BackgroundNotificationService : Service() {
         provider: WebViewServiceProvider,
         webApp: WebApp,
         dispatcher: PwaNotificationDispatcher,
-        isolationId: String,
+        partition: SessionPartition,
         userAgent: UserAgentMode,
     ) {
         val token = Any()
@@ -238,7 +239,7 @@ class BackgroundNotificationService : Service() {
                 provider.activeWebViewApps.value.contains(webApp.id) -> Log.d(TAG, "Activity came back for ${webApp.id}")
                 else -> {
                     backgroundTorToken = token
-                    openSession(provider, webApp, dispatcher, isolationId, userAgent)
+                    openSession(provider, webApp, dispatcher, partition, userAgent)
                 }
             }
         } finally {
@@ -254,15 +255,15 @@ class BackgroundNotificationService : Service() {
     }
 
     // Must be called on the main thread. The app itself keeps its private id, which also names its
-    // notification channel; only the session uses [isolationId].
+    // notification channel; only the session uses the one of [partition].
     private fun openSession(
         provider: WebViewServiceProvider,
         webApp: WebApp,
         dispatcher: PwaNotificationDispatcher,
-        isolationId: String,
+        partition: SessionPartition,
         userAgent: UserAgentMode,
     ) {
-        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = isolationId))
+        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = partition.isolationId))
         val cb = buildCallback(webApp, dispatcher, provider.clientCertificates, certificates)
         val runtime = provider.geckoEngineManager.getRuntime()
         runtime.setWebNotificationDelegate(object : WebNotificationDelegate {
@@ -274,7 +275,7 @@ class BackgroundNotificationService : Service() {
         })
 
         val settings = GeckoSessionSettings.Builder()
-            .contextId(isolationId)
+            .contextId(partition.isolationId)
             .useTrackingProtection(webApp.adBlockEnabled)
             .build()
         val session = sessionFactory(settings)
@@ -287,7 +288,7 @@ class BackgroundNotificationService : Service() {
 
         backgroundSession = session
         backgroundAppId = webApp.id
-        backgroundIsolationId = isolationId
+        backgroundPartition = partition
         backgroundCertificates = certificates
         Log.i(TAG, "Background session started (appId=${webApp.id})")
     }
@@ -330,7 +331,7 @@ class BackgroundNotificationService : Service() {
         (backgroundSession?.promptDelegate as? GeckoCertificatePromptDelegate)?.abandonCertificatePrompts()
         backgroundSession = null
         backgroundAppId = -1L
-        backgroundIsolationId = null
+        backgroundPartition = null
         backgroundCertificates?.let { (application as WebViewServiceProvider).clientCertificates.endSession(it) }
         backgroundCertificates = null
         backgroundTorToken?.let { (application as WebViewServiceProvider).torManager.release(it) }

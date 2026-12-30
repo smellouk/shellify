@@ -59,7 +59,7 @@ class BackgroundNotificationPartitionTest {
         start(useTor = true)
         waitUntil { waits.size == 1 }
 
-        partition.value = SessionPartition("cat_1", isIncognito = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false, useTor = true)
         waitUntil { waits.size == 2 }
         released(waits[0])
         waits[0].isReady.complete(true)
@@ -80,7 +80,7 @@ class BackgroundNotificationPartitionTest {
         waits[0].isReady.complete(true)
         waitUntil { opened.size == 1 }
 
-        partition.value = SessionPartition("cat_1", isIncognito = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false, useTor = true)
         waitUntil { waits.size == 2 }
         verify(exactly = 1) { opened[0].session.close() }
         released(waits[0])
@@ -99,7 +99,7 @@ class BackgroundNotificationPartitionTest {
         waits[0].isReady.complete(true)
         waitUntil { opened.size == 1 }
 
-        partition.value = SessionPartition("cat_1", isIncognito = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false, useTor = true)
         waitUntil { waits.size == 2 }
         waits[1].isReady.complete(false)
         waitUntil { isStopped }
@@ -145,7 +145,7 @@ class BackgroundNotificationPartitionTest {
         verify { opened[0].session.settings.userAgentOverride = UserAgentMode.CHROME_MOBILE.uaString }
 
         coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = true).copy(uaMode = UserAgentMode.SAFARI_MOBILE)
-        partition.value = SessionPartition("cat_1", isIncognito = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false, useTor = true)
         waitUntil { waits.size == 2 }
         waits[1].isReady.complete(true)
         waitUntil { opened.size == 2 }
@@ -158,11 +158,55 @@ class BackgroundNotificationPartitionTest {
         waitUntil { opened.size == 1 }
 
         coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = true)
-        partition.value = SessionPartition("cat_1", isIncognito = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false, useTor = false)
         waitUntil { waits.size == 1 }
 
         settle()
         assertEquals(1, opened.size)
+    }
+
+    @Test
+    fun `switching Tor on closes the direct session and passes the Tor gate, in the same storage`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+
+        switchTor(true)
+        waitUntil { waits.size == 1 }
+        verify(exactly = 1) { opened[0].session.close() }
+        settle()
+        assertEquals("Nothing may open before Tor is ready", 1, opened.size)
+
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 2 }
+        coVerify(exactly = 1) { torRouting.enter() }
+        assertEquals(listOf("private", "private"), opened.map { it.contextId })
+    }
+
+    @Test
+    fun `switching Tor off closes the Tor session and opens a plain one`() {
+        start(useTor = true)
+        waitUntil { waits.size == 1 }
+        waits[0].isReady.complete(true)
+        waitUntil { opened.size == 1 }
+
+        switchTor(false)
+        waitUntil { opened.size == 2 }
+
+        verify(exactly = 1) { opened[0].session.close() }
+        released(waits[0])
+        assertEquals(1, waits.size)
+        coVerify(exactly = 1) { torRouting.enter() }
+    }
+
+    @Test
+    fun `an app read before Tor was switched on does not open without it`() {
+        partition.value = SessionPartition("private", isIncognito = false, useTor = true)
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = false)
+        service.onStartCommand(startIntent(), 0, 1)
+        waitUntil { waits.size == 1 }
+        settle()
+
+        assertTrue(opened.isEmpty())
     }
 
     @Test
@@ -171,7 +215,7 @@ class BackgroundNotificationPartitionTest {
         waitUntil { opened.size == 1 }
 
         coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = false).copy(adBlockEnabled = false)
-        partition.value = SessionPartition("cat_1", isIncognito = false)
+        partition.value = SessionPartition("cat_1", isIncognito = false, useTor = false)
         waitUntil { opened.size == 2 }
 
         assertEquals(listOf(true, false), opened.map { it.isBlocking })
@@ -182,7 +226,7 @@ class BackgroundNotificationPartitionTest {
 
     @Test
     fun `an app that became incognito loses its session and stops the service`() =
-        endsWith(SessionPartition("private", isIncognito = true))
+        endsWith(SessionPartition("private", isIncognito = true, useTor = true))
 
     private fun endsWith(next: SessionPartition?) {
         start(useTor = true)
@@ -265,12 +309,19 @@ class BackgroundNotificationPartitionTest {
     private fun released(wait: Wait, times: Int = 1) = verify(exactly = times) { torManager.release(wait.token) }
 
     private fun start(useTor: Boolean, startId: Int = 1) {
-        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor)
-        val intent = Intent(provider, BackgroundNotificationService::class.java)
-            .putExtra(BackgroundNotificationService.EXTRA_APP_ID, APP_ID)
-        service.onStartCommand(intent, 0, startId)
+        switchTor(useTor)
+        service.onStartCommand(startIntent(), 0, startId)
         // The shadow also counts stopSelf(id), which only ends earlier commands.
         ReflectionHelpers.setField(Shadows.shadowOf(service), "selfStopped", false)
+    }
+
+    private fun startIntent() = Intent(provider, BackgroundNotificationService::class.java)
+        .putExtra(BackgroundNotificationService.EXTRA_APP_ID, APP_ID)
+
+    /** What a changed switch in the settings of the app leads to. */
+    private fun switchTor(useTor: Boolean) {
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor)
+        partition.value = SessionPartition("private", isIncognito = false, useTor = useTor)
     }
 
     private fun webApp(useTor: Boolean) =
@@ -300,7 +351,7 @@ class BackgroundNotificationPartitionTest {
         val waits: CopyOnWriteArrayList<Wait>,
     ) : Application(), WebViewServiceProvider by provider {
 
-        constructor() : this(mockk(relaxed = true), MutableStateFlow(SessionPartition("private", isIncognito = false)), CopyOnWriteArrayList())
+        constructor() : this(mockk(relaxed = true), MutableStateFlow(null), CopyOnWriteArrayList())
 
         init {
             every { provider.torManager.isSharedByAllApps } returns MutableStateFlow(false)

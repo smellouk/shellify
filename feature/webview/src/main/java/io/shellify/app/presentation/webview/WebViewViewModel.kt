@@ -99,9 +99,11 @@ class WebViewViewModel(
 
     /**
      * What a session that replaces this one, in another partition, has to open. The next session may
-     * be a normal one that keeps history, so an incognito session never passes on what it has shown.
+     * be a normal one that keeps history or has no Tor, so an incognito or Tor session never passes on
+     * what it has shown.
      */
-    val linkForNextSession: String? get() = pendingLink ?: openedLink.takeUnless { initialApp.alwaysIncognito }
+    val linkForNextSession: String?
+        get() = pendingLink ?: openedLink.takeUnless { initialApp.alwaysIncognito || initialApp.useTor }
 
     /** True from [onPartitionLeft] until the restart: this session must not load anything more. */
     var isPartitionLeft = false
@@ -273,7 +275,7 @@ class WebViewViewModel(
 
     /** True when the app must now run elsewhere than in the partition this session was opened with. */
     fun hasLeftPartition(current: SessionPartition): Boolean = when {
-        current.isIncognito != initialApp.alwaysIncognito -> true
+        current.isIncognito != initialApp.alwaysIncognito || current.useTor != initialApp.useTor -> true
         // An incognito session has its own ephemeral id, which never equals the stored one.
         current.isIncognito -> false
         else -> current.isolationId != sessionIsolationId
