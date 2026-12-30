@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 enum class AdBlockTask { INSTALL, UPDATE, REMOVE }
 
-enum class AdBlockFailure { NETWORK, REJECTED, NEW_PERMISSIONS, INCOMPATIBLE, TOR_ACTIVE, INTERRUPTED, NOT_RESTORED, UNKNOWN }
+enum class AdBlockFailure { NETWORK, REJECTED, NEW_PERMISSIONS, INCOMPATIBLE, ROUTE_ACTIVE, INTERRUPTED, NOT_RESTORED, UNKNOWN }
 
 data class AdBlockAddonState(
     /** The ad blocker in use, or null for the built-in one. */
@@ -29,8 +29,8 @@ data class AdBlockAddonState(
     val failure: Failure? = null,
     /** Set right after a check that found nothing newer, or that could not reach Mozilla: Gecko answers both alike. */
     val nothingNewer: AdBlockAddon? = null,
-    /** A Tor app was opened, so no add-on runs until the process ends. */
-    val isPausedByTor: Boolean = false,
+    /** An app with Tor or a proxy was opened, so no add-on runs until the process ends. */
+    val isPausedByRoute: Boolean = false,
 ) {
     data class Work(val addon: AdBlockAddon, val task: AdBlockTask)
     data class Failure(val addon: AdBlockAddon, val reason: AdBlockFailure)
@@ -41,8 +41,8 @@ data class AdBlockAddonState(
  *
  * An add-on belongs to the Gecko runtime, so it cannot be on for one app and off for another at the
  * same time. It follows the ad-block switch of the app in front ([follow]); the Gecko apps behind it
- * get the same meanwhile. At most one add-on is on: another one is turned off first. Once a Tor app opens
- * all are off until the process ends: their own requests, such as filter list updates, are then never
+ * get the same meanwhile. At most one add-on is on: another one is turned off first. Once an app with Tor
+ * or a proxy opens all are off until the process ends: their own requests, such as filter list updates, are then never
  * in question.
  *
  * All members are to be used on the main thread. Nothing here may keep a page from loading.
@@ -51,7 +51,7 @@ class AdBlockAddonManager internal constructor(
     private val store: AdBlockAddonStore,
     private val record: AdBlockAddonRecord,
     private val scope: CoroutineScope,
-) : GeckoTorRouting.Guard {
+) : GeckoRouting.Guard {
 
     private val changing = Mutex()
 
@@ -59,13 +59,13 @@ class AdBlockAddonManager internal constructor(
     val state: StateFlow<AdBlockAddonState> = _state.asStateFlow()
 
     init {
-        store.isAccepted = { !isPausedByTor && !isCancelled }
+        store.isAccepted = { !isPausedByRoute && !isCancelled }
     }
 
     /** Whether there is, or may be, an add-on in Gecko's profile. */
     val hasAddons: Boolean get() = record.installed.isNotEmpty() || record.unfinished != null
 
-    private val isPausedByTor get() = _state.value.isPausedByTor
+    private val isPausedByRoute get() = _state.value.isPausedByRoute
 
     private var isWanted = true
 
@@ -83,7 +83,7 @@ class AdBlockAddonManager internal constructor(
 
     /**
      * Corrects the record from the files in Gecko's profile: the two can be deleted or restored apart from
-     * each other, and an add-on that nobody knows of would keep running, also for Tor apps. To be called
+     * each other, and an add-on that nobody knows of would keep running, also next to Tor. To be called
      * when the process starts, and never from Gecko's own processes, which must not write the record.
      */
     @MainThread
@@ -111,7 +111,7 @@ class AdBlockAddonManager internal constructor(
         showRecord()
     }
 
-    private fun showRecord() = _state.update { recorded().copy(work = it.work, isPausedByTor = it.isPausedByTor) }
+    private fun showRecord() = _state.update { recorded().copy(work = it.work, isPausedByRoute = it.isPausedByRoute) }
 
     private fun recorded(): AdBlockAddonState {
         val interrupted = record.unfinished?.let { AdBlockAddonState.Failure(it, AdBlockFailure.INTERRUPTED) }
@@ -203,26 +203,26 @@ class AdBlockAddonManager internal constructor(
         }
     }
 
-    override suspend fun onEnteringTor(): Boolean {
-        _state.update { it.copy(isPausedByTor = true) }
+    override suspend fun onLeavingDirect(): Boolean {
+        _state.update { it.copy(isPausedByRoute = true) }
         if (!hasAddons) return true
         store.cancelInstall()
-        val isOff = withTimeoutOrNull(TOR_TIMEOUT_MS) {
+        val isOff = withTimeoutOrNull(ROUTE_TIMEOUT_MS) {
             // A download that began on the direct route would go on there.
             working?.join()
             changing.withLock { attempt { turnOffAllBut(null) } }
         } != null
-        if (isOff) applied = Target(null) else Log.e(TAG, "Could not be turned off for Tor")
+        if (isOff) applied = Target(null) else Log.e(TAG, "Could not be turned off for the new route")
         return isOff
     }
 
-    override fun onTorRefused() {
-        _state.update { it.copy(isPausedByTor = false) }
+    override fun onStayingDirect() {
+        _state.update { it.copy(isPausedByRoute = false) }
         applied = null
         settleSoon()
     }
 
-    private fun target() = Target(record.choice.takeIf { isWanted && !isPausedByTor })
+    private fun target() = Target(record.choice.takeIf { isWanted && !isPausedByRoute })
 
     private fun isInstalling() = _state.value.work?.task == AdBlockTask.INSTALL
 
@@ -296,8 +296,8 @@ class AdBlockAddonManager internal constructor(
     // In the manager's own scope: leaving the settings screen must not stop it half way.
     private fun start(addon: AdBlockAddon, task: AdBlockTask, block: suspend () -> Unit) {
         if (_state.value.work != null) return
-        if (isPausedByTor && task != AdBlockTask.REMOVE) {
-            _state.update { it.copy(failure = AdBlockAddonState.Failure(addon, AdBlockFailure.TOR_ACTIVE)) }
+        if (isPausedByRoute && task != AdBlockTask.REMOVE) {
+            _state.update { it.copy(failure = AdBlockAddonState.Failure(addon, AdBlockFailure.ROUTE_ACTIVE)) }
             return
         }
         isCancelled = false
@@ -319,7 +319,7 @@ class AdBlockAddonManager internal constructor(
 
     private fun reasonOf(error: Exception): AdBlockFailure? = when {
         isCancelled -> null
-        isPausedByTor -> AdBlockFailure.TOR_ACTIVE
+        isPausedByRoute -> AdBlockFailure.ROUTE_ACTIVE
         else -> (error as? AdBlockAddonException)?.reason ?: AdBlockFailure.UNKNOWN
     }
 
@@ -335,6 +335,6 @@ class AdBlockAddonManager internal constructor(
     internal companion object {
         private const val TAG = "AdBlockAddonManager"
         const val MAX_WAIT_MS = 5_000L
-        const val TOR_TIMEOUT_MS = 10_000L
+        const val ROUTE_TIMEOUT_MS = 10_000L
     }
 }

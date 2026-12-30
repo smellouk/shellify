@@ -38,7 +38,7 @@ class TorManagerTest {
     private val session = "session"
     private val torProcess = ComponentName("io.shellify.app", "org.torproject.jni.TorService")
     private val prefs = FakeGeckoPrefStore()
-    private val routing = GeckoTorRouting(prefs, testScope)
+    private val routing = GeckoRouting(prefs, testScope)
 
     private val daemon = FakeDaemon()
 
@@ -52,7 +52,7 @@ class TorManagerTest {
 
     /** A Tor app that was let in and has been closed again. */
     private suspend fun TestScope.managerAfterLastSession(keepIdentity: Boolean = true): TorManager = startedManager(keepIdentity).also {
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         it.release(session)
         runCurrent()
     }
@@ -101,7 +101,7 @@ class TorManagerTest {
     @Test
     fun `T4 - a new identity replaces the daemon and stays on Tor meanwhile`() = testScope.runTest {
         val manager = startedManager()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
 
         manager.newIdentity()
 
@@ -130,7 +130,7 @@ class TorManagerTest {
     @Test
     fun `T4g - a new daemon starts only after the old one is gone, and Gecko is cut off before that`() = testScope.runTest {
         val manager = startedManager()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         val ended = CompletableDeferred<Boolean>()
         var portWhenEnding: Any? = null
         daemon.onEnd = {
@@ -140,7 +140,7 @@ class TorManagerTest {
 
         manager.newIdentity()
         advanceTimeBy(ONE_DAY_MS)
-        assertEquals(GeckoTorRouting.NO_PORT, portWhenEnding)
+        assertEquals(GeckoRouting.NO_PORT, portWhenEnding)
         verifyStarts(1)
 
         ended.complete(true)
@@ -192,13 +192,13 @@ class TorManagerTest {
     fun `T19 - Gecko follows the port that our daemon reports`() = testScope.runTest {
         daemon.port = 40_001
         val manager = startedManager()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         assertEquals(40_001, prefs.values[SOCKS_PORT])
 
         daemon.port = 40_002
         manager.newIdentity()
         runCurrent()
-        assertEquals(GeckoTorRouting.NO_PORT, prefs.values[SOCKS_PORT])
+        assertEquals(GeckoRouting.NO_PORT, prefs.values[SOCKS_PORT])
         manager.connect()
 
         assertEquals(40_002, prefs.values[SOCKS_PORT])
@@ -231,7 +231,7 @@ class TorManagerTest {
         runCurrent()
 
         assertRouteIsTor()
-        assertEquals(GeckoTorRouting.NO_PORT, prefs.values[SOCKS_PORT])
+        assertEquals(GeckoRouting.NO_PORT, prefs.values[SOCKS_PORT])
     }
 
     @Test
@@ -349,7 +349,7 @@ class TorManagerTest {
         prefs.beforeSet = { gate.await() }
         val manager = startedManager()
 
-        routing.enter {}
+        routing.enter(GeckoRoute.Tor) {}
         manager.release(session)
         runCurrent()
         gate.complete(Unit)
@@ -491,7 +491,7 @@ class TorManagerTest {
     @Test
     fun `T18 - a restart that is already waiting for the lock does not undo a stop`() {
         val scope = CoroutineScope(Dispatchers.IO)
-        val manager = TorManager(context, scope, GeckoTorRouting(prefs, scope), daemon)
+        val manager = TorManager(context, scope, GeckoRouting(prefs, scope), daemon)
         runBlocking { withTimeout(REAL_TIMEOUT_MS) { manager.awaitReadyAfterStart() } }
         manager.torServiceConnection.onServiceDisconnected(torProcess)
 

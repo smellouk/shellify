@@ -12,6 +12,11 @@ import io.mockk.slot
 import io.mockk.verify
 import io.shellify.app.core.clientcert.ClientCertificateRequest
 import io.shellify.app.core.clientcert.ClientCertificateSession
+import io.shellify.app.core.engine.GeckoRoute
+import io.shellify.app.core.engine.RouteEntry
+import io.shellify.app.core.engine.geckoRoute
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -47,7 +52,7 @@ class BackgroundNotificationPartitionTest {
     fun setUp() {
         checkNotNull(torManager)
         checkNotNull(torExit)
-        checkNotNull(torRouting)
+        checkNotNull(routing)
         service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
         service.sessionFactory = { settings ->
             mockk<GeckoSession>(relaxed = true).also { opened += Opened(settings.contextId, settings.useTrackingProtection, it) }
@@ -119,7 +124,7 @@ class BackgroundNotificationPartitionTest {
         waitUntil { opened.size == 1 }
         coVerifyOrder {
             engineManager.getRuntime()
-            torRouting.enter()
+            routing.enter(GeckoRoute.Tor)
         }
     }
 
@@ -131,7 +136,7 @@ class BackgroundNotificationPartitionTest {
         waitUntil { isStopped }
 
         verify(exactly = 0) { engineManager.getRuntime() }
-        coVerify(exactly = 0) { torRouting.enter() }
+        coVerify(exactly = 0) { routing.enter(any()) }
         assertTrue(opened.isEmpty())
         released(waits[0])
     }
@@ -270,6 +275,43 @@ class BackgroundNotificationPartitionTest {
         verify(exactly = 2) { torExit.exitIfUnused() }
     }
 
+    @Test
+    fun `an app opens on its own route only`() {
+        start(webApp(useTor = false).copy(customProxy = PROXY))
+        waitUntil { opened.size == 1 }
+
+        coVerifyOrder {
+            engineManager.getRuntime()
+            routing.enter(GeckoRoute.Proxy(PROXY))
+        }
+        assertTrue("Tor is not needed", waits.isEmpty())
+    }
+
+    @Test
+    fun `an app stays closed while Gecko belongs to the route of another one`() {
+        listOf(webApp(useTor = false), webApp(useTor = false).copy(customProxy = PROXY)).forEachIndexed { index, app ->
+            coEvery { routing.enter(app.geckoRoute) } returns if (index == 0) RouteEntry.TAKEN else RouteEntry.REFUSED
+            start(app, startId = index + 1)
+            waitUntil { isStopped }
+            settle()
+            assertTrue(opened.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a new proxy closes the session, and the next one asks for the new route`() {
+        start(useTor = false)
+        waitUntil { opened.size == 1 }
+
+        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = false).copy(customProxy = PROXY)
+        coEvery { routing.enter(GeckoRoute.Proxy(PROXY)) } returns RouteEntry.TAKEN
+        partition.value = SessionPartition("private", isIncognito = false, customProxy = PROXY)
+        waitUntil { isStopped }
+
+        verify(exactly = 1) { opened[0].session.close() }
+        assertEquals(1, opened.size)
+    }
+
     private val partition get() = provider.partition
     private val waits get() = provider.waits
 
@@ -277,14 +319,16 @@ class BackgroundNotificationPartitionTest {
     private val torManager by lazy { provider.torManager }
     private val torExit by lazy { provider.torExit }
     private val engineManager by lazy { provider.geckoEngineManager }
-    private val torRouting by lazy { engineManager.torRouting }
+    private val routing by lazy { engineManager.routing }
 
     private val isStopped get() = Shadows.shadowOf(service).isStoppedBySelf
 
     private fun released(wait: Wait, times: Int = 1) = verify(exactly = times) { torManager.release(wait.token) }
 
-    private fun start(useTor: Boolean, startId: Int = 1) {
-        coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor)
+    private fun start(useTor: Boolean, startId: Int = 1) = start(webApp(useTor), startId)
+
+    private fun start(app: WebApp, startId: Int = 1) {
+        coEvery { provider.getWebAppById(APP_ID) } returns app
         val intent = Intent(provider, BackgroundNotificationService::class.java)
             .putExtra(BackgroundNotificationService.EXTRA_APP_ID, APP_ID)
         service.onStartCommand(intent, 0, startId)
@@ -326,7 +370,7 @@ class BackgroundNotificationPartitionTest {
             coEvery { provider.torManager.awaitReady(any(), any(), any()) } coAnswers {
                 Wait(firstArg()).also { waits += it }.isReady.await()
             }
-            coEvery { provider.geckoEngineManager.torRouting.enter() } returns true
+            coEvery { provider.geckoEngineManager.routing.enter(any()) } returns RouteEntry.READY
             every { provider.themeManager.defaultUaMode } returns MutableStateFlow(UserAgentMode.CHROME_MOBILE)
             every { provider.activeWebViewApps } returns MutableStateFlow(emptySet())
             every { provider.observeSessionPartition(APP_ID) } returns partition
@@ -335,6 +379,7 @@ class BackgroundNotificationPartitionTest {
 
     private companion object {
         const val APP_ID = 42L
+        val PROXY = CustomProxy(ProxyType.SOCKS5, "proxy.test", 1080)
         const val TIMEOUT_NS = 10_000_000_000L
         const val POLL_MS = 10L
         const val SETTLE_ROUNDS = 20

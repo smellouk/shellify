@@ -81,6 +81,15 @@ class GeckoViewEngine(
 
         /** Reported when a page of a Tor app was not loaded because its traffic could not be sent through Tor. */
         const val ERROR_TOR_ROUTING = -10_001
+
+        /** Reported when nothing was loaded because this process belongs to the route of another app. */
+        const val ERROR_ROUTE_TAKEN = -10_003
+
+        /** Reported when the proxy of the app is not a usable address, or Gecko did not accept it. */
+        const val ERROR_PROXY_ROUTING = -10_004
+
+        /** Reported when the proxy wants a login that the app does not have, or refused the one it has. */
+        const val ERROR_PROXY_LOGIN = -10_005
     }
 
     override val engineType = EngineType.GECKOVIEW
@@ -126,7 +135,7 @@ class GeckoViewEngine(
 
         userAgent = app.uaMode ?: userAgent
 
-        filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback)
+        filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback) { engineManager.routing.proxyLogin }
         val session = buildSession(callback)
         this.session = session
 
@@ -154,9 +163,9 @@ class GeckoViewEngine(
         val s = GeckoSession(settings)
         s.settings.applyUserAgent(userAgent)
 
-        // A Tor session stays closed until loadUrl() has the proxy confirmed: opening one is enough
+        // Otherwise it stays closed until loadUrl() has the route confirmed: opening one is enough
         // for Gecko to start making connections.
-        if (!usesTor()) s.open(engineManager.getRuntime())
+        if (route() == GeckoRoute.Direct && engineManager.routing.enterDirect()) s.open(engineManager.getRuntime())
 
         s.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(session: GeckoSession, title: String?) {
@@ -445,14 +454,19 @@ class GeckoViewEngine(
         httpGuard.isAllowed = app.allowHttp
     }
 
-    // An incognito session never gets an add-on, and next to a Tor app they are off for everyone.
-    private fun canUseAddons(): Boolean = lastApp?.let { !it.alwaysIncognito && !it.useTor } ?: false
+    // An incognito session never gets an add-on, and next to a Tor app or a proxy they are off for everyone.
+    private fun canUseAddons(): Boolean = lastApp?.let { !it.alwaysIncognito && route() == GeckoRoute.Direct } ?: false
 
     override fun loadUrl(url: String) {
         lastRequestedUrl = url
         if (httpGuard.stops(url, callback)) return
         httpGuard.onPageStarted(url)
-        if (!usesTor()) {
+        val route = route()
+        if (route == GeckoRoute.Direct) {
+            if (!engineManager.routing.enterDirect()) {
+                reportRefused(route, RouteEntry.TAKEN)
+                return
+            }
             val addons = engineManager.adBlockAddons
             if (canUseAddons() && addons.hasAddons) {
                 // By then a crash may have replaced the session, or another page may have been asked for.
@@ -462,19 +476,28 @@ class GeckoViewEngine(
             }
             return
         }
-        engineManager.torRouting.enter { isRouted ->
+        engineManager.routing.enter(route) { entry ->
             // The current session, not the one from the call: a crash may have replaced it.
             val target = session ?: return@enter
-            if (isRouted) {
+            if (entry == RouteEntry.READY) {
                 if (!target.isOpen) target.open(engineManager.getRuntime())
                 target.loadUri(url)
             } else {
-                callback?.onError(ERROR_TOR_ROUTING, "Gecko did not accept the Tor proxy settings")
+                reportRefused(route, entry)
             }
         }
     }
 
-    private fun usesTor(): Boolean = lastApp?.useTor == true
+    private fun reportRefused(route: GeckoRoute, entry: RouteEntry) {
+        val cb = callback ?: return
+        when {
+            entry == RouteEntry.TAKEN -> cb.onError(ERROR_ROUTE_TAKEN, "Gecko already uses the route of another app")
+            route == GeckoRoute.Tor -> cb.onError(ERROR_TOR_ROUTING, "Gecko did not accept the Tor proxy settings")
+            else -> cb.onError(ERROR_PROXY_ROUTING, "Gecko did not accept the proxy settings")
+        }
+    }
+
+    private fun route(): GeckoRoute = lastApp?.geckoRoute ?: GeckoRoute.Direct
 
     override fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)?) {
         val s = session ?: run { resultCallback?.invoke(null); return }
@@ -503,7 +526,7 @@ class GeckoViewEngine(
         httpGuard.blockedUrl?.let { return loadUrl(it) }
         // The switch may have been turned off since this page was opened.
         if (httpGuard.stops(currentUrl.orEmpty(), callback)) return
-        // A Tor session that was refused never opened, and one whose first load never got through still
+        // A session that was refused its route never opened, and one whose first load never got through still
         // shows Gecko's initial blank page. Reloading either would lose the page that was asked for.
         val hasPage = target.isOpen && !currentUrl.isNullOrBlank() && currentUrl != "about:blank"
         if (hasPage) target.reload() else lastRequestedUrl?.let { loadUrl(it) }

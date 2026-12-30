@@ -44,7 +44,7 @@ class AdBlockAddonE2ETest {
     @Before
     fun setUp() {
         assumeTrue("GeckoView runtime not installed", app.geckoEngineManager.isInstalled())
-        assumeFalse("a Tor app was used in this process", app.geckoEngineManager.torRouting.isTor.value)
+        assumeFalse("a Tor app was used in this process", app.geckoEngineManager.routing.isTor.value)
         assumeTrue("an ad blocker is installed already", addons.state.value.installed.isEmpty())
         app.injectAndLoadGeckoView()
     }

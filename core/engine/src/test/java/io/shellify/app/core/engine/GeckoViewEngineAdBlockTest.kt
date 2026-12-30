@@ -21,7 +21,10 @@ class GeckoViewEngineAdBlockTest {
         val session = mockk<GeckoSession>(relaxed = true)
         val engine = GeckoViewEngine(
             mockk(relaxed = true),
-            mockk(relaxed = true) { every { adBlockAddons } returns addons },
+            mockk(relaxed = true) {
+                every { adBlockAddons } returns addons
+                every { routing.enterDirect() } returns true
+            },
         )
 
         fun open() {

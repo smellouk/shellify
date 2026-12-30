@@ -14,7 +14,7 @@ class GeckoViewEngineHttpTest {
 
     private val session = mockk<GeckoSession>(relaxed = true) { every { isOpen } returns true }
     private val callback = mockk<BrowserEngineCallback>(relaxed = true)
-    private val engine = GeckoViewEngine(mockk(relaxed = true), mockk(relaxed = true)).also {
+    private val engine = GeckoViewEngine(mockk(relaxed = true), mockk(relaxed = true) { every { routing.enterDirect() } returns true }).also {
         it.set("session", session)
         it.set("callback", callback)
     }

@@ -3,21 +3,27 @@ package io.shellify.app.core.engine
 import android.os.SystemClock
 import io.shellify.app.core.clientcert.ClientCertificate
 import io.shellify.app.core.clientcert.ClientCertificateRequest
+import io.shellify.app.domain.model.ProxyLogin
 import org.mozilla.geckoview.GeckoPreferenceController
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.PromptDelegate
+import org.mozilla.geckoview.GeckoSession.PromptDelegate.AuthPrompt
+import org.mozilla.geckoview.GeckoSession.PromptDelegate.AuthPrompt.AuthOptions
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.CertificateRequest
 import org.mozilla.geckoview.GeckoSession.PromptDelegate.PromptResponse
 
 /**
- * Hands requests for a client certificate to the host. Gecko fetches the key itself and only wants the
+ * Hands requests for a client certificate to the host, and logs in to the proxy of the app. Gecko fetches the key itself and only wants the
  * alias. It does not say which port or key types the server has.
  *
  * GeckoView 140 never gets here when the server names the authorities it accepts: its own script fails on that
  * list first (TextDecoder in ClientAuthDialogService.sys.mjs). Check again at the next GeckoView upgrade.
  */
-open class GeckoCertificatePromptDelegate(private val callback: BrowserEngineCallback) : PromptDelegate {
+open class GeckoCertificatePromptDelegate(
+    private val callback: BrowserEngineCallback,
+    private val proxyLogin: () -> ProxyLogin?,
+) : PromptDelegate {
 
     private val open = mutableListOf<CertificateRequest>()
 
@@ -34,6 +40,19 @@ open class GeckoCertificatePromptDelegate(private val callback: BrowserEngineCal
         ) { certificate -> answer(prompt, certificate, result) }
         callback.onClientCertificateRequested(request)
         return result
+    }
+
+    /** Only the proxy gets the login. A website that asks for one is left to Gecko, as before. */
+    override fun onAuthPrompt(session: GeckoSession, prompt: AuthPrompt): GeckoResult<PromptResponse>? {
+        val flags = prompt.authOptions.flags
+        if (flags and AuthOptions.Flags.PROXY == 0) return null
+        // Asked again: the login is wrong, and Gecko would go on asking for ever.
+        val login = proxyLogin().takeIf { flags and AuthOptions.Flags.PREVIOUS_FAILED == 0 }
+        if (login == null) {
+            callback.onError(GeckoViewEngine.ERROR_PROXY_LOGIN, "The proxy did not accept the login")
+            return GeckoResult.fromValue(prompt.dismiss())
+        }
+        return GeckoResult.fromValue(prompt.confirm(login.username, login.password))
     }
 
     private fun answer(prompt: CertificateRequest, certificate: ClientCertificate?, result: GeckoResult<PromptResponse>) {

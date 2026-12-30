@@ -35,7 +35,7 @@ class GeckoEngineManagerClearDataTest {
     @Before
     fun setUp() {
         manager = GeckoEngineManager(context)
-        manager.torRouting = GeckoTorRouting(prefs, CoroutineScope(UnconfinedTestDispatcher()))
+        manager.routing = GeckoRouting(prefs, CoroutineScope(UnconfinedTestDispatcher()))
         manager.runtimeFactory = { createdRuntimes++; runtime }
     }
 
@@ -73,7 +73,7 @@ class GeckoEngineManagerClearDataTest {
     @Test
     fun `keeps the Tor route of a running session`() = runTest {
         manager.getRuntime()
-        assertTrue(manager.torRouting.enter())
+        assertTrue(manager.routing.enterTor())
         val writes = prefs.writes.size
 
         manager.clearDataForContext("cat_1")

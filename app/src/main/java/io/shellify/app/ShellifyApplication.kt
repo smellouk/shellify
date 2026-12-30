@@ -192,7 +192,7 @@ class ShellifyApplication :
     }
 
     // Tor daemon manager, on-demand lifecycle per D-03. Exposed via WebViewServiceProvider.
-    override val torManager by lazy { TorManager(this, routing = geckoEngineManager.torRouting) }
+    override val torManager by lazy { TorManager(this, routing = geckoEngineManager.routing) }
 
     val siteRouter by lazy { SiteRouter(TorManagerAccess(torManager)) }
 

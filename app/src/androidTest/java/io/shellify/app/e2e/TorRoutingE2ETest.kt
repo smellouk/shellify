@@ -51,7 +51,7 @@ class TorRoutingE2ETest {
     fun setUp() {
         assumeTrue("GeckoView runtime not installed", app.geckoEngineManager.isInstalled())
         app.injectAndLoadGeckoView()
-        runBlocking { assertTrue(app.geckoEngineManager.torRouting.connectTo(network.torPort)) }
+        runBlocking { assertTrue(app.geckoEngineManager.routing.connectTo(network.torPort)) }
     }
 
     @After

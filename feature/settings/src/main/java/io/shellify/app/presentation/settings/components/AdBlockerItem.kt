@@ -71,7 +71,7 @@ fun AdBlockerItem(
             AddonStatus(addon, state, onChoose, onCancel, onUpdate, onRemove)
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = Dimens.spaceXxs))
-        if (state.isPausedByTor) {
+        if (state.isPausedByRoute) {
             StatusRow(Icons.Default.Warning, stringResource(R.string.adblocker_paused_by_tor), MaterialTheme.colorScheme.error)
         }
         Text(
@@ -215,7 +215,7 @@ private fun AdBlockFailure.message(): Int = when (this) {
     AdBlockFailure.REJECTED -> R.string.adblocker_failure_rejected
     AdBlockFailure.NEW_PERMISSIONS -> R.string.adblocker_failure_new_permissions
     AdBlockFailure.INCOMPATIBLE -> R.string.adblocker_failure_incompatible
-    AdBlockFailure.TOR_ACTIVE -> R.string.adblocker_failure_tor
+    AdBlockFailure.ROUTE_ACTIVE -> R.string.adblocker_failure_tor
     AdBlockFailure.INTERRUPTED -> R.string.adblocker_failure_interrupted
     AdBlockFailure.NOT_RESTORED -> R.string.adblocker_failure_not_restored
     AdBlockFailure.UNKNOWN -> R.string.adblocker_failure_unknown

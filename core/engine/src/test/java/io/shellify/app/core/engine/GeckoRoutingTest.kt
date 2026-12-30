@@ -8,17 +8,22 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyLogin
+import io.shellify.app.domain.model.ProxyType
+import io.shellify.app.domain.model.WebApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class GeckoTorRoutingTest {
+class GeckoRoutingTest {
 
     private val prefs = FakeGeckoPrefStore()
 
-    private fun TestScope.routing() = GeckoTorRouting(prefs, this)
+    private fun TestScope.routing() = GeckoRouting(prefs, this)
     private fun isOnTor() = prefs.values["network.proxy.type"] == 1
 
     @Test
@@ -27,9 +32,9 @@ class GeckoTorRoutingTest {
         assertTrue(routing.connectTo(9050))
         assertTrue(prefs.writes.isEmpty())
 
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
 
-        val wanted = GeckoTorRouting.geckoPrefsFor(ProxyConfig.Socks5("127.0.0.1", 9050))
+        val wanted = GeckoRouting.geckoPrefsFor(ProxyConfig.Socks5("127.0.0.1", 9050))
         assertEquals(wanted, prefs.writes)
         assertEquals("network.proxy.type" to 1, prefs.writes.last())
         assertEquals("127.0.0.1", prefs.values["network.proxy.socks"])
@@ -45,7 +50,7 @@ class GeckoTorRoutingTest {
         var writesBefore = -1
         routing.guard = guard { writesBefore = prefs.writes.size; true }
 
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
 
         assertEquals(0, writesBefore)
     }
@@ -56,22 +61,22 @@ class GeckoTorRoutingTest {
         var refusals = 0
         routing.guard = guard(onRefused = { refusals++ }) { false }
 
-        assertFalse(routing.enter())
+        assertFalse(routing.enterTor())
 
         assertFalse(routing.isTor.value)
         assertFalse(isOnTor())
         assertEquals(1, refusals)
     }
 
-    private fun guard(onRefused: () -> Unit = {}, onEntering: () -> Boolean) = object : GeckoTorRouting.Guard {
-        override suspend fun onEnteringTor() = onEntering()
-        override fun onTorRefused() = onRefused()
+    private fun guard(onRefused: () -> Unit = {}, onEntering: () -> Boolean) = object : GeckoRouting.Guard {
+        override suspend fun onLeavingDirect() = onEntering()
+        override fun onStayingDirect() = onRefused()
     }
 
     @Test
     fun `without a connected daemon Gecko is given a port that no app can open`() = runTest {
         val routing = routing()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         assertEquals(1, prefs.values["network.proxy.socks_port"])
 
         assertTrue(routing.connectTo(40_001))
@@ -85,7 +90,7 @@ class GeckoTorRoutingTest {
     @Test
     fun `a port that Gecko does not accept is reported, and the route stays Tor`() = runTest {
         val routing = routing()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         prefs.ignored = "network.proxy.socks_port"
 
         assertFalse(routing.connectTo(40_001))
@@ -100,7 +105,7 @@ class GeckoTorRoutingTest {
 
         val routing = routing()
 
-        assertFalse(routing.enter())
+        assertFalse(routing.enterTor())
         assertFalse(routing.isTor.value)
     }
 
@@ -110,38 +115,38 @@ class GeckoTorRoutingTest {
         prefs.isRejectedOnce = true
         val routing = routing()
 
-        assertFalse(routing.enter())
+        assertFalse(routing.enterTor())
         assertFalse(routing.settledIsTor())
         assertEquals(original, prefs.values)
 
         prefs.rejected = null
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
     }
 
     @Test
     fun `a Gecko that never answers refuses the session instead of waiting forever`() = runTest {
         prefs.unanswered = "network.proxy.socks"
 
-        assertFalse(routing().enter())
+        assertFalse(routing().enterTor())
     }
 
     @Test
     fun `the callback variant reports the outcome, which is awaited from then on`() = runTest {
-        val results = mutableListOf<Boolean>()
+        val results = mutableListOf<RouteEntry>()
         val routing = routing()
 
-        routing.enter { results += it }
+        routing.enter(GeckoRoute.Tor) { results += it }
 
         assertTrue(routing.settledIsTor())
-        assertEquals(listOf(true), results)
+        assertEquals(listOf(RouteEntry.READY), results)
     }
 
     @Test
     fun `a caller that goes away does not leave the settings half applied`() = runTest {
         val gate = CompletableDeferred<Unit>()
         prefs.beforeSet = { gate.await() }
-        val routing = GeckoTorRouting(prefs, backgroundScope)
-        val caller = launch { routing.enter() }
+        val routing = GeckoRouting(prefs, backgroundScope)
+        val caller = launch { routing.enterTor() }
         runCurrent()
 
         caller.cancel()
@@ -154,14 +159,14 @@ class GeckoTorRoutingTest {
     @Test
     fun `once on Tor nothing leads back, not even much later or after a failure`() = runTest {
         val routing = routing()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         val writes = prefs.writes.size
         prefs.rejected = "network.proxy.type"
 
         advanceTimeBy(ONE_DAY_MS)
         routing.onRuntimeCreated()
         advanceUntilIdle()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
 
         assertTrue(routing.isTor.value)
         assertTrue(isOnTor())
@@ -172,13 +177,186 @@ class GeckoTorRoutingTest {
     fun `a new runtime does not undo a Tor route that was requested first`() = runTest {
         val routing = routing()
         routing.onRuntimeCreated()
-        assertTrue(routing.enter())
+        assertTrue(routing.enterTor())
         advanceUntilIdle()
 
         assertTrue(isOnTor())
     }
 
+    @Test
+    fun `a SOCKS5 proxy gets everything, including the lookups of names`() = runTest {
+        assertEquals(RouteEntry.READY, routing().enter(GeckoRoute.Proxy(socks)))
+
+        assertEquals("proxy.home", prefs.values["network.proxy.socks"])
+        assertEquals(1080, prefs.values["network.proxy.socks_port"])
+        assertEquals("", prefs.values["network.proxy.http"])
+        assertNeverAroundTheProxy()
+    }
+
+    @Test
+    fun `an HTTP proxy gets everything, and no name is looked up on the device`() = runTest {
+        val routing = routing()
+        assertEquals(RouteEntry.READY, routing.enter(GeckoRoute.Proxy(http)))
+
+        listOf("http", "ssl").forEach {
+            assertEquals("10.0.0.2", prefs.values["network.proxy.$it"])
+            assertEquals(3128, prefs.values["network.proxy.${it}_port"])
+        }
+        // Gecko refuses local lookups only with a SOCKS host, and uses no SOCKS proxy without a port.
+        assertEquals("127.0.0.1", prefs.values["network.proxy.socks"])
+        assertEquals(0, prefs.values["network.proxy.socks_port"])
+        assertEquals(ProxyLogin("me", "secret"), routing.proxyLogin)
+        assertNeverAroundTheProxy()
+    }
+
+    private fun assertNeverAroundTheProxy() {
+        assertEquals("network.proxy.type" to 1, prefs.writes.last())
+        assertEquals(5, prefs.values["network.proxy.socks_version"])
+        assertEquals("", prefs.values["network.proxy.no_proxies_on"])
+        listOf("network.proxy.socks_remote_dns", "network.proxy.socks5_remote_dns").forEach { assertEquals(it, true, prefs.values[it]) }
+        listOf(
+            "network.proxy.failover_direct",
+            "network.proxy.allow_bypass",
+            "media.peerconnection.enabled",
+            "network.webtransport.enabled",
+            "network.http.http3.enable",
+        ).forEach { assertEquals(it, false, prefs.values[it]) }
+    }
+
+    @Test
+    fun `next to a proxy only the same proxy with the same login gets in`() = runTest {
+        val routing = routing()
+        routing.enter(GeckoRoute.Proxy(http))
+        val writes = prefs.writes.size
+
+        assertEquals(RouteEntry.READY, routing.enter(GeckoRoute.Proxy(http.copy())))
+        listOf(
+            GeckoRoute.Direct,
+            GeckoRoute.Tor,
+            GeckoRoute.Proxy(socks),
+            GeckoRoute.Proxy(http.copy(port = 3129)),
+            GeckoRoute.Proxy(http.copy(password = "other")),
+            GeckoRoute.Proxy(http.copy(username = null, password = null)),
+        ).forEach { assertEquals("$it", RouteEntry.TAKEN, routing.enter(it)) }
+        assertFalse(routing.enterDirect())
+        routing.onRuntimeCreated()
+        advanceUntilIdle()
+
+        assertFalse(routing.isTor.value)
+        assertEquals("the settings were touched again", writes, prefs.writes.size)
+    }
+
+    @Test
+    fun `no proxy gets in once a plain app or a Tor app is there`() = runTest {
+        val direct = routing()
+        assertTrue(direct.enterDirect())
+        assertEquals(RouteEntry.TAKEN, direct.enter(GeckoRoute.Proxy(socks)))
+        assertTrue(prefs.writes.isEmpty())
+        assertNull(direct.proxyLogin)
+
+        val tor = routing()
+        tor.enterTor()
+        assertEquals(RouteEntry.TAKEN, tor.enter(GeckoRoute.Proxy(socks)))
+        assertEquals("127.0.0.1", prefs.values["network.proxy.socks"])
+    }
+
+    @Test
+    fun `a plain app that comes while a Tor app is entering keeps a proxy out, also if Tor is refused`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        prefs.beforeSet = { gate.await() }
+        prefs.rejected = "network.proxy.allow_bypass"
+        prefs.isRejectedOnce = true
+        val routing = routing()
+        val entries = mutableListOf<RouteEntry>()
+        routing.enter(GeckoRoute.Tor) { entries += it }
+
+        assertTrue(routing.enterDirect())
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(RouteEntry.REFUSED), entries)
+        assertEquals(RouteEntry.TAKEN, routing.enter(GeckoRoute.Proxy(socks)))
+    }
+
+    @Test
+    fun `no plain app gets in while a proxy is being set`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        prefs.beforeSet = { gate.await() }
+        val routing = routing()
+        val entries = mutableListOf<RouteEntry>()
+        routing.enter(GeckoRoute.Proxy(socks)) { entries += it }
+
+        assertFalse(routing.enterDirect())
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf(RouteEntry.READY), entries)
+    }
+
+    @Test
+    fun `a proxy that Gecko does not accept is refused, and other apps can go on`() = runTest {
+        prefs.rejected = "network.proxy.allow_bypass"
+        prefs.isRejectedOnce = true
+        val routing = routing()
+        var stays = 0
+        routing.guard = guard(onRefused = { stays++ }) { true }
+
+        assertEquals(RouteEntry.REFUSED, routing.enter(GeckoRoute.Proxy(socks)))
+
+        assertEquals(original, prefs.values)
+        assertEquals(1, stays)
+        assertNull(routing.proxyLogin)
+        assertTrue(routing.enterDirect())
+    }
+
+    @Test
+    fun `with half applied settings that cannot be undone nobody gets in`() = runTest {
+        prefs.rejected = "network.proxy.allow_bypass"
+        val routing = routing()
+
+        assertEquals(RouteEntry.REFUSED, routing.enter(GeckoRoute.Proxy(socks)))
+
+        assertFalse(routing.enterDirect())
+        assertEquals(RouteEntry.TAKEN, routing.enter(GeckoRoute.Proxy(socks)))
+        assertEquals(RouteEntry.TAKEN, routing.enter(GeckoRoute.Tor))
+    }
+
+    @Test
+    fun `a route that would be refused is known in advance`() = runTest {
+        val proxy = GeckoRoute.Proxy(http)
+        val routing = routing()
+        assertFalse(routing.isTaken(proxy))
+
+        routing.enter(proxy)
+        assertFalse(routing.isTaken(proxy))
+        listOf(GeckoRoute.Direct, GeckoRoute.Tor, GeckoRoute.Proxy(socks), GeckoRoute.Proxy(http.copy(password = "other")))
+            .forEach { assertTrue("$it", routing.isTaken(it)) }
+
+        val direct = routing().apply { enterDirect() }
+        assertTrue(direct.isTaken(proxy))
+        assertFalse(direct.isTaken(GeckoRoute.Direct))
+        assertFalse(direct.isTaken(GeckoRoute.Tor))
+    }
+
+    @Test
+    fun `a damaged proxy is refused and never replaced by the direct route`() = runTest {
+        assertEquals(RouteEntry.REFUSED, routing().enter(GeckoRoute.Proxy(socks.copy(host = ""))))
+        assertTrue(prefs.writes.isEmpty())
+    }
+
+    @Test
+    fun `the route of an app follows its settings, and Tor comes first`() {
+        val app = WebApp(name = "App", url = "https://example.com")
+        assertEquals(GeckoRoute.Direct, app.geckoRoute)
+        assertEquals(GeckoRoute.Tor, app.copy(useTor = true, customProxy = socks).geckoRoute)
+        assertEquals(GeckoRoute.Proxy(socks), app.copy(customProxy = socks).geckoRoute)
+        assertFalse("secret" in GeckoRoute.Proxy(http).toString())
+    }
+
     private companion object {
+        val socks = CustomProxy(ProxyType.SOCKS5, "proxy.home", 1080)
+        val http = CustomProxy(ProxyType.HTTP, "10.0.0.2", 3128, "me", "secret")
+
         const val ONE_DAY_MS = 86_400_000L
 
         // Read from an untouched GeckoView 140 runtime.
@@ -186,6 +364,10 @@ class GeckoTorRoutingTest {
             "network.proxy.type" to 5,
             "network.proxy.socks" to "",
             "network.proxy.socks_port" to 0,
+            "network.proxy.http" to "",
+            "network.proxy.http_port" to 0,
+            "network.proxy.ssl" to "",
+            "network.proxy.ssl_port" to 0,
             "network.proxy.socks_version" to 5,
             "network.proxy.socks_remote_dns" to false,
             "network.proxy.socks5_remote_dns" to true,

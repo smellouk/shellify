@@ -60,7 +60,7 @@ class AdBlockerItemScreenshotTest {
     fun updateRefused() = capture(withUblock.copy(failure = Failure(UBLOCK_ORIGIN, AdBlockFailure.NEW_PERMISSIONS)))
 
     @Test
-    fun pausedByTor() = capture(withUblock.copy(isPausedByTor = true))
+    fun pausedByTor() = capture(withUblock.copy(isPausedByRoute = true))
 
     @Test
     @Config(qualifiers = "ar-ldrtl-w411dp-h891dp")

@@ -2,6 +2,10 @@ package io.shellify.app.core.engine
 
 import android.util.Log
 import androidx.annotation.MainThread
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyLogin
+import io.shellify.app.domain.model.ProxyType
+import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -16,18 +20,51 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** The way to the internet that an app asks for. */
+sealed interface GeckoRoute {
+    data object Direct : GeckoRoute
+    data object Tor : GeckoRoute
+
+    /** Two apps share it only if the login is the same too, because Gecko remembers one login per proxy. */
+    data class Proxy(val proxy: CustomProxy) : GeckoRoute
+}
+
+val WebApp.geckoRoute: GeckoRoute
+    get() = when {
+        useTor -> GeckoRoute.Tor
+        else -> customProxy?.let(GeckoRoute::Proxy) ?: GeckoRoute.Direct
+    }
+
+enum class RouteEntry {
+    /** Gecko confirmed every setting: the app may open and load. */
+    READY,
+
+    /** This process belongs to another route, which only a new process can change. */
+    TAKEN,
+
+    /** Gecko did not accept the settings, or they are unusable. */
+    REFUSED,
+}
+
 /**
  * Decides how the process-wide Gecko network stack reaches the internet.
  *
  * GeckoView allows one runtime per process and has no proxy setting per session, so all Gecko apps
- * share one route. It starts out direct, and once a Tor app has been let in it is Tor until the
- * process ends, for every app. There is deliberately no way back: a closed Tor app can leave a
- * service worker or an unfinished request behind, which would then go out directly.
+ * share one route. The first app decides it until the process ends:
+ *
+ * | Taken by | Direct app | Tor app | App with a proxy |
+ * |---|---|---|---|
+ * | direct | opens | moves everything to Tor | refused |
+ * | Tor | opens, on Tor | opens | refused |
+ * | a proxy | refused | refused | opens with the same proxy and login only |
+ *
+ * There is deliberately no way back: a closed app can leave a service worker or an unfinished request
+ * behind, which would then go out on the route of the next one.
  *
  * On Tor, Gecko is pointed at our daemon only while one is connected ([connectTo]). Otherwise another
  * app that opened the same port in the meantime would receive everything.
  */
-class GeckoTorRouting internal constructor(
+class GeckoRouting internal constructor(
     private val prefs: GeckoPrefStore,
     private val scope: CoroutineScope,
 ) {
@@ -35,13 +72,13 @@ class GeckoTorRouting internal constructor(
 
     private val switching = Mutex()
 
-    /** Whatever must be out of the way before Gecko goes on Tor. */
+    /** Whatever must be out of the way before Gecko leaves the direct route. */
     internal interface Guard {
-        /** Returns false if it could not get out of the way; Gecko then stays off Tor and the Tor app is refused. */
-        suspend fun onEnteringTor(): Boolean
+        /** Returns false if it could not get out of the way; the app that asked for the route is then refused. */
+        suspend fun onLeavingDirect(): Boolean
 
-        /** Gecko is not on Tor after all. */
-        fun onTorRefused()
+        /** Gecko is on the direct route after all. */
+        fun onStayingDirect()
     }
 
     internal var guard: Guard? = null
@@ -49,14 +86,23 @@ class GeckoTorRouting internal constructor(
     // Written under the lock only.
     private var torPort = NO_PORT
 
+    // Main thread only. A proxy is named before its first setting is written, so no plain app slips in meanwhile.
+    private var taken: GeckoRoute? = null
+
     private val _isTor = MutableStateFlow(false)
 
     /** Whether all Gecko traffic of this process goes through Tor. Never returns to false. */
     val isTor: StateFlow<Boolean> = _isTor.asStateFlow()
 
+    /** What the proxy of this process may be told when it asks who we are. */
+    @get:MainThread
+    val proxyLogin: ProxyLogin? get() = (taken as? GeckoRoute.Proxy)?.proxy?.login
+
     /** States the direct route explicitly for a new runtime. */
     internal fun onRuntimeCreated() {
-        scope.launch { switching.withLock { if (!isTor.value) switchTo(ProxyConfig.None) } }
+        scope.launch {
+            switching.withLock { if (!isTor.value && taken !is GeckoRoute.Proxy) switchTo(ProxyConfig.None) }
+        }
     }
 
     /**
@@ -74,35 +120,74 @@ class GeckoTorRouting internal constructor(
     internal suspend fun disconnect(): Boolean = connectTo(NO_PORT)
 
     /**
-     * Sends all Gecko traffic through Tor for the rest of the process. Returns true only once Gecko
-     * has confirmed every setting; on false the caller must not open or load anything.
+     * Lets an app without a route of its own in. On false it must not even open a session: this process
+     * belongs to the proxy of another app.
      */
     @MainThread
-    suspend fun enter(): Boolean =
+    fun enterDirect(): Boolean {
+        if (taken == null) taken = GeckoRoute.Direct
+        return taken !is GeckoRoute.Proxy
+    }
+
+    /** Whether an app on [route] would be refused, because this process belongs to another one. */
+    @MainThread
+    fun isTaken(route: GeckoRoute): Boolean = when (val current = taken) {
+        null -> false
+        is GeckoRoute.Proxy -> current != route
+        else -> route is GeckoRoute.Proxy
+    }
+
+    /** Takes [route] for the rest of the process. Unless this returns [RouteEntry.READY], open and load nothing. */
+    @MainThread
+    suspend fun enter(route: GeckoRoute): RouteEntry =
         // Not tied to the caller, whose cancellation would leave the settings half applied.
-        scope.async(start = CoroutineStart.UNDISPATCHED) { ensureTor() }.await()
+        scope.async(start = CoroutineStart.UNDISPATCHED) { ensure(route) }.await()
 
     /** Like [enter] for callers without a coroutine. [settledIsTor] already waits for its outcome when this returns. */
     @MainThread
-    fun enter(onResult: (Boolean) -> Unit) {
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { onResult(ensureTor()) }
+    fun enter(route: GeckoRoute, onResult: (RouteEntry) -> Unit) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { onResult(ensure(route)) }
     }
 
     /** [isTor] once every switch that was requested so far has finished. */
     suspend fun settledIsTor(): Boolean = switching.withLock { isTor.value }
 
-    private suspend fun ensureTor(): Boolean = switching.withLock {
+    private suspend fun ensure(route: GeckoRoute): RouteEntry = when (route) {
+        GeckoRoute.Direct -> if (enterDirect()) RouteEntry.READY else RouteEntry.TAKEN
+        GeckoRoute.Tor -> switching.withLock { ensureTor() }
+        is GeckoRoute.Proxy -> switching.withLock { ensureProxy(route) }
+    }
+
+    private suspend fun ensureTor(): RouteEntry {
+        if (taken is GeckoRoute.Proxy) return RouteEntry.TAKEN
         if (!isTor.value) {
-            val isClear = guard?.onEnteringTor() ?: true
-            _isTor.value = isClear && switchTo(ProxyConfig.Socks5(TOR_HOST, torPort))
-            if (!isTor.value) {
-                // No Tor app has sent anything yet, and half-applied settings would cut off plain apps.
-                switchTo(ProxyConfig.None)
-                guard?.onTorRefused()
+            _isTor.value = leaveDirect(ProxyConfig.Socks5(TOR_HOST, torPort))
+            // Plain apps may have come in meanwhile: they are on Tor now too, or stay where they were.
+            if (isTor.value) taken = GeckoRoute.Tor else returnToDirect()
+        }
+        return if (isTor.value) RouteEntry.READY else RouteEntry.REFUSED
+    }
+
+    private suspend fun ensureProxy(route: GeckoRoute.Proxy): RouteEntry {
+        val current = taken
+        return when {
+            current == route -> RouteEntry.READY
+            current != null -> RouteEntry.TAKEN
+            !route.proxy.isValid -> RouteEntry.REFUSED
+            else -> {
+                taken = route
+                if (leaveDirect(route.proxy.toConfig())) return RouteEntry.READY
+                // With settings that may still be half applied, no other app must get in either.
+                if (returnToDirect()) taken = null else taken = UNUSABLE
+                RouteEntry.REFUSED
             }
         }
-        isTor.value
     }
+
+    private suspend fun leaveDirect(proxy: ProxyConfig): Boolean = (guard?.onLeavingDirect() ?: true) && switchTo(proxy)
+
+    /** Nothing was sent on the new route yet, and half-applied settings would cut off plain apps. */
+    private suspend fun returnToDirect(): Boolean = switchTo(ProxyConfig.None).also { guard?.onStayingDirect() }
 
     private suspend fun switchTo(proxy: ProxyConfig): Boolean = apply(geckoPrefsFor(proxy))
 
@@ -121,38 +206,64 @@ class GeckoTorRouting internal constructor(
         } ?: false
 
     internal companion object {
-        private const val TAG = "GeckoTorRouting"
+        private const val TAG = "GeckoRouting"
         const val SWITCH_TIMEOUT_MS = 10_000L
 
         /** Android lets no app listen below 1024, so a connection to this port is always refused. */
         const val NO_PORT = 1
 
-        private const val TOR_HOST = "127.0.0.1"
+        /** Equal to no proxy that an app can have, so every app is told to restart Shellify. */
+        private val UNUSABLE = GeckoRoute.Proxy(CustomProxy(ProxyType.SOCKS5, host = "", port = 0))
+
+        private const val LOOPBACK = "127.0.0.1"
+        private const val TOR_HOST = LOOPBACK
+        private const val SOCKS_HOST = "network.proxy.socks"
         private const val SOCKS_PORT = "network.proxy.socks_port"
+        private const val HTTP_HOST = "network.proxy.http"
+        private const val HTTP_PORT = "network.proxy.http_port"
+        private const val TLS_HOST = "network.proxy.ssl"
+        private const val TLS_PORT = "network.proxy.ssl_port"
         private const val PROXY_TYPE = "network.proxy.type"
         private const val PROXY_TYPE_MANUAL = 1
         private const val PROXY_TYPE_SYSTEM = 5
         private const val SOCKS_VERSION = 5
+        private const val UNSET = 0
 
-        /** The proxy type goes last into Tor, so the address is never half set while in use. */
+        private fun CustomProxy.toConfig(): ProxyConfig = when (type) {
+            ProxyType.SOCKS5 -> ProxyConfig.Socks5(host, port)
+            ProxyType.HTTP -> ProxyConfig.Http(host, port)
+        }
+
+        /** The proxy type goes last into a proxy, so the address is never half set while in use. */
         fun geckoPrefsFor(proxy: ProxyConfig): List<Pair<String, Any>> = when (proxy) {
             is ProxyConfig.Socks5 -> listOf(
-                "network.proxy.socks" to proxy.host,
+                SOCKS_HOST to proxy.host,
                 SOCKS_PORT to proxy.port,
-                "network.proxy.socks_version" to SOCKS_VERSION,
-                // With remote DNS on a manual proxy, Gecko also refuses every local lookup and prefetch.
-                "network.proxy.socks_remote_dns" to true,
-                "network.proxy.socks5_remote_dns" to true,
-                "network.proxy.no_proxies_on" to "",
-                // Gecko retries without the proxy when it is down unless told not to.
-                "network.proxy.failover_direct" to false,
-                "network.proxy.allow_bypass" to false,
-            ) + udpPrefs(isAllowed = false) + (PROXY_TYPE to PROXY_TYPE_MANUAL)
-            // Gecko's own values for everything the Tor route changes.
-            else -> listOf(
+                HTTP_HOST to "",
+                HTTP_PORT to UNSET,
+                TLS_HOST to "",
+                TLS_PORT to UNSET,
+            ) + manualPrefs()
+            is ProxyConfig.Http -> listOf(
+                // Gecko uses no SOCKS proxy without a port, but the host makes it refuse local DNS lookups,
+                // which it otherwise still does ahead of a request that goes through an HTTP proxy.
+                SOCKS_HOST to LOOPBACK,
+                SOCKS_PORT to UNSET,
+                HTTP_HOST to proxy.host,
+                HTTP_PORT to proxy.port,
+                // For https and WebSockets.
+                TLS_HOST to proxy.host,
+                TLS_PORT to proxy.port,
+            ) + manualPrefs()
+            // Gecko's own values for everything a proxy changes.
+            ProxyConfig.None -> listOf(
                 PROXY_TYPE to PROXY_TYPE_SYSTEM,
-                "network.proxy.socks" to "",
-                SOCKS_PORT to 0,
+                SOCKS_HOST to "",
+                SOCKS_PORT to UNSET,
+                HTTP_HOST to "",
+                HTTP_PORT to UNSET,
+                TLS_HOST to "",
+                TLS_PORT to UNSET,
                 "network.proxy.socks_version" to SOCKS_VERSION,
                 "network.proxy.socks_remote_dns" to false,
                 "network.proxy.socks5_remote_dns" to true,
@@ -162,7 +273,18 @@ class GeckoTorRouting internal constructor(
             ) + udpPrefs(isAllowed = true)
         }
 
-        // These use UDP, which a SOCKS proxy to Tor cannot carry, so they would go around it.
+        private fun manualPrefs(): List<Pair<String, Any>> = listOf(
+            "network.proxy.socks_version" to SOCKS_VERSION,
+            // With remote DNS on a manual proxy, Gecko also refuses every local lookup and prefetch.
+            "network.proxy.socks_remote_dns" to true,
+            "network.proxy.socks5_remote_dns" to true,
+            "network.proxy.no_proxies_on" to "",
+            // Gecko retries without the proxy when it is down unless told not to.
+            "network.proxy.failover_direct" to false,
+            "network.proxy.allow_bypass" to false,
+        ) + udpPrefs(isAllowed = false) + (PROXY_TYPE to PROXY_TYPE_MANUAL)
+
+        // These use UDP, which Gecko sends to no proxy, so they would go around it.
         private fun udpPrefs(isAllowed: Boolean): List<Pair<String, Any>> = listOf(
             "media.peerconnection.enabled" to isAllowed,
             "network.webtransport.enabled" to isAllowed,

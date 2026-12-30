@@ -1,6 +1,6 @@
 # `core:engine`
 
-> Browser engine abstraction layer supporting System WebView and Mozilla GeckoView, with Tor proxy integration via Guardian Project tor-android
+> Browser engine abstraction layer supporting System WebView and Mozilla GeckoView, with Tor via Guardian Project tor-android and a proxy per app
 
 ## Overview
 
@@ -131,7 +131,7 @@ stateDiagram-v2
 | Tracker hosts | Bundled in `assets/easyprivacy_domains.txt` |
 | Native libs in APK | All GeckoView libraries are excluded via `packaging { jniLibs { excludes } }`; the Tor library is included |
 
-**Consumers:** `app` (GeckoEngineManager init on startup), `feature:webview` (engine selection + Tor routing), `feature:settings` (engine toggle + Tor toggle), `feature:add` (site preview).
+**Consumers:** `app` (GeckoEngineManager init on startup), `feature:webview` (engine selection + routing), `feature:settings` (engine toggle + Tor toggle), `feature:add` (site preview).
 
 ## Popup Windows (OAuth / "Sign in with Google")
 
@@ -283,7 +283,7 @@ An option in the global settings, shown once GeckoView is installed: the built-i
 - A loaded page is not reloaded when another app comes to the front. Changing the switch in the app does reload.
 - Changes run one after another and each one reads the wanted state again, so after quick switching the last app in front decides.
 - **Incognito apps** never get an add-on: its storage is shared by all apps. They keep Gecko's tracking protection.
-- **Tor:** `GeckoTorRouting.Guard` turns the add-ons off, and confirms that, before the route changes. If that fails, the Tor app is not opened (`ERROR_TOR_ROUTING`). They stay off for all apps until the process ends, and cannot be installed or updated in that time.
+- **Tor and proxies:** `GeckoRouting.Guard` turns the add-ons off, and confirms that, before the route changes. If that fails, the app is not opened (`ERROR_TOR_ROUTING`, `ERROR_PROXY_ROUTING`). They stay off for all apps until the process ends, and cannot be installed or updated in that time.
 
 **Requests:** none before the user chooses an add-on. See the table in `docs/legal/privacy.md`. Shellify never updates an add-on by itself; the add-ons update their filter lists while they are on. Gecko answers an update check with "nothing newer" also when the check failed, so the settings only say that no update was found.
 
@@ -333,7 +333,7 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 |--------|-------------|
 | `ensureStarted(session, keepIdentity)` | Registers the session and starts TorService if it is not running |
 | `awaitReady(session, timeoutMs, keepIdentity)` | Same, but suspends until the first circuit; returns false on failure or timeout |
-| `release(session)` | Ends the session. The daemon stops with the last one only if no Tor app was let in (`GeckoTorRouting.isTor`); otherwise it runs until the process ends |
+| `release(session)` | Ends the session. The daemon stops with the last one only if no Tor app was let in (`GeckoRouting.isTor`); otherwise it runs until the process ends |
 | `retry()` | Replaces a daemon that failed or hangs |
 | `isSharedByAllApps: StateFlow<Boolean>` | Whether plain Gecko apps depend on Tor too, because a Tor app was used in this process |
 | `newIdentity()` | Restarts the daemon, so that all apps get new circuits |
@@ -351,17 +351,30 @@ A *session* is any object that stands for something using Tor: the ViewModel of 
 - One daemon at a time. TorService does not wait for its daemon to end, and its broadcasts do not say which daemon they are about. Before a new one is bound, the old one is asked to stop (it then saves its entry relay) and the `:tor` process is ended. The new status receiver is registered only after that, so it cannot hear the old daemon.
 - TorService is only bound, never started, and has no notification of its own. A started service is sticky: Android would bring the daemon back after the process has ended.
 
-### GeckoTorRouting: one route for all Gecko apps
+### GeckoRouting: one route for all Gecko apps
 
-GeckoView allows one `GeckoRuntime` per process and has no proxy setting per session, so all GeckoView apps share one route. The rule is fail closed: **once a Tor app was let in, every GeckoView app goes through Tor until the process ends**, plain apps included. A plain app may be slower, sites may block it, and it has no connection when Tor is down, but a Tor app never goes out directly.
+GeckoView allows one `GeckoRuntime` per process and has no proxy setting per session, so all GeckoView apps share one route. The first app decides it, until the process ends:
 
-- `enter()` applies the proxy as Gecko preferences (`GeckoPreferenceController`), reads every value back, and only then returns true. Until then a Tor session is neither opened nor loaded; on false, the direct route is restored and `GeckoViewEngine` reports `ERROR_TOR_ROUTING`.
+| The process is | Plain app | Tor app | App with a proxy (`WebApp.customProxy`) |
+|---|---|---|---|
+| direct | opens | opens, and moves everything to Tor | refused |
+| on Tor | opens, on Tor | opens | refused |
+| on a proxy | refused | refused | opens only with the same proxy and login |
+
+Refused means that no session is opened and nothing is requested: `GeckoViewEngine` reports `ERROR_ROUTE_TAKEN`, and `feature:webview` restarts the process. `isTaken(route)` answers the same question in advance.
+
+- `enter()` applies the route as Gecko preferences (`GeckoPreferenceController`), reads every value back, and only then returns `RouteEntry.READY`. Until then a Tor or proxy session is neither opened nor loaded. On `REFUSED`, the direct route is restored and `GeckoViewEngine` reports `ERROR_TOR_ROUTING` or `ERROR_PROXY_ROUTING`. If even that fails, no app of any kind gets in before a restart.
+- **Once a Tor app was let in, every GeckoView app goes through Tor until the process ends**, plain apps included. A plain app may be slower, sites may block it, and it has no connection when Tor is down, but a Tor app never goes out directly.
+- A plain app does not move to the proxy of another app: that would show its traffic to whoever runs the proxy.
 - While no daemon of ours is connected, Gecko is pointed at port 1, which no Android app can open. Otherwise another app that took the old port would receive the traffic.
 - There is no way back after that: not when the last Tor app closes, not when Tor is switched off for it, not when the daemon fails. A closed app leaves service workers and unfinished requests behind (measured: up to a minute after closing), and Gecko sends those by whatever route is set at that moment.
 - The preferences go to Gecko's default branch, which is not saved in the profile: a process killed in Tor mode starts again with a direct route.
-- In Tor mode WebRTC, WebTransport and HTTP/3 are off, because they use UDP, which Tor cannot carry. This also applies to plain apps.
+- With Tor or a proxy, WebRTC, WebTransport and HTTP/3 are off, because they use UDP, which would go around it. On Tor this also applies to plain apps.
 - Do not go back to the JVM properties `socksProxyHost`/`socksProxyPort`: Gecko reads them again for each connection, so clearing them for a plain app sent the traffic of open Tor apps out directly.
 - Loopback addresses are never proxied, which is Gecko's default.
+- **Unreachable proxy:** `failover_direct` and `allow_bypass` are off, so requests fail with Gecko's own error (`ERROR_PROXY_CONNECTION_REFUSED`, `ERROR_UNKNOWN_PROXY_HOST`).
+- **DNS:** Gecko sends host names to a SOCKS5 proxy and looks up nothing itself. For an HTTP proxy it would still prefetch names, so the SOCKS host is set there too, without a port: Gecko then forbids local lookups and uses the HTTP proxy only. The name of the proxy itself is looked up on the device.
+- **Login:** Gecko has no setting for a SOCKS5 login, so `CustomProxy.login` is null there. An HTTP proxy asks with status 407, which `GeckoCertificatePromptDelegate` and `GeckoFilePromptDelegate` answer once from `proxyLogin`. A refused login, or a proxy that asks although none is stored, cancels the load with `ERROR_PROXY_LOGIN`. With Basic, the login travels to the proxy in clear text.
 
 The regression test is `app/src/androidTest/java/io/shellify/app/e2e/TorRoutingE2ETest.kt`.
 

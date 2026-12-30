@@ -328,14 +328,14 @@ class AdBlockAddonManagerTest {
     fun `Tor turns everything off and keeps it off`() = runTest {
         installed(isChosen = false)
         val manager = manager()
-        assertTrue(manager.onEnteringTor())
+        assertTrue(manager.onLeavingDirect())
         assertTrue(store.on.isEmpty())
 
         manager.follow(true)
         manager.choose(UBLOCK_ORIGIN)
         advanceUntilIdle()
         assertTrue(store.on.isEmpty())
-        assertTrue(manager.state.value.isPausedByTor)
+        assertTrue(manager.state.value.isPausedByRoute)
         assertEquals("used after the next start", UBLOCK_ORIGIN, record.choice)
     }
 
@@ -343,14 +343,14 @@ class AdBlockAddonManagerTest {
     fun `Tor is refused when the add-on stays on`() = runTest {
         installed()
         store.isStuck = true
-        assertFalse(manager().onEnteringTor())
+        assertFalse(manager().onLeavingDirect())
     }
 
     @Test
     fun `Tor is refused when Gecko does not answer`() = runTest {
         installed()
         store.gate = CompletableDeferred()
-        assertFalse(manager().onEnteringTor())
+        assertFalse(manager().onLeavingDirect())
     }
 
     @Test
@@ -361,7 +361,7 @@ class AdBlockAddonManagerTest {
         store.gate = gate
         manager.update(UBLOCK_ORIGIN)
         runCurrent()
-        val entering = async { manager.onEnteringTor() }
+        val entering = async { manager.onLeavingDirect() }
         runCurrent()
         assertFalse(entering.isCompleted)
         assertFalse(store.isAccepted())
@@ -375,13 +375,13 @@ class AdBlockAddonManagerTest {
     fun `under Tor nothing is downloaded, and removal still works`() = runTest {
         installed()
         val manager = manager()
-        manager.onEnteringTor()
+        manager.onLeavingDirect()
         manager.update(UBLOCK_ORIGIN)
-        assertEquals(Failure(UBLOCK_ORIGIN, AdBlockFailure.TOR_ACTIVE), manager.state.value.failure)
+        assertEquals(Failure(UBLOCK_ORIGIN, AdBlockFailure.ROUTE_ACTIVE), manager.state.value.failure)
         manager.remove(UBLOCK_ORIGIN)
         advanceUntilIdle()
         manager.choose(UBLOCK_ORIGIN)
-        assertEquals(Failure(UBLOCK_ORIGIN, AdBlockFailure.TOR_ACTIVE), manager.state.value.failure)
+        assertEquals(Failure(UBLOCK_ORIGIN, AdBlockFailure.ROUTE_ACTIVE), manager.state.value.failure)
         assertTrue(store.addons.isEmpty())
     }
 
@@ -389,11 +389,11 @@ class AdBlockAddonManagerTest {
     fun `it returns when the Tor route was refused`() = runTest {
         installed()
         val manager = manager()
-        manager.onEnteringTor()
-        manager.onTorRefused()
+        manager.onLeavingDirect()
+        manager.onStayingDirect()
         advanceUntilIdle()
         assertEquals(setOf(UBLOCK_ORIGIN), store.on)
-        assertFalse(manager.state.value.isPausedByTor)
+        assertFalse(manager.state.value.isPausedByRoute)
     }
 
     @Test
@@ -409,7 +409,7 @@ class AdBlockAddonManagerTest {
         val manager = manager()
         manager.checkProfile()
         assertTrue("an add-on without a record is not overlooked", manager.hasAddons)
-        assertTrue(manager.onEnteringTor())
+        assertTrue(manager.onLeavingDirect())
         assertTrue(store.on.isEmpty())
     }
 

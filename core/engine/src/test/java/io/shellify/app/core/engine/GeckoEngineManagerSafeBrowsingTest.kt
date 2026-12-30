@@ -34,7 +34,7 @@ class GeckoEngineManagerSafeBrowsingTest {
             mockk()
         }
         manager = GeckoEngineManager(mockk(relaxed = true))
-        manager.torRouting = GeckoTorRouting(FakeGeckoPrefStore(), CoroutineScope(UnconfinedTestDispatcher()))
+        manager.routing = GeckoRouting(FakeGeckoPrefStore(), CoroutineScope(UnconfinedTestDispatcher()))
         manager.runtimeFactory = { runtime }
     }
 

@@ -133,7 +133,7 @@ class AppSettingsViewModelTorTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.app?.useTor ?: true)
-        verify(exactly = 0) { geckoEngineManager.torRouting }
+        verify(exactly = 0) { geckoEngineManager.routing }
     }
 
     /** S2: togglePreserveTorIdentity flips preserveTorIdentity and saves the updated app. */

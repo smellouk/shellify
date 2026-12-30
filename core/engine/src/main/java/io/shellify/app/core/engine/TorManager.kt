@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Runs the Tor daemon and exposes [torState] to the UI.
  *
  * The daemon starts with the first Tor session. Once a Tor app was let in, all Gecko apps depend on
- * it until the process ends (see [GeckoTorRouting]), so it then keeps running after the last session
+ * it until the process ends (see [GeckoRouting]), so it then keeps running after the last session
  * has closed, and is restarted when it dies. If it gives up, everything stays without a connection
  * until [retry].
  *
@@ -49,10 +49,10 @@ import java.util.concurrent.ConcurrentHashMap
 class TorManager internal constructor(
     private val context: Context,
     private val managerScope: CoroutineScope,
-    private val routing: GeckoTorRouting,
+    private val routing: GeckoRouting,
     private val daemon: TorDaemonProcess,
 ) {
-    constructor(context: Context, routing: GeckoTorRouting) :
+    constructor(context: Context, routing: GeckoRouting) :
         this(context, CoroutineScope(Dispatchers.IO + SupervisorJob()), routing, LocalTorDaemonProcess(context))
 
     companion object {

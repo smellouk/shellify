@@ -25,3 +25,5 @@ internal class FakeGeckoPrefStore : GeckoPrefStore {
 
     override suspend fun get(name: String): Any? = values[name]
 }
+
+internal suspend fun GeckoRouting.enterTor(): Boolean = enter(GeckoRoute.Tor) == RouteEntry.READY

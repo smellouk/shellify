@@ -283,7 +283,7 @@ A setting changed here, the notification permission and *wipe and unlock* are sa
 
 **Traffic-leak prevention gate (T-02-23):** `WebViewViewModel.onAppReady(app)` routes initial page loads. For Tor apps (`app.useTor == true`), it calls `torManager.ensureStarted(...)` and emits `WebViewCommand.LoadUrl` only once `torState` is `Ready`. Without a `TorManager` it shows an error instead of loading. Non-Tor apps receive `LoadUrl` immediately. `WebViewActivity.startLoading()` calls `viewModel.onAppReady(pwaApp)` instead of `engine.loadUrl()` directly.
 
-**Second gate (GeckoViewEngine):** `loadUrl()` of a Tor app opens its Gecko session only after `GeckoTorRouting.enter()` has confirmed the proxy. If Gecko refuses it, the error screen shows `WebLoadError.TorUnavailable` and nothing is loaded.
+**Second gate (GeckoViewEngine):** `loadUrl()` of a Tor app opens its Gecko session only after `GeckoRouting.enter()` has confirmed the proxy. If Gecko refuses it, the error screen shows `WebLoadError.TorUnavailable` and nothing is loaded.
 
 **Plain apps on Tor:** Once a Tor app was used, all GeckoView apps use Tor until the process ends; see `core/engine/README.md`. If a plain one fails while Tor is down, it shows `WebLoadError.SharedTorDown`. Its Retry waits for a daemon that is connecting, or replaces one that failed, and the page is loaded again when Tor is back.
 

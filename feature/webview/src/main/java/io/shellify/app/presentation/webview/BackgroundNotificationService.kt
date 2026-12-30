@@ -20,8 +20,11 @@ import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.GeckoCertificatePromptDelegate
 import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoNotificationDelegate
+import io.shellify.app.core.engine.GeckoRoute
 import io.shellify.app.core.engine.NotificationDelegateFactory
+import io.shellify.app.core.engine.RouteEntry
 import io.shellify.app.core.engine.applyUserAgent
+import io.shellify.app.core.engine.geckoRoute
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.UserAgentMode
@@ -66,7 +69,7 @@ class BackgroundNotificationService : Service() {
     // Accessed exclusively on the main thread.
     private var backgroundSession: GeckoSession? = null
     private var backgroundAppId: Long = -1L
-    private var backgroundIsolationId: String? = null
+    private var backgroundPartition: SessionPartition? = null
     private var backgroundCertificates: ClientCertificateSession? = null
 
     // Overridden in tests: Gecko itself does not run on the JVM.
@@ -199,7 +202,7 @@ class BackgroundNotificationService : Service() {
             stopSelf()
             return
         }
-        if (backgroundSession != null && backgroundAppId == appId && backgroundIsolationId == partition.isolationId) {
+        if (backgroundSession != null && backgroundAppId == appId && backgroundPartition == partition) {
             Log.d(TAG, "Background session already running for $appId")
             return
         }
@@ -213,25 +216,29 @@ class BackgroundNotificationService : Service() {
         // Read again for every partition: the app may have been switched to Tor, or to another user agent, since the last one.
         val webApp = provider.getWebAppById(appId) ?: return stopSelf()
         val userAgent = webApp.effectiveUaMode(provider.themeManager.defaultUaMode.first())
-        if (webApp.useTor) {
-            openTorSession(provider, webApp, dispatcher, partition.isolationId, userAgent)
-        } else {
-            openSession(provider, webApp, dispatcher, partition.isolationId, userAgent)
+        val open = { openSession(provider, webApp, dispatcher, partition, userAgent) }
+        if (webApp.useTor) openTorSession(provider, webApp, open) else openOnRoute(provider, webApp, open)
+    }
+
+    // Must be called on the main thread. The app stays closed if this process belongs to the route of another app.
+    private suspend fun openOnRoute(provider: WebViewServiceProvider, webApp: WebApp, open: () -> Unit) {
+        val entry = enterRoute(provider.geckoEngineManager, webApp.geckoRoute)
+        when {
+            entry != RouteEntry.READY -> {
+                Log.w(TAG, "The route of app ${webApp.id} is $entry; stopping service")
+                stopSelf()
+            }
+            provider.activeWebViewApps.value.contains(webApp.id) -> Log.d(TAG, "Activity came back for ${webApp.id}")
+            else -> open()
         }
     }
 
     // Must be called on the main thread. Without a confirmed Tor route the app gets no background session.
-    private suspend fun openTorSession(
-        provider: WebViewServiceProvider,
-        webApp: WebApp,
-        dispatcher: PwaNotificationDispatcher,
-        isolationId: String,
-        userAgent: UserAgentMode,
-    ) {
+    private suspend fun openTorSession(provider: WebViewServiceProvider, webApp: WebApp, open: () -> Unit) {
         val token = Any()
         try {
             val isRouted = provider.torManager.awaitReady(token, TOR_STARTUP_TIMEOUT_MS, webApp.preserveTorIdentity) &&
-                enterTorRoute(provider.geckoEngineManager)
+                enterRoute(provider.geckoEngineManager, GeckoRoute.Tor) == RouteEntry.READY
             when {
                 !isRouted -> {
                     Log.w(TAG, "No Tor route for app ${webApp.id}; stopping service")
@@ -240,7 +247,7 @@ class BackgroundNotificationService : Service() {
                 provider.activeWebViewApps.value.contains(webApp.id) -> Log.d(TAG, "Activity came back for ${webApp.id}")
                 else -> {
                     backgroundTorToken = token
-                    openSession(provider, webApp, dispatcher, isolationId, userAgent)
+                    open()
                 }
             }
         } finally {
@@ -250,20 +257,21 @@ class BackgroundNotificationService : Service() {
 
     // Must be called on the main thread. Without a runtime Gecko never answers, and nothing else has created
     // one if Android started this service in a new process.
-    private suspend fun enterTorRoute(engineManager: GeckoEngineManager): Boolean {
+    private suspend fun enterRoute(engineManager: GeckoEngineManager, route: GeckoRoute): RouteEntry {
         engineManager.getRuntime()
-        return engineManager.torRouting.enter()
+        return engineManager.routing.enter(route)
     }
 
     // Must be called on the main thread. The app itself keeps its private id, which also names its
-    // notification channel; only the session uses [isolationId].
+    // notification channel; only the session uses the one of the [partition].
     private fun openSession(
         provider: WebViewServiceProvider,
         webApp: WebApp,
         dispatcher: PwaNotificationDispatcher,
-        isolationId: String,
+        partition: SessionPartition,
         userAgent: UserAgentMode,
     ) {
+        val isolationId = partition.isolationId
         val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = isolationId))
         val cb = buildCallback(webApp, dispatcher, provider.clientCertificates, certificates)
         val runtime = provider.geckoEngineManager.getRuntime()
@@ -276,7 +284,7 @@ class BackgroundNotificationService : Service() {
         val session = sessionFactory(settings)
         session.settings.applyUserAgent(userAgent)
         // A site behind mTLS gets the remembered certificate. Nobody is here to choose another one.
-        session.promptDelegate = GeckoCertificatePromptDelegate(cb)
+        session.promptDelegate = GeckoCertificatePromptDelegate(cb) { provider.geckoEngineManager.routing.proxyLogin }
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {
@@ -296,7 +304,7 @@ class BackgroundNotificationService : Service() {
 
         backgroundSession = session
         backgroundAppId = webApp.id
-        backgroundIsolationId = isolationId
+        backgroundPartition = partition
         backgroundCertificates = certificates
         Log.i(TAG, "Background session started (appId=${webApp.id})")
     }
@@ -343,7 +351,7 @@ class BackgroundNotificationService : Service() {
         (backgroundSession?.promptDelegate as? GeckoCertificatePromptDelegate)?.abandonCertificatePrompts()
         backgroundSession = null
         backgroundAppId = -1L
-        backgroundIsolationId = null
+        backgroundPartition = null
         backgroundCertificates?.let { (application as WebViewServiceProvider).clientCertificates.endSession(it) }
         backgroundCertificates = null
         backgroundTorToken?.let { (application as WebViewServiceProvider).torManager.release(it) }
