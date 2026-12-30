@@ -40,6 +40,7 @@ import io.shellify.app.data.repository.ClientCertificateRepositoryImpl
 import io.shellify.app.data.repository.NetworkRequestLogRepositoryImpl
 import io.shellify.app.data.repository.NotificationRepositoryImpl
 import io.shellify.app.data.repository.WebAppRepositoryImpl
+import io.shellify.app.domain.model.isPrivate
 import io.shellify.app.domain.usecase.ClearClientCertificatesUseCase
 import io.shellify.app.domain.usecase.ClearNetworkLogsUseCase
 import io.shellify.app.domain.usecase.CountNotificationsTodayUseCase
@@ -254,6 +255,7 @@ class ShellifyApplication :
             saveNotification = saveNotification,
             countToday = countNotificationsToday,
             getCategoryById = getCategoryById,
+            isPrivateNow = { app -> (getWebAppById(app.id) ?: app).isPrivate },
         )
     }
 

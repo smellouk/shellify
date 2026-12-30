@@ -69,6 +69,12 @@ data class WebApp(
         }
 }
 
+/**
+ * True if notifications must not tell what this app shows, or that it is in use. A proxy alone does not count:
+ * it says how an app connects, not that its use is secret.
+ */
+val WebApp.isPrivate: Boolean get() = lockType != LockType.NONE || alwaysIncognito || useTor
+
 fun WebApp.effectiveUaMode(globalDefault: UserAgentMode): UserAgentMode = uaMode ?: globalDefault
 
 enum class LockType { NONE, PASSWORD, SYSTEM }

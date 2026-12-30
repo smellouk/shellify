@@ -31,6 +31,7 @@ import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.effectiveUaMode
 import io.shellify.app.domain.model.isPlainHttpBlocked
+import io.shellify.app.domain.model.isPrivate
 import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +39,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.AllowOrDeny
@@ -90,7 +93,7 @@ class BackgroundNotificationService : Service() {
     // True until it is settled whether the app gets a background session. Main thread only.
     private var isStarting = false
 
-    // The app named in the notification. Main thread only.
+    // The app named in the notification, null for a private one. Main thread only.
     private var shownAppName: String? = null
 
     override fun onCreate() {
@@ -143,7 +146,10 @@ class BackgroundNotificationService : Service() {
         }
 
         isStarting = true
-        sessionJob = scope.launch { manageSession(appId) }
+        sessionJob = scope.launch {
+            launch { followAppName(appId) }
+            manageSession(appId)
+        }
         // Only the latest app is to come back.
         stopSelf(startId - 1)
         // If the process ends, Android starts the service again for the same app, and not without one.
@@ -172,6 +178,18 @@ class BackgroundNotificationService : Service() {
         provider.torExit.exitIfUnused()
     }
 
+    // The app may be locked or renamed while the service runs.
+    private suspend fun followAppName(appId: Long) =
+        (application as WebViewServiceProvider).observeWebApp(appId)
+            .map { app -> app?.takeUnless { it.isPrivate }?.name }
+            .distinctUntilChanged()
+            .collect { name ->
+                withContext(Dispatchers.Main) {
+                    shownAppName = name
+                    updateNotification()
+                }
+            }
+
     private suspend fun manageSession(appId: Long) {
         val provider = application as WebViewServiceProvider
 
@@ -179,11 +197,7 @@ class BackgroundNotificationService : Service() {
         provider.injectAndLoadGeckoView()
 
         val webApp = provider.getWebAppById(appId)
-        withContext(Dispatchers.Main) {
-            if (webApp == null) Log.w(TAG, "WebApp $appId not found; stopping service")
-            shownAppName = webApp?.name
-            updateNotification()
-        }
+        if (webApp == null) Log.w(TAG, "WebApp $appId not found; stopping service")
 
         // If the Activity is still showing this app, its GeckoSession and WebNotificationDelegate
         // are already handling notifications. Just keep the process alive and do nothing else.

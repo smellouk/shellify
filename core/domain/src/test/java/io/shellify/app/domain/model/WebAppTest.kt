@@ -11,6 +11,16 @@ class WebAppTest {
     private fun app(iconSource: IconSource? = null) =
         WebApp(name = "Test", url = "https://example.com", iconSource = iconSource)
 
+    @Test
+    fun `locked, incognito and Tor apps are private, one with only a proxy is not`() {
+        assertFalse(app().isPrivate)
+        assertFalse(app().copy(customProxy = CustomProxy(ProxyType.HTTP, "10.0.0.1", 8080)).isPrivate)
+        assertTrue(app().copy(lockType = LockType.PASSWORD).isPrivate)
+        assertTrue(app().copy(lockType = LockType.SYSTEM).isPrivate)
+        assertTrue(app().copy(alwaysIncognito = true).isPrivate)
+        assertTrue(app().copy(useTor = true).isPrivate)
+    }
+
     // ── iconPath computed property ────────────────────────────────────────────
 
     @Test

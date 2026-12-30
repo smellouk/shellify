@@ -15,6 +15,7 @@ import io.shellify.app.domain.model.NotificationChannelId
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.PwaNotification
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.isPrivate
 import io.shellify.app.domain.usecase.CountNotificationsTodayUseCase
 import io.shellify.app.domain.usecase.GetCategoryByIdUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
@@ -32,6 +33,8 @@ class PwaNotificationDispatcher(
     private val saveNotification: SaveNotificationUseCase,
     private val countToday: CountNotificationsTodayUseCase,
     private val getCategoryById: GetCategoryByIdUseCase? = null,
+    // An open page and the background session keep an older copy of their app, from before a lock was set, say.
+    private val isPrivateNow: suspend (WebApp) -> Boolean = { it.isPrivate },
     private val notificationManagerProvider: (Context) -> NotificationManagerCompat = { NotificationManagerCompat.from(it) },
     private val checkPostPermission: (Context) -> Boolean = { ctx ->
         android.os.Build.VERSION.SDK_INT < POST_NOTIFICATIONS_SDK_INT ||
@@ -120,9 +123,21 @@ class PwaNotificationDispatcher(
         return BitmapFactory.decodeFile(path, opts)
     }
 
+    private fun NotificationCompat.Builder.showContent(title: String, body: String, iconPath: String?) {
+        iconPath?.let { path -> runCatching { loadScaledBitmap(path) }.getOrNull() }?.let { setLargeIcon(it) }
+        setContentTitle(title)
+        setContentText(body)
+    }
+
+    private fun NotificationCompat.Builder.hideContent() {
+        setContentTitle(context.getString(R.string.notification_private_title))
+        setVisibility(NotificationCompat.VISIBILITY_SECRET)
+    }
+
     /**
      * Shows a notification, in place of the one that [app] already shows under the same [tag]. One without a
-     * tag never replaces another. [isSilentUpdate] replaces without sound or vibration.
+     * tag never replaces another. [isSilentUpdate] replaces without sound or vibration. For a private app only
+     * a neutral text is shown, and what the site sent goes to the history alone.
      */
     suspend fun dispatch(
         app: WebApp,
@@ -210,16 +225,10 @@ class PwaNotificationDispatcher(
         val safeTitle = title.take(MAX_TITLE_LEN)
         val safeBody = (body ?: "").take(MAX_BODY_LEN)
 
-        val appIcon: Bitmap? = app.iconPath?.let { path ->
-            runCatching { loadScaledBitmap(path) }.getOrNull()
-        }
-
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(smallIcon)
             .setColor(if (isNightMode) Color.WHITE else Color.BLACK)
-            .apply { appIcon?.let { setLargeIcon(it) } }
-            .setContentTitle(safeTitle)
-            .setContentText(safeBody)
+            .apply { if (isPrivateNow(app)) hideContent() else showContent(safeTitle, safeBody, app.iconPath) }
             .setContentIntent(tapIntentProvider(app.id))
             .setAutoCancel(true)
             .setOnlyAlertOnce(isSilentUpdate)

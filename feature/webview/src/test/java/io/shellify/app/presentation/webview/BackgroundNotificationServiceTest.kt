@@ -1,12 +1,17 @@
 package io.shellify.app.presentation.webview
 
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
+import android.os.Looper
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.WebApp
 import io.shellify.core.ui.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -21,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = BackgroundNotificationServiceTest.ProviderApplication::class)
@@ -93,6 +99,19 @@ class BackgroundNotificationServiceTest {
     }
 
     @Test
+    fun `the notification stops naming the app once it is locked`() {
+        val service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
+        val app = WebApp(id = 42L, name = "Diary", url = "https://example.com")
+        ProviderApplication.app.value = app
+
+        service.onStartCommand(intentFor(appId = 42L), 0, 1)
+        awaitText(service.getString(R.string.bg_notification_service_text, "Diary"))
+
+        ProviderApplication.app.value = app.copy(lockType = LockType.PASSWORD)
+        awaitText(service.getString(R.string.bg_notification_service_text_generic))
+    }
+
+    @Test
     fun `the way out of Tor ends the process and does not bring the service back`() {
         val service = Robolectric.buildService(BackgroundNotificationService::class.java).create().get()
         val exit = Intent(service, BackgroundNotificationService::class.java).setAction(BackgroundNotificationService.ACTION_EXIT)
@@ -118,6 +137,19 @@ class BackgroundNotificationServiceTest {
     fun setUp() {
         ProviderApplication.isOnTor.value = false
         ProviderApplication.isRestarting = false
+        ProviderApplication.app.value = null
+    }
+
+    // The service reads the app on another thread.
+    private fun awaitText(expected: String) {
+        val manager = RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java)
+        val shown = {
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            manager.activeNotifications.singleOrNull()?.notification?.extras?.getString(Notification.EXTRA_TEXT)
+        }
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_S)
+        while (shown() != expected && System.nanoTime() < end) Thread.sleep(POLL_MS)
+        assertEquals(expected, shown())
     }
 
     private fun intentFor(appId: Long) =
@@ -132,14 +164,19 @@ class BackgroundNotificationServiceTest {
         companion object {
             val isOnTor = MutableStateFlow(false)
             var isRestarting = false
+            val app = MutableStateFlow<WebApp?>(null)
         }
     }
 
     private companion object {
+        const val TIMEOUT_S = 5L
+        const val POLL_MS = 10L
+
         fun provider() = mockk<WebViewServiceProvider>(relaxed = true) {
             every { torManager.isSharedByAllApps } returns ProviderApplication.isOnTor
             every { processRestart.isRestarting } answers { ProviderApplication.isRestarting }
             coEvery { getWebAppById(any()) } returns null
+            every { observeWebApp(any()) } returns ProviderApplication.app
             every { observeSessionPartition(any()) } returns flowOf(null)
         }
     }

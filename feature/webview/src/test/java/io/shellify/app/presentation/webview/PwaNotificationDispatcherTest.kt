@@ -5,19 +5,26 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.core.app.NotificationManagerCompat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.IconSource
+import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.PwaNotification
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.isPrivate
 import io.shellify.app.domain.usecase.CountNotificationsTodayUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.app.presentation.webview.PwaNotificationDispatcher.DispatchResult
+import io.shellify.core.ui.R
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -25,7 +32,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -33,6 +42,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -253,7 +263,10 @@ class PwaNotificationDispatcherTest {
     private val shown get() = context.getSystemService(NotificationManager::class.java).activeNotifications.toList()
     private val shownTitles get() = shown.map { it.notification.extras.getString(Notification.EXTRA_TITLE) }.sortedBy { it }
 
-    private fun realDispatcher(isGlobalNotificationsEnabled: () -> Boolean = { true }): PwaNotificationDispatcher {
+    private fun realDispatcher(
+        isPrivateNow: suspend (WebApp) -> Boolean = { it.isPrivate },
+        isGlobalNotificationsEnabled: () -> Boolean = { true },
+    ): PwaNotificationDispatcher {
         every { isDndActive(any(), any(), any()) } returns false
         coEvery { countToday(any(), any()) } returns 0
         coEvery { saveNotification(any()) } returns 1L
@@ -263,6 +276,7 @@ class PwaNotificationDispatcherTest {
             isDndActive = isDndActive,
             saveNotification = saveNotification,
             countToday = countToday,
+            isPrivateNow = isPrivateNow,
             checkPostPermission = { true },
             channelNameProvider = { it },
             channelDescProvider = { it },
@@ -372,5 +386,44 @@ class PwaNotificationDispatcherTest {
         val once = shown.filter { it.notification.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0 }
 
         assertEquals(listOf("Silent"), once.map { it.notification.extras.getString(Notification.EXTRA_TITLE) })
+    }
+
+    @Test
+    fun `a private app shows a neutral text that is not on the lock screen`() = runTest {
+        val icon = File.createTempFile("icon", ".png").apply {
+            outputStream().use { Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val app = granted.copy(iconSource = IconSource.Path(icon.path))
+        val privateApps = listOf(app.copy(lockType = LockType.PASSWORD), app.copy(alwaysIncognito = true), app.copy(useTor = true))
+        val dispatcher = realDispatcher()
+
+        privateApps.forEach { privateApp ->
+            dispatcher.dispatch(privateApp, "Secret title", "Secret body", null, "chat")
+
+            val notification = shown.single().notification
+            assertEquals(context.getString(R.string.notification_private_title), notification.extras.getString(Notification.EXTRA_TITLE))
+            assertNull(notification.extras.getCharSequence(Notification.EXTRA_TEXT))
+            assertNull(notification.getLargeIcon())
+            assertNull(notification.tickerText)
+            assertEquals(Notification.VISIBILITY_SECRET, notification.visibility)
+            assertNotNull(notification.contentIntent)
+        }
+        coVerify(exactly = privateApps.size) { saveNotification(match { it.title == "Secret title" && it.body == "Secret body" }) }
+    }
+
+    @Test
+    fun `an app with only a proxy still shows the text of its site`() = runTest {
+        realDispatcher().dispatch(granted.copy(customProxy = CustomProxy(ProxyType.HTTP, "10.0.0.1", 8080)), "Title", "Body", null, null)
+
+        assertEquals(listOf("Title"), shownTitles)
+        assertNotEquals(Notification.VISIBILITY_SECRET, shown.single().notification.visibility)
+        assertEquals("Body", shown.single().notification.extras.getString(Notification.EXTRA_TEXT))
+    }
+
+    @Test
+    fun `a lock that was set after the page was opened counts`() = runTest {
+        realDispatcher(isPrivateNow = { true }).dispatch(granted, "Secret title", null, null, null)
+
+        assertEquals(listOf(context.getString(R.string.notification_private_title)), shownTitles)
     }
 }

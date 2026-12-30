@@ -573,6 +573,7 @@
     <string name="notification_channel_name" formatted="true">Notifications de %s</string>
     <string name="notification_channel_name_default">Défaut</string>
     <string name="notification_channel_description" formatted="true">Notifications de %s</string>
+    <string name="notification_private_title">Nouvelle notification</string>
     <string name="settings_notifications_permission_os_denied">Activez les notifications pour Shellify dans les paramètres Android.</string>
     <string name="bg_notification_service_title">Notifications Shellify</string>
     <string name="bg_notification_service_text" formatted="true">Maintien des notifications pour %s</string>

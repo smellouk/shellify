@@ -3,8 +3,8 @@ package io.shellify.app.presentation.webview
 import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.core.audio.AudioStatus
 import io.shellify.app.core.audio.PageAudio
-import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.isPrivate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -40,8 +40,7 @@ data class AudioSession(
 
     companion object {
         fun of(appId: Long, app: WebApp, audio: PageAudio): AudioSession {
-            val isPrivate = app.lockType != LockType.NONE || app.alwaysIncognito || app.useTor
-            return if (isPrivate) {
+            return if (app.isPrivate) {
                 AudioSession(appId, isPrivate = true, appName = null, iconPath = null, PageAudio(audio.status))
             } else {
                 AudioSession(appId, isPrivate = false, app.name, app.iconPath, audio)
