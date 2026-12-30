@@ -32,6 +32,8 @@ internal class RowRescue(private val source: RawReader, private val target: AppD
         if (values.getAsString("name").isNullOrBlank()) replace("name", url)
         // Without the old value the app starts signed out. It must not share the storage of another one.
         if (values.getAsString("isolationId").isNullOrBlank()) replace("isolationId", UUID.randomUUID().toString())
+        // The default would be no proxy, and the app would then connect directly without anyone noticing.
+        if (found[PROXY_TYPE] === Unreadable) replace(PROXY_TYPE, "UNREADABLE")
         val category = values.getAsLong("categoryId")
         if (category != null && target.categoryDao().getById(category) == null) replace("categoryId", null)
         true
@@ -148,7 +150,12 @@ internal class RowRescue(private val source: RawReader, private val target: AppD
     private companion object {
         const val TEMPLATE_ID = Long.MAX_VALUE - 1
         const val MAX_TEXT = 400_000
-        val ESSENTIAL = setOf("id", "name", "url", "isolationId", "categoryId")
+        const val PROXY_TYPE = "custom_proxy_type"
+
+        // Losing one of them must leave the app with an unusable proxy, never with none.
+        val PROXY_COLUMNS =
+            setOf(PROXY_TYPE, "custom_proxy_host", "custom_proxy_port", "custom_proxy_username", "custom_proxy_password")
+        val ESSENTIAL = setOf("id", "name", "url", "isolationId", "categoryId") + PROXY_COLUMNS
     }
 }
 

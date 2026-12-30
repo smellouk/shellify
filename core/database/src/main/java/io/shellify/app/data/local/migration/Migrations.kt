@@ -109,3 +109,14 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         db.execSQL("ALTER TABLE web_apps ADD COLUMN allow_http INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // The proxy of an app. Its password is only ever stored here, in the encrypted database.
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN custom_proxy_type TEXT NOT NULL DEFAULT 'NONE'")
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN custom_proxy_host TEXT")
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN custom_proxy_port INTEGER")
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN custom_proxy_username TEXT")
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN custom_proxy_password TEXT")
+    }
+}

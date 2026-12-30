@@ -72,4 +72,13 @@ data class WebAppEntity(
     // Tor
     @ColumnInfo(name = "use_tor") val useTor: Boolean = false,
     @ColumnInfo(name = "preserve_tor_identity") val preserveTorIdentity: Boolean = false,
-)
+    // Custom proxy
+    @ColumnInfo(name = "custom_proxy_type") val customProxyType: String = "NONE",
+    @ColumnInfo(name = "custom_proxy_host") val customProxyHost: String? = null,
+    @ColumnInfo(name = "custom_proxy_port") val customProxyPort: Int? = null,
+    @ColumnInfo(name = "custom_proxy_username") val customProxyUsername: String? = null,
+    @ColumnInfo(name = "custom_proxy_password") val customProxyPassword: String? = null,
+) {
+    /** Names no values, because one of them is the password of the proxy. */
+    override fun toString(): String = "WebAppEntity(id=$id)"
+}

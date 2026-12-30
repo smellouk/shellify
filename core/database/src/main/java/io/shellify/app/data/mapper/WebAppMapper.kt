@@ -1,10 +1,12 @@
 package io.shellify.app.data.mapper
 
 import io.shellify.app.data.local.entity.WebAppEntity
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -52,6 +54,7 @@ fun WebAppEntity.toDomain(): WebApp = WebApp(
     allowHttp = allowHttp,
     useTor = useTor,
     preserveTorIdentity = preserveTorIdentity,
+    customProxy = customProxyFromColumns(),
 )
 
 fun WebApp.toEntity(): WebAppEntity = WebAppEntity(
@@ -95,6 +98,11 @@ fun WebApp.toEntity(): WebAppEntity = WebAppEntity(
     allowHttp = allowHttp,
     useTor = useTor,
     preserveTorIdentity = preserveTorIdentity,
+    customProxyType = customProxy?.type?.name ?: NO_PROXY,
+    customProxyHost = customProxy?.host,
+    customProxyPort = customProxy?.port,
+    customProxyUsername = customProxy?.username,
+    customProxyPassword = customProxy?.password,
 )
 
 // Before the per-app selector existed every row was saved as CHROME_MOBILE without the user ever
@@ -113,4 +121,21 @@ private fun uaModeToColumn(mode: UserAgentMode?): String = when (mode) {
     null -> UA_FOLLOW_GLOBAL
     UserAgentMode.CHROME_MOBILE -> UA_CHROME_MOBILE_CHOSEN
     else -> mode.name
+}
+
+private const val NO_PROXY = "NONE"
+private const val INVALID_PORT = 0
+
+// Anything but a clear "none" is a proxy. A value that cannot be used makes it an invalid one, so the app is refused
+// instead of connecting directly.
+private fun WebAppEntity.customProxyFromColumns(): CustomProxy? {
+    if (customProxyType == NO_PROXY) return null
+    val type = ProxyType.entries.find { it.name == customProxyType }
+    return CustomProxy(
+        type = type ?: ProxyType.SOCKS5,
+        host = customProxyHost.orEmpty().takeIf { type != null }.orEmpty(),
+        port = customProxyPort ?: INVALID_PORT,
+        username = customProxyUsername,
+        password = customProxyPassword,
+    )
 }

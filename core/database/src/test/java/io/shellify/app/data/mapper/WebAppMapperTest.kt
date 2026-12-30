@@ -1,9 +1,11 @@
 package io.shellify.app.data.mapper
 
 import io.shellify.app.data.local.entity.WebAppEntity
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -355,5 +357,36 @@ class WebAppMapperTest {
         assertEquals(false, roundTripped.allowHttp)
         assertEquals(false, roundTripped.useTor)
         assertEquals(false, roundTripped.preserveTorIdentity)
+    }
+
+    // ── Custom proxy ──────────────────────────────────────────────────────────
+
+    @Test
+    fun `a proxy survives being stored`() {
+        val http = CustomProxy(ProxyType.HTTP, "proxy.example", 8080, "alice", "s3cret")
+        listOf(null, http, CustomProxy(ProxyType.SOCKS5, "::1", 1080)).forEach {
+            assertEquals(it, baseApp().copy(customProxy = it).toEntity().toDomain().customProxy)
+        }
+    }
+
+    @Test
+    fun `an app stored without a proxy has none`() = assertNull(baseEntity().toDomain().customProxy)
+
+    @Test
+    fun `a damaged proxy is an unusable one and never none`() {
+        val stored = baseApp().copy(customProxy = CustomProxy(ProxyType.HTTP, "proxy.example", 8080)).toEntity()
+        listOf(
+            stored.copy(customProxyType = "SOCKS9"),
+            stored.copy(customProxyType = ""),
+            stored.copy(customProxyHost = null),
+            stored.copy(customProxyPort = null),
+            stored.copy(customProxyPort = 70_000),
+        ).forEach { assertEquals(false, it.toDomain().customProxy?.isValid) }
+    }
+
+    @Test
+    fun `the text form of a stored app does not contain the login`() {
+        val text = baseApp().copy(customProxy = CustomProxy(ProxyType.HTTP, "proxy.example", 8080, "alice", "s3cret")).toEntity().toString()
+        assertEquals(false, "alice" in text || "s3cret" in text)
     }
 }
