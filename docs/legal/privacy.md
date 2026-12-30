@@ -1,6 +1,6 @@
 # Shellify Privacy Policy
 
-**Last updated: December 29, 2026**
+**Last updated: December 30, 2026**
 
 ---
 
