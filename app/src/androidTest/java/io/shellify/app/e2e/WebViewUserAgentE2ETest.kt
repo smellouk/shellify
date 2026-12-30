@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.shellify.app.ShellifyApplication
 import io.shellify.app.core.engine.GeckoViewEngine
+import io.shellify.app.core.engine.installedChromeVersion
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
@@ -23,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -66,6 +68,24 @@ class WebViewUserAgentE2ETest {
     fun geckoView_usesGlobalDefault() {
         useGecko()
         globalDefaultReachesTheSite()
+    }
+
+    /** Not the raw one: its "; wv" marker stops the Google sign-in. */
+    @Test
+    fun systemWebView_systemDefault_isChromeInTheInstalledVersion() {
+        setGlobal(UserAgentMode.DEFAULT)
+        ActivityScenario.launch<WebViewActivity>(preview()).use { assertUserAgent(UserAgentMode.CHROME_MOBILE) }
+    }
+
+    @Test
+    fun geckoView_systemDefault_isItsOwn() {
+        useGecko()
+        setGlobal(UserAgentMode.DEFAULT)
+        ActivityScenario.launch<WebViewActivity>(preview()).use {
+            val sent = server.awaitRequest("GET", "/", TIMEOUT_S)?.headers?.get("user-agent").orEmpty()
+            assertTrue(sent, "Firefox/" in sent)
+            assertEquals("navigator.userAgent", sent, server.awaitRequest("POST", "/js", TIMEOUT_S)?.bodyText)
+        }
     }
 
     @Test
@@ -179,8 +199,9 @@ class WebViewUserAgentE2ETest {
     }
 
     private fun assertUserAgent(mode: UserAgentMode) {
-        assertEquals("User-Agent header", mode.uaString, server.awaitRequest("GET", "/", TIMEOUT_S)?.headers?.get("user-agent"))
-        assertEquals("navigator.userAgent", mode.uaString, server.awaitRequest("POST", "/js", TIMEOUT_S)?.bodyText)
+        val expected = mode.uaString(installedChromeVersion())
+        assertEquals("User-Agent header", expected, server.awaitRequest("GET", "/", TIMEOUT_S)?.headers?.get("user-agent"))
+        assertEquals("navigator.userAgent", expected, server.awaitRequest("POST", "/js", TIMEOUT_S)?.bodyText)
     }
 
     private fun setGlobal(mode: UserAgentMode) = runBlocking { provider.themeManager.setDefaultUaMode(mode) }

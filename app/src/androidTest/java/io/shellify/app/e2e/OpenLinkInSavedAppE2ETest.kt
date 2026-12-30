@@ -20,6 +20,7 @@ import io.shellify.app.ShellifyApplication
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.TorState
+import io.shellify.app.core.engine.installedChromeVersion
 import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.LockType
@@ -374,13 +375,13 @@ class OpenLinkInSavedAppE2ETest {
             shareLink(server.baseUrl + "/linked")
             val linked = server.awaitRequest("GET", "/linked", timeoutSeconds = REAL_ENGINE_SECONDS)
             assertNotNull("The link must load", linked)
-            assertEquals(UserAgentMode.CHROME_DESKTOP.uaString, linked!!.headers["user-agent"])
+            assertEquals(UserAgentMode.CHROME_DESKTOP.uaString(installedChromeVersion()), linked!!.headers["user-agent"])
             assertNull("Only once", server.awaitRequest("GET", "/linked", timeoutSeconds = QUIET_SECONDS))
             assertEquals("No reload of the old page", listOf("/", "/linked"), pages.toList())
         }
     }
 
-    /** Saved apps send a Chrome user agent by default, on both engines; only the engine's own one tells them apart. */
+    /** Not the global default, which may name Chrome on both engines; only the engine's own one tells them apart. */
     private fun realEngineApp(engine: EngineType) = app().copy(engineType = engine, uaMode = UserAgentMode.DEFAULT)
 
     private fun assertLoadedBy(engine: EngineType, request: LocalTestServer.Request) {

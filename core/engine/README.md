@@ -34,6 +34,7 @@
 | `GeckoEngineManager` | Downloads GeckoView (version in `GECKO_VERSION`) from `maven.mozilla.org`; detects the ABI the app runs as (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`); SHA-256 verifies the downloaded AAR; extracts native `.so` libraries to `filesDir/gecko_engine/lib/$abi/`; exposes a `StateFlow<GeckoInstallState>` for UI observation. |
 | `GeckoLibraries` | The ABI this process runs as, and the order in which the GeckoView libraries are loaded. |
 | `GeckoInstallCheck` | Tells whether an installed GeckoView is complete and of the version the app was built for. Loads nothing. |
+| `ChromeUserAgent.kt` | What a System WebView sends for each `UserAgentMode`, and `installedChromeVersion()` for the rest of the app. See [User agent](#user-agent). |
 | `WebViewManager` | Applies Shellify's settings to a `WebView`: JavaScript, storage, user agent, popups, cookies, no mixed content, passkeys. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
 | `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
@@ -59,6 +60,18 @@ NotInstalled → Downloading → Installing → Installed(verified)
 All native libraries of GeckoView are left out of the APK (`packaging { jniLibs }` in `app/build.gradle.kts`). They come with the download and are loaded from there. `GeckoLibraries` keeps the load order: the linker does not search the download folder, so each library must be loaded after the ones it needs. At startup `GeckoNativeLoader` loads them only when the installed version is `GECKO_VERSION`: a loaded library stays in memory until the process ends, so an old one would make a newly installed version crash. When GeckoView is updated, compare the exclusion list and the load order with the new AAR.
 
 The app only accepts `GECKO_VERSION`, because its Kotlin code is compiled against that version. It never offers a newer one: a GeckoView update always comes with an app update.
+
+## User agent
+
+Websites such as YouTube compare the user agent with the real engine and stop working when they differ, so no Chrome version is written into the code.
+
+| `UserAgentMode` | System WebView | GeckoView |
+|---|---|---|
+| `DEFAULT` | Chrome (mobile) in the version of the WebView. Never the raw one: its `; wv` marker stops the Google sign-in, and it names the device. If the WebView names no Chrome version, its own user agent stays. | Gecko's own |
+| `CHROME_MOBILE`, `CHROME_DESKTOP` | Chrome in the version of the WebView | Chrome in the version of the installed WebView. The engine is still Gecko, so a website may refuse it. |
+| `SAFARI_MOBILE` | Fixed | Fixed |
+
+The client hints (`Sec-CH-UA`) are left to the WebView.
 
 ## Dependencies
 

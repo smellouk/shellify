@@ -45,7 +45,7 @@ class ThemeManager(private val context: Context) {
             UserAgentMode.valueOf(
                 prefs[keyDefaultUa] ?: ""
             )
-        }.getOrDefault(UserAgentMode.CHROME_MOBILE)
+        }.getOrDefault(UserAgentMode.DEFAULT)
     }
 
     val defaultEngineType: Flow<EngineType> = context.themeStore.data.map { prefs ->

@@ -22,7 +22,7 @@
 |---|---|
 | `PwaAnalyzer` | Main entry point. Orchestrates the full fetch-parse-select pipeline. Uses the Mozilla user-agent string for compatibility with sites that serve richer manifests to non-Chrome browsers. |
 | `PwaManifest` | Data class holding the parsed manifest fields: `name`, `shortName`, `startUrl`, `icons: List<PwaIcon>`, `themeColor`, `backgroundColor`, `display`. Includes `bestIconUrl()`. |
-| `FaviconFetcher` | Downloads the site favicon as a `Bitmap` and runs dynamic color extraction (via Material You's `Palette`) to propose a `themeColor` when none is declared in the manifest. |
+| `FaviconFetcher` | Downloads the site favicon as a `Bitmap` and runs dynamic color extraction (via Material You's `Palette`) to propose a `themeColor` when none is declared in the manifest. Sends the global default user agent; for "System default" the one of the System WebView. |
 | `OnionGuard` | Keeps `.onion` addresses off the direct route. |
 | `SiteRouter` | Chooses between a direct request, Tor and the app's own proxy, depending on the app the site belongs to. |
 

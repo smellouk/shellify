@@ -73,21 +73,31 @@ fun WebApp.effectiveUaMode(globalDefault: UserAgentMode): UserAgentMode = uaMode
 
 enum class LockType { NONE, PASSWORD, SYSTEM }
 
-enum class UserAgentMode(val label: String, val uaString: String?) {
-    DEFAULT("System default", null),
+enum class UserAgentMode(private val template: String?) {
+    /** The engine's own one. */
+    DEFAULT(null),
     CHROME_MOBILE(
-        "Chrome (mobile)",
-        "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$CHROME_VERSION.0.0.0 Mobile Safari/537.36"
     ),
     CHROME_DESKTOP(
-        "Chrome (desktop)",
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$CHROME_VERSION.0.0.0 Safari/537.36"
     ),
     SAFARI_MOBILE(
-        "Safari (mobile)",
         "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
-    ),
+    );
+
+    /**
+     * The user agent to send, or null for the engine's own one. [chromeVersion] is the major version of the
+     * installed Chromium: websites such as YouTube stop working when it is not the real one.
+     */
+    fun uaString(chromeVersion: Int?): String? =
+        template?.replace(CHROME_VERSION, (chromeVersion ?: FALLBACK_CHROME_VERSION).toString())
 }
+
+private const val CHROME_VERSION = "{chrome}"
+
+// Only for a device whose WebView does not tell its version.
+private const val FALLBACK_CHROME_VERSION = 159
 
 enum class TranslateLanguage(val code: String, val displayName: String) {
     ENGLISH("en", "English"),

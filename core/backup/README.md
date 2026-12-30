@@ -42,7 +42,7 @@ The decrypted content is a ZIP archive:
 ```
 ├── meta.json: format version, time, package name, API level, whether website data is included
 ├── db/dump.sql: SQL dump of core:database
-├── settings.json: theme, language, engine, ad blocker, lock and backup settings
+├── settings.json: theme, language, engine, user agent, ad blocker, lock and backup settings
 ├── icons/, icon_packs/: icon files
 ├── datastore/: preference files (theme, password, backup)
 ├── shared_prefs/: language and icon pack state
@@ -51,6 +51,8 @@ The decrypted content is a ZIP archive:
     ├── webview/: profiles of the System WebView
     └── gecko/: cookies and storage from the GeckoView profile
 ```
+
+A chosen Chrome (mobile) user agent is stored as `CHROME_MOBILE_CHOSEN`. Up to 1.5.1, `CHROME_MOBILE` was the default and is in every backup of a user who chose nothing, so a restore ignores it.
 
 The recovery screen writes the same format without `websites/`. It leaves website data on the device by default.
 

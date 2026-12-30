@@ -13,5 +13,5 @@ fun GeckoSessionSettings.applyUserAgent(mode: UserAgentMode) {
     } else {
         GeckoSessionSettings.USER_AGENT_MODE_MOBILE
     }
-    userAgentOverride = mode.uaString
+    userAgentOverride = mode.uaString(installedChromeVersion())
 }

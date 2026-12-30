@@ -37,7 +37,7 @@ data class GlobalSettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val accentColor: Int? = null,
-    val defaultUaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
+    val defaultUaMode: UserAgentMode = UserAgentMode.DEFAULT,
     val defaultEngineType: EngineType = EngineType.SYSTEM_WEBVIEW,
     val geckoSafeBrowsing: Boolean = false,
     // Notifications

@@ -38,7 +38,7 @@ class AppSettingsViewModel(
 | Ad-block | `updateWebApp(appId) { it.copy(adBlockEnabled = ...) }` |
 | Translation enabled | `updateWebApp(appId) { it.copy(translateEnabled = ...) }` |
 | Lock type (NONE / PASSWORD / SYSTEM) | `securityManager.setLockType(webAppId, lockType)` + `updateWebApp` |
-| User-agent mode | `setUaMode(mode)`; `null` follows the global default |
+| User-agent mode | `setUaMode(mode)`; `null` follows the global default. `UserAgentSheet` shows the choices here and in the global settings |
 | Clear isolated data | `clearIsolatedData(webAppId)` |
 | Create shortcut | `createShortcut(webApp)` |
 | Delete | `deleteWebApp(webAppId)` → emit `NavigateToHome` |

@@ -20,6 +20,8 @@ class FaviconFetcher(
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(8, TimeUnit.SECONDS)
         .build(),
+    /** Major version of the installed Chromium, so that a website sees the same browser as in its app. */
+    private val chromeVersion: () -> Int? = { null },
 ) {
     /**
      * Downloads [iconUrl], saves to internal storage, and returns the local path.
@@ -36,8 +38,9 @@ class FaviconFetcher(
         allowHttp: Boolean = false,
     ): String? =
         withContext(Dispatchers.IO) {
-            val uaMode = themeManager.defaultUaMode.first()
-            val userAgent = uaMode.uaString ?: UserAgentMode.CHROME_MOBILE.uaString!!
+            val version = chromeVersion()
+            // There is no engine here whose own user agent could be sent. Chrome is what the System WebView says by default.
+            val userAgent = themeManager.defaultUaMode.first().uaString(version) ?: UserAgentMode.CHROME_MOBILE.uaString(version)
             val origin = extractOrigin(siteUrl)
             val host = origin.removePrefix("https://").removePrefix("http://")
             val candidates = buildList {

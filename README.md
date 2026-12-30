@@ -91,7 +91,7 @@ You can switch between these files later: install the other one over it, and you
 - **Find in page** with the number of matches
 - **Reading mode, fullscreen and pull to refresh**
 - **Translation** into 18 languages with Google Translate. Off by default, because the text of the page is sent to Google
-- **User agent** per app: Chrome mobile, Chrome desktop, Safari or default
+- **User agent** per app: the browser engine's own (default), Chrome mobile, Chrome desktop or Safari
 
 ### Make it yours
 

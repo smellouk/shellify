@@ -16,7 +16,6 @@ import io.shellify.app.core.theme.ThemeMode
 import io.shellify.app.data.local.AppDatabase
 import io.shellify.app.data.local.DatabaseDump
 import io.shellify.app.domain.model.EngineType
-import io.shellify.app.domain.model.UserAgentMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -244,7 +243,7 @@ class BackupManager(
         put("theme_mode", themeManager.themeMode.first().name)
         put("dynamic_color", themeManager.dynamicColor.first())
         themeManager.accentColor.first()?.let { put("accent_color", it) }
-        put("default_ua_mode", themeManager.defaultUaMode.first().name)
+        put("default_ua_mode", themeManager.defaultUaMode.first().toBackup())
         put("default_engine", themeManager.defaultEngineType.first().name)
         put("gecko_safe_browsing", themeManager.geckoSafeBrowsing.first())
         put("language_code", themeManager.languageCode.first())
@@ -381,7 +380,7 @@ class BackupManager(
         runCatching { themeManager.setThemeMode(ThemeMode.valueOf(obj.getString("theme_mode"))) }
         runCatching { themeManager.setDynamicColor(obj.getBoolean("dynamic_color")) }
         runCatching { themeManager.setAccentColor(if (obj.has("accent_color")) obj.getInt("accent_color") else null) }
-        runCatching { themeManager.setDefaultUaMode(UserAgentMode.valueOf(obj.getString("default_ua_mode"))) }
+        userAgentFromBackup(obj.optString("default_ua_mode"))?.let { runCatching { themeManager.setDefaultUaMode(it) } }
         runCatching { themeManager.setDefaultEngineType(EngineType.valueOf(obj.getString("default_engine"))) }
         runCatching { themeManager.setGeckoSafeBrowsing(obj.getBoolean("gecko_safe_browsing")) }
         runCatching { themeManager.setLanguageCode(obj.getString("language_code")) }

@@ -18,6 +18,7 @@ import io.shellify.app.core.engine.GeckoEngineManager
 import io.shellify.app.core.engine.GeckoNativeLoader
 import io.shellify.app.core.engine.TorManager
 import io.shellify.app.core.engine.WebViewCertificateGuard
+import io.shellify.app.core.engine.installedChromeVersion
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.isolation.IsolationManager
@@ -156,7 +157,7 @@ class ShellifyApplication :
 
     override val geckoEngineManager by lazy { GeckoEngineManager(this) }
     val pwaAnalyzer by lazy { PwaAnalyzer.create() }
-    val faviconFetcher by lazy { FaviconFetcher(this, themeManager) }
+    val faviconFetcher by lazy { FaviconFetcher(this, themeManager, chromeVersion = ::installedChromeVersion) }
     override val adBlocker by lazy {
         AdBlocker().also { blocker ->
             runCatching {

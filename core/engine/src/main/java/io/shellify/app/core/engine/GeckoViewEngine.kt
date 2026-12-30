@@ -111,7 +111,7 @@ class GeckoViewEngine(
     private var isKeptInFront = false
 
     // For crash recovery
-    private var userAgent = UserAgentMode.CHROME_MOBILE
+    private var userAgent = UserAgentMode.DEFAULT
     private var lastApp: WebApp? = null
     private var contextId: String? = null
 

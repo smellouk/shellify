@@ -747,14 +747,14 @@ fun AppSettingsScreen(
                 onSelect = viewModel::setEngineType,
             )
 
-            val uaFollowGlobal = stringResource(R.string.settings_user_agent_follow_global, state.defaultUaMode.label)
+            val uaFollowGlobal = stringResource(R.string.settings_user_agent_follow_global, stringResource(state.defaultUaMode.labelRes))
             var showUaSheet by remember { mutableStateOf(false) }
             SurfaceCard {
                 ListItem(
                     headlineContent = {
                         Text(stringResource(R.string.settings_user_agent), style = MaterialTheme.typography.bodyMedium)
                     },
-                    supportingContent = { Text(app.uaMode?.label ?: uaFollowGlobal) },
+                    supportingContent = { Text(app.uaMode?.let { stringResource(it.labelRes) } ?: uaFollowGlobal) },
                     trailingContent = {
                         TextButton(onClick = { showUaSheet = true }) { Text(stringResource(R.string.common_change)) }
                     },

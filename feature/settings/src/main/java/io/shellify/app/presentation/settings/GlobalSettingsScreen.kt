@@ -417,7 +417,7 @@ fun GlobalSettingsScreen(
                                 style = MaterialTheme.typography.bodyMedium
                             )
                         },
-                        supportingContent = { Text(state.defaultUaMode.label) },
+                        supportingContent = { Text(stringResource(state.defaultUaMode.labelRes)) },
                         trailingContent = {
                             TextButton(onClick = {
                                 showUaDialog = true

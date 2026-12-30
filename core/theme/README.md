@@ -31,6 +31,7 @@
 val themeMode: Flow<ThemeMode>
 val dynamicColor: Flow<Boolean>      // Material You: wallpaper-based colors
 val accentColor: Flow<Color?>        // null = use dynamicColor or default palette
+val defaultUaMode: Flow<UserAgentMode>  // DEFAULT (the engine's own) until the user chooses one
 val selectedLanguage: Flow<String>   // "en" | "fr" | "ar"
 
 // Setters: each writes to DataStore and emits on the corresponding Flow

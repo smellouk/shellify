@@ -8,8 +8,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -356,6 +359,24 @@ class AppSettingsScreenScreenshotTest {
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_network_log)).performScrollTo()
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_user_agent)).assertIsDisplayed()
         composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun userAgentSheet_followsGlobalDefault() {
+        val app = app("Notion", "https://notion.so")
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(AppSettingsUiState(app = app, isLoading = false)),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_network_log)).performScrollTo()
+        composeTestRule.onAllNodesWithText(context.getString(CoreUiR.string.common_change)).onFirst().performClick()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_user_agent_hint)).assertIsDisplayed()
+        composeTestRule.onNode(isDialog()).captureRoboImage(roborazziOptions = screenshotOptions)
     }
 
     private fun showGeckoApp() = composeTestRule.setContent {

@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,9 +19,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.presentation.theme.Dimens
+import io.shellify.core.ui.R
+
+@get:StringRes
+internal val UserAgentMode.labelRes: Int
+    get() = when (this) {
+        UserAgentMode.DEFAULT -> R.string.ua_default
+        UserAgentMode.CHROME_MOBILE -> R.string.ua_chrome_mobile
+        UserAgentMode.CHROME_DESKTOP -> R.string.ua_chrome_desktop
+        UserAgentMode.SAFARI_MOBILE -> R.string.ua_safari_mobile
+    }
 
 /**
  * User-agent picker shared by the global and the per-app settings. When [followGlobalLabel] is set,
@@ -40,14 +52,20 @@ internal fun UserAgentSheet(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = Dimens.spaceLg, end = Dimens.spaceLg, bottom = Dimens.spaceSm),
+            modifier = Modifier.padding(horizontal = Dimens.spaceLg),
+        )
+        Text(
+            stringResource(R.string.settings_user_agent_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = Dimens.spaceLg, top = Dimens.spaceXxs, end = Dimens.spaceLg, bottom = Dimens.spaceSm),
         )
         Column(modifier = Modifier.padding(horizontal = Dimens.spaceMd)) {
             if (followGlobalLabel != null) {
                 UserAgentRow(followGlobalLabel, selected == null) { onSelect(null); onDismiss() }
             }
             UserAgentMode.entries.forEach { mode ->
-                UserAgentRow(mode.label, selected == mode) { onSelect(mode); onDismiss() }
+                UserAgentRow(stringResource(mode.labelRes), selected == mode) { onSelect(mode); onDismiss() }
             }
         }
         Spacer(Modifier.height(Dimens.spaceXl))

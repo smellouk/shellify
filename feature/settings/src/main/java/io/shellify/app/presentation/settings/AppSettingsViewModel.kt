@@ -79,7 +79,7 @@ data class AppSettingsUiState(
     val hasPassword: Boolean = false,
     val globalNotificationsEnabled: Boolean = false,
     val hasNetworkLogs: Boolean = false,
-    val defaultUaMode: UserAgentMode = UserAgentMode.CHROME_MOBILE,
+    val defaultUaMode: UserAgentMode = UserAgentMode.DEFAULT,
     val clientCertificates: List<ClientCertificateChoice> = emptyList(),
     /** Not null while the proxy dialog is open. */
     val proxyForm: ProxyForm? = null,

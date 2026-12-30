@@ -638,6 +638,7 @@
     <string name="settings_browser_network">المتصفح والشبكة</string>
     <string name="settings_user_agent">عميل المستخدم</string>
     <string name="settings_user_agent_follow_global">اتباع الإعداد العام: %1$s</string>
+    <string name="settings_user_agent_hint">«افتراضي النظام» هو الخيار الأفضل. قد تتوقف بعض المواقع، مثل YouTube، عن العمل عندما لا يكون المتصفح ما يدّعيه.</string>
     <string name="settings_tor_enable">التوجيه عبر Tor</string>
     <string name="settings_tor_enable_desc">بمجرد فتح هذا التطبيق، تستخدم كل تطبيقات GeckoView شبكة Tor إلى أن يُغلق Shellify تمامًا</string>
     <string name="settings_tor_requires_gecko">يتطلب محرك GeckoView</string>

@@ -34,7 +34,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 |---|---|
 | `LockType` | `NONE`, `PASSWORD`, `SYSTEM` |
 | `EngineType` | `SYSTEM_WEBVIEW`, `GECKOVIEW` |
-| `UserAgentMode` | `DEFAULT` (the engine's own), `CHROME_MOBILE`, `CHROME_DESKTOP`, `SAFARI_MOBILE`; `WebApp.uaMode == null` follows the global default (`effectiveUaMode`) |
+| `UserAgentMode` | `DEFAULT` (the engine's own), `CHROME_MOBILE`, `CHROME_DESKTOP`, `SAFARI_MOBILE`; `uaString(chromeVersion)` puts the installed Chrome version in; `WebApp.uaMode == null` follows the global default (`effectiveUaMode`) |
 | `TranslateLanguage` | 16 language codes (e.g. `EN`, `FR`, `DE`, `AR`, …) |
 
 ### Repository Interfaces

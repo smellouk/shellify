@@ -77,7 +77,7 @@ class SystemWebViewEngine internal constructor(
     override val engineType = EngineType.SYSTEM_WEBVIEW
     private var webView: FontScaledWebView? = null
     private val pageFinder = WebViewPageFinder { webView }
-    private var userAgent = UserAgentMode.CHROME_MOBILE
+    private var userAgent = UserAgentMode.DEFAULT
     private var storedCallback: BrowserEngineCallback? = null
     private var pullGate: PullToRefreshGate? = null
 
@@ -324,7 +324,7 @@ class SystemWebViewEngine internal constructor(
         val view = webView ?: return false
         if (mode == userAgent) return false
         userAgent = mode
-        view.settings.userAgentString = mode.uaString
+        view.applyUserAgent(mode)
         return true
     }
 

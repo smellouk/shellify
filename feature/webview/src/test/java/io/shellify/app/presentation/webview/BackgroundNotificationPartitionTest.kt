@@ -15,6 +15,7 @@ import io.shellify.app.core.clientcert.ClientCertificateSession
 import io.shellify.app.core.engine.GeckoRoute
 import io.shellify.app.core.engine.RouteEntry
 import io.shellify.app.core.engine.geckoRoute
+import io.shellify.app.core.engine.installedChromeVersion
 import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.SessionPartition
@@ -147,14 +148,14 @@ class BackgroundNotificationPartitionTest {
         waitUntil { waits.size == 1 }
         waits[0].isReady.complete(true)
         waitUntil { opened.size == 1 }
-        verify { opened[0].session.settings.userAgentOverride = UserAgentMode.CHROME_MOBILE.uaString }
+        verify { opened[0].session.settings.userAgentOverride = UserAgentMode.CHROME_MOBILE.uaString(installedChromeVersion()) }
 
         coEvery { provider.getWebAppById(APP_ID) } returns webApp(useTor = true).copy(uaMode = UserAgentMode.SAFARI_MOBILE)
         partition.value = SessionPartition("cat_1", isIncognito = false, useTor = true)
         waitUntil { waits.size == 2 }
         waits[1].isReady.complete(true)
         waitUntil { opened.size == 2 }
-        verify { opened[1].session.settings.userAgentOverride = UserAgentMode.SAFARI_MOBILE.uaString }
+        verify { opened[1].session.settings.userAgentOverride = UserAgentMode.SAFARI_MOBILE.uaString(null) }
     }
 
     @Test

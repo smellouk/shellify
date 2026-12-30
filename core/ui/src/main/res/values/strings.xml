@@ -691,6 +691,7 @@
     <string name="settings_browser_network">Browser &amp; Network</string>
     <string name="settings_user_agent">User agent</string>
     <string name="settings_user_agent_follow_global">Follow global default: %1$s</string>
+    <string name="settings_user_agent_hint">System default works best. Some websites, such as YouTube, can stop working when the browser is not what it says.</string>
     <string name="settings_tor_enable">Route through Tor</string>
     <string name="settings_tor_enable_desc">Once this app is opened, all GeckoView apps use Tor until Shellify is closed completely</string>
     <string name="settings_tor_requires_gecko">Requires GeckoView engine</string>

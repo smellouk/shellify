@@ -5,6 +5,7 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import io.shellify.app.core.engine.PasskeySupport
+import io.shellify.app.core.engine.applyUserAgent
 import io.shellify.app.domain.model.UserAgentMode
 
 /**
@@ -40,8 +41,8 @@ object WebViewManager {
             allowFileAccessFromFileURLs = false
             @Suppress("DEPRECATION")
             allowUniversalAccessFromFileURLs = false
-            userAgentString = userAgent.uaString // null restores the WebView's own user agent
         }
+        webView.applyUserAgent(userAgent)
         // Cookies must be explicitly enabled; third-party cookies needed for OAuth / SSO flows
         CookieManager.getInstance().apply {
             setAcceptCookie(true)
