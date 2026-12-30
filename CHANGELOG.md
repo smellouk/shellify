@@ -3,6 +3,22 @@
 All notable changes to Shellify are documented here.
 Entries are auto-generated from conventional commits using [git-cliff](https://git-cliff.org).
 
+## [1.5.1] - 2026-12-30
+
+### Bug Fixes
+
+- **core:engine**: Keep HLS video and speech synthesis off while Gecko uses Tor
+- **feature:webview**: Restart an open app when Tor is switched on or off for it
+
+### Documentation
+
+- Set the privacy policy date to the 1.5.0 release day
+- Explain which APK to download
+
+### Features
+
+- **feature:onboarding**: Show the 1.5.1 changes on the What's New screen
+
 ## [1.5.0] - 2026-12-30
 
 ### Bug Fixes
