@@ -47,6 +47,19 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
 3. Choose what you need: ad blocking, lock, incognito, Tor and more.
 4. Add it to your home screen and open it like any other app.
 
+### Which file to download
+
+Each release has one APK per processor type, about half the size of the universal one. Obtainium chooses the right file for you.
+
+| File | For | Size |
+|---|---|---|
+| `app-arm64-v8a-release.apk` | Nearly every phone of the last years | about 30 MB |
+| `app-universal-release.apk` | Every phone. Take this one if you are not sure | about 60 MB |
+| `app-armeabi-v7a-release.apk` | Older 32-bit phones | about 30 MB |
+| `app-x86_64-release.apk`, `app-x86-release.apk` | Emulators and some Chromebooks | about 30 MB |
+
+You can switch between these files later: install the other one over it, and your data stays.
+
 ## Features
 
 ### Keep it private
