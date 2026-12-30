@@ -583,6 +583,15 @@
     <string name="webview_browser_none">Aucun navigateur trouvé sur cet appareil.</string>
     <string name="webview_browser_incognito_title">Quitter la navigation privée ?</string>
     <string name="webview_browser_incognito_body">La page s\'ouvre dans votre navigateur, hors de cette session privée. Le navigateur peut la garder dans son historique et utiliser les comptes auxquels vous y êtes connecté.</string>
+    <string name="webview_find_in_page">Rechercher dans la page</string>
+    <string name="webview_find_previous">Résultat précédent</string>
+    <string name="webview_find_next">Résultat suivant</string>
+    <string name="webview_find_close">Fermer la recherche</string>
+    <string name="webview_find_no_results">Aucun résultat</string>
+    <string name="webview_find_count">%1$d/%2$d</string>
+    <string name="webview_find_count_more">%1$d/%2$d+</string>
+    <string name="webview_find_count_spoken">Résultat %1$d sur %2$d</string>
+    <string name="webview_find_count_more_spoken">Résultat %1$d sur plus de %2$d</string>
     <string name="webview_control_network_log">Journal réseau</string>
     <string name="webview_control_reading_mode">Mode lecture</string>
     <string name="webview_control_reading_mode_exit">Quitter le mode lecture</string>

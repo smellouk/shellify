@@ -72,6 +72,7 @@ class SystemWebViewEngine internal constructor(
 
     override val engineType = EngineType.SYSTEM_WEBVIEW
     private var webView: WebView? = null
+    private val pageFinder = WebViewPageFinder { webView }
     private var userAgent = UserAgentMode.CHROME_MOBILE
     private var storedCallback: BrowserEngineCallback? = null
     private var pullGate: PullToRefreshGate? = null
@@ -268,6 +269,10 @@ class SystemWebViewEngine internal constructor(
         popup.stopLoading()
         popup.destroy()
     }
+
+    override fun findInPage(query: String, onResult: (FindInPageResult) -> Unit) = pageFinder.find(query, onResult)
+    override fun findNext(isForward: Boolean) = pageFinder.findNext(isForward)
+    override fun clearFind() = pageFinder.clear()
 
     override fun closeTopPopup(): Boolean {
         val popup = popups.lastOrNull() ?: return false

@@ -637,6 +637,15 @@
     <string name="webview_browser_none">No browser found on this device.</string>
     <string name="webview_browser_incognito_title">Leave incognito mode?</string>
     <string name="webview_browser_incognito_body">The page opens in your browser, outside this private session. The browser may keep it in its history and use the accounts you are signed in to there.</string>
+    <string name="webview_find_in_page">Find in page</string>
+    <string name="webview_find_previous">Previous result</string>
+    <string name="webview_find_next">Next result</string>
+    <string name="webview_find_close">Close search</string>
+    <string name="webview_find_no_results">No results</string>
+    <string name="webview_find_count">%1$d/%2$d</string>
+    <string name="webview_find_count_more">%1$d/%2$d+</string>
+    <string name="webview_find_count_spoken">Result %1$d of %2$d</string>
+    <string name="webview_find_count_more_spoken">Result %1$d of more than %2$d</string>
     <string name="webview_control_network_log">Network log</string>
     <string name="webview_control_reading_mode">Reading mode</string>
     <string name="webview_control_reading_mode_exit">Exit reading mode</string>

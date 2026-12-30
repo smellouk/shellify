@@ -24,6 +24,7 @@
 | `BrowserEngineCallback` | Callback interface for page load progress, network errors, DOM change events, and network request interception (`onRequestIntercepted(url, blocked)`). |
 | `GeckoViewEngine` | `BrowserEngine` implementation backed by Mozilla GeckoView. `reload()` loads the requested address again while no page has been shown yet. |
 | `SystemWebViewEngine` | `BrowserEngine` implementation backed by `android.webkit.WebView`. |
+| `WebViewPageFinder` / `GeckoPageFinder` | Find in page for each engine, behind `BrowserEngine.findInPage()`, `findNext()` and `clearFind()`. |
 | `PullToRefreshGate` | Decides per touch gesture whether pull-to-refresh may start. The gesture belongs to the page until the engine reports that nothing under the finger could scroll up. |
 | `PullAwareWebView` / `PullAwareGeckoView` | Engine views that feed the gate: Chromium's leftover overscroll (`overScrollBy`) and GeckoView's `InputResultDetail`. Exposed to the host through `BrowserEngine.canScrollUp()`. |
 | `FontScaledWebView` | Base of the page and popup WebViews. Applies a system font size change to a live page; WebView itself reads the font scale only on creation. |
@@ -139,6 +140,13 @@ OAuth and SSO flows open their consent screen in a popup via `window.open()` / `
 - **GeckoView**: `GeckoViewEngine.onNewSession` returns a new **unopened** child `GeckoSession` built from the parent's settings (per the GeckoView contract; GeckoView opens it). The child inherits the parent `contextId`, so cookies/storage are shared automatically. `ContentDelegate.onCloseRequest` dismisses the popup.
 
 The engine creates the popup view and asks the host to display it via `BrowserEngineCallback.onShowPopup(view)` / `onClosePopup(view)`. `BrowserEngine.closeTopPopup()` lets the host (e.g. back-press) dismiss the topmost popup, tearing down its session. Popups are also destroyed with the engine. The shared `isExternalScheme(url)` guard keeps http(s) navigation (including `accounts.google.com` redirects) inside the popup and hands non-http schemes to the host.
+
+## Find in page
+
+`BrowserEngine.findInPage()` searches the open page and highlights every match. `FindInPageResult` says which match is selected, counted from 1, and how many there are.
+
+- **System WebView** reports numbers that still grow while it counts. Only the final ones are passed on.
+- **GeckoView** stops counting at 1000 matches and then gives no total. The result says `hasMore`. The highlighting is switched on after each search, because a page forgets the setting when it was made before its first one.
 
 ## File Uploads (`<input type="file">`)
 

@@ -37,6 +37,18 @@ interface BrowserEngine {
      */
     fun canScrollUp(): Boolean = getView()?.canScrollVertically(-1) ?: false
 
+    /**
+     * Searches the page for [query] and highlights the matches. Upper and lower case are the same.
+     * [onResult] is called for this search and again after each [findNext], until [clearFind].
+     */
+    fun findInPage(query: String, onResult: (FindInPageResult) -> Unit) {}
+
+    /** Goes to the next or the previous match of the last [findInPage], and from one end of the page to the other. */
+    fun findNext(isForward: Boolean) {}
+
+    /** Ends the search and removes the highlights. */
+    fun clearFind() {}
+
     /** The host became visible. Called every time, also after another app was in front. */
     fun onHostStarted() {}
 

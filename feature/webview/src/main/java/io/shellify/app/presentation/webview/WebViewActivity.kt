@@ -368,6 +368,7 @@ class WebViewActivity : FragmentActivity() {
             override fun handleOnBackPressed() {
                 when {
                     popupOverlays.isNotEmpty() -> dismissTopPopup()
+                    viewModel.uiState.value.findInPage != null -> viewModel.findInPage.close()
                     engine.canGoBack() -> engine.goBack()
                     else -> finish()
                 }
@@ -600,6 +601,7 @@ class WebViewActivity : FragmentActivity() {
         }
         addErrorOverlay(app)
         addControlsOverlay(app)
+        WebViewFindInPage(this, viewModel, app.themeManager, engine).attach(container)
         addNetworkLogOverlay(app)
         addPermissionDialogOverlay(app)
         addTorConnectingOverlay(app, pwaApp)
@@ -963,6 +965,7 @@ class WebViewActivity : FragmentActivity() {
                         onCopyLink = linkActions::copy,
                         onOpenLink = viewModel::onOpenLinkClicked,
                         onOpenInBrowser = linkActions::openInBrowser,
+                        onFindInPage = viewModel.findInPage::open,
                     )
                 }
             }

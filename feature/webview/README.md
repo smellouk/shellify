@@ -55,7 +55,7 @@ To open a page in a saved app always use `openLinkIntent`. `previewIntent` knows
 | `onResume` | If lock type != NONE: show lock prompt; block interaction until unlocked |
 | `onPause` | `IsolationManager.saveSession(webAppId)` |
 | `onDestroy` | Engine teardown; `IsolationManager.onSessionEnd(webAppId)` |
-| `onBackPressed` | If a popup overlay is open: dismiss the topmost (`engine.closeTopPopup()`); else if engine can go back: `engine.goBack()`; else: `finish()` |
+| `onBackPressed` | If a popup overlay is open: dismiss the topmost (`engine.closeTopPopup()`); else if the search bar is open: close it; else if engine can go back: `engine.goBack()`; else: `finish()` |
 
 **Popup windows (OAuth / "Sign in with Google")**
 
@@ -89,6 +89,14 @@ The control center shares, copies and opens links, and opens the page in a brows
 - Copied links are marked sensitive for incognito and Tor apps only, because the clipboard preview and keyboards would otherwise show them.
 - **Open in browser** leaves the app's isolation. A Tor app does not offer it, and `onOpenInBrowser()` refuses it as well, because the browser would contact the site with the user's real address. An always-incognito app asks first.
 - `ExternalBrowser` always names the browser it starts: the default one, or a chooser with all of them when none is set. An unnamed intent could end in the site's own app, or in Shellify again. Without a browser a toast says so.
+
+**Find in page**
+
+The control center opens `FindInPageBar` above the page: a text field, the match count, previous, next and close. All apps have it, because a search never leaves the page.
+
+- `FindInPageController` is the part of `WebViewViewModel` that decides. It drops answers to an older text, and closes the bar with the page it searched: on a new page, in reading mode, and when the app leaves its partition.
+- `WebViewFindInPage` is the view side. It passes the searches to `BrowserEngine` and moves the page below the bar, so that a match at the top of the page stays visible.
+- The searched text is kept in memory only, never in the saved instance state.
 
 **Network log**
 

@@ -73,6 +73,8 @@ class WebViewViewModel(
     private val _linkEvents = MutableSharedFlow<WebViewLinkEvent>(extraBufferCapacity = 1)
     val linkEvents: SharedFlow<WebViewLinkEvent> = _linkEvents.asSharedFlow()
 
+    val findInPage = FindInPageController(_uiState, canSearch = ::canUseLinks)
+
     private val _permissionDialog = MutableStateFlow<PermissionDialogState>(PermissionDialogState.Hidden)
     val permissionDialog: StateFlow<PermissionDialogState> = _permissionDialog.asStateFlow()
 
@@ -170,6 +172,7 @@ class WebViewViewModel(
         loadFailed = false
         url?.let { visitedUrls += it }
         _uiState.update { it.copy(isReadingModeActive = false, isPageLoaded = false) }
+        findInPage.close()
     }
 
     fun onPageFinished(url: String?) {
@@ -239,6 +242,7 @@ class WebViewViewModel(
     fun toggleReadingMode() {
         val nowActive = !_uiState.value.isReadingModeActive
         _uiState.update { it.copy(isReadingModeActive = nowActive) }
+        findInPage.close()
         viewModelScope.launch {
             if (nowActive) {
                 _commands.emit(WebViewCommand.LoadReadingMode)
@@ -375,6 +379,7 @@ class WebViewViewModel(
             it is WebViewCommand.LoadUrl || it is WebViewCommand.Reload || it is WebViewCommand.LoadReadingMode
         }
         onOpenLinkDismissed()
+        findInPage.close()
     }
 
     private fun storeLink(link: String?): Boolean {

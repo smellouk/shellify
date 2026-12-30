@@ -586,6 +586,15 @@
     <string name="webview_browser_none">لم يتم العثور على متصفح على هذا الجهاز.</string>
     <string name="webview_browser_incognito_title">هل تريد مغادرة وضع التصفح الخاص؟</string>
     <string name="webview_browser_incognito_body">ستُفتح الصفحة في متصفحك خارج هذه الجلسة الخاصة. قد يحتفظ بها المتصفح في سجله ويستخدم الحسابات التي سجّلت الدخول إليها فيه.</string>
+    <string name="webview_find_in_page">البحث في الصفحة</string>
+    <string name="webview_find_previous">النتيجة السابقة</string>
+    <string name="webview_find_next">النتيجة التالية</string>
+    <string name="webview_find_close">إغلاق البحث</string>
+    <string name="webview_find_no_results">لا توجد نتائج</string>
+    <string name="webview_find_count">%1$d/%2$d</string>
+    <string name="webview_find_count_more">%1$d/%2$d+</string>
+    <string name="webview_find_count_spoken">النتيجة %1$d من %2$d</string>
+    <string name="webview_find_count_more_spoken">النتيجة %1$d من أكثر من %2$d</string>
     <string name="webview_control_network_log">سجل الشبكة</string>
     <string name="webview_control_reading_mode">وضع القراءة</string>
     <string name="webview_control_reading_mode_exit">الخروج من وضع القراءة</string>

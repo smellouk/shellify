@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VpnKeyOff
@@ -89,6 +90,7 @@ fun WebViewControlCenter(
     onCopyLink: () -> Unit = {},
     onOpenLink: () -> Unit = {},
     onOpenInBrowser: () -> Unit = {},
+    onFindInPage: () -> Unit = {},
 ) {
     var showSheet by remember { mutableStateOf(false) }
 
@@ -131,6 +133,7 @@ fun WebViewControlCenter(
                 onCopyLink = { showSheet = false; onCopyLink() },
                 onOpenLink = { showSheet = false; onOpenLink() },
                 onOpenInBrowser = { showSheet = false; onOpenInBrowser() },
+                onFindInPage = { showSheet = false; onFindInPage() },
             )
         }
     }
@@ -155,6 +158,7 @@ fun WebViewControlCenterSheet(
     onCopyLink: () -> Unit = {},
     onOpenLink: () -> Unit = {},
     onOpenInBrowser: () -> Unit = {},
+    onFindInPage: () -> Unit = {},
 ) {
     var showClearDataDialog by remember { mutableStateOf(false) }
     var showPanicDialog by remember { mutableStateOf(false) }
@@ -312,6 +316,13 @@ fun WebViewControlCenterSheet(
         leadingContent = { Icon(Icons.Default.Shield, null) },
         headlineContent = { Text(stringResource(R.string.webview_control_network_log)) },
         modifier = Modifier.clickable { onNetworkLogClick() },
+    )
+    HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        leadingContent = { Icon(Icons.Default.Search, null) },
+        headlineContent = { Text(stringResource(R.string.webview_find_in_page)) },
+        modifier = Modifier.clickable { onFindInPage() },
     )
     HorizontalDivider(modifier = Modifier.padding(horizontal = Dimens.spaceLg))
     if (!pwaApp.useTor) {

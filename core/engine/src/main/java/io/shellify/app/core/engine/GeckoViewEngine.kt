@@ -84,6 +84,7 @@ class GeckoViewEngine(
 
     private var geckoView: GeckoView? = null
     private var session: GeckoSession? = null
+    private val pageFinder = GeckoPageFinder { session }
     private var callback: BrowserEngineCallback? = null
     private var currentUrl: String? = null
     private var lastRequestedUrl: String? = null
@@ -353,6 +354,10 @@ class GeckoViewEngine(
             Log.w(TAG, "closePopup failed: ${e.message}")
         }
     }
+
+    override fun findInPage(query: String, onResult: (FindInPageResult) -> Unit) = pageFinder.find(query, onResult)
+    override fun findNext(isForward: Boolean) = pageFinder.findNext(isForward)
+    override fun clearFind() = pageFinder.clear()
 
     override fun closeTopPopup(): Boolean {
         val handle = popups.lastOrNull() ?: return false
