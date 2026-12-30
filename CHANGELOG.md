@@ -3,6 +3,146 @@
 All notable changes to Shellify are documented here.
 Entries are auto-generated from conventional commits using [git-cliff](https://git-cliff.org).
 
+## [1.5.0] - 2026-12-30
+
+### Bug Fixes
+
+- **feature:webview**: Stop pull-to-refresh and the keyboard from breaking page scrolling
+- Open the file picker for uploads on both engines
+- **feature:webview**: Keep web apps running across fold, split screen and dark mode
+- **core:isolation**: Enable third-party cookies on the per-app WebView profile
+- **core:isolation**: Flush profile cookies on session end (API 33+)
+- **core:isolation**: Flush cookies on popup close and onStop
+- **core:database**: Give sharedSpace a SQL default so older backups restore
+- **core:domain**: Keep always-incognito apps out of the shared space
+- **core:isolation**: Clear shared spaces and call ProfileStore on the main thread
+- Keep private isolation ids and clear shared spaces with app data
+- **core:engine**: Clear GeckoView data when Gecko is not running yet
+- Leave nothing behind after an always-incognito session
+- Move an open app to its new session when its shared space changes
+- **feature:webview**: Hide an open app as soon as it leaves its shared space
+- Open links in the saved app with its settings
+- **feature:add**: Don't preview saved Tor or incognito apps
+- Keep Tor apps on Tor while other apps are open
+- Give Tor apps a new identity again
+- Send Tor traffic only to our own Tor daemon
+- Do not close Shellify when it is opened again during the exit
+- Keep an app open that was opened after Stop Tor
+- **feature:webview**: Keep links for Tor apps behind the Tor gate
+- Fetch icons and site details of Tor apps through Tor
+- **core:pwa**: Never request onion addresses outside Tor
+- Save downloads to the Downloads folder on both engines
+- Make the default user agent setting take effect
+- Let websites use passkeys on both engines
+- **feature:webview**: Do not repeat a reload on return to the app
+- **feature:webview**: Keep a waiting link when the old page ends
+- **feature:webview**: Start Gecko before the background service asks for the Tor route
+- Keep newer settings when a setting is changed in the open app
+- **core:engine**: Load the requested page when a reload finds none
+- **core:engine**: Keep the name and content of page-made downloads on older WebViews
+- **core:engine**: Contact Google's Safe Browsing only when it is on
+- Stop offering GeckoView versions the app cannot use
+- **core:engine**: Never load the libraries of another GeckoView version
+- **feature:settings**: Line the certificate rows up with their neighbours
+- **core:database**: Encrypt the database with the stored passphrase
+- **core:backup**: Run scheduled backups instead of failing on every run
+- **core:engine**: Block ad subdomains and apply the rules of an app
+- **core:engine**: Make the ad-block switch work on GeckoView
+- **core:backup**: Start scheduled backups from every place that sets them
+- **feature:recovery**: Use the theme of the application so the release builds
+- **feature:settings**: Tint the Safe Browsing icon like its neighbours
+- **core:theme**: Avoid a crash when the first setting of a new install is saved
+- **feature:webview**: Open an app whose task was kept over an update
+
+### Documentation
+
+- **tools**: Add Cookie Sharing tab to test shared-space partitions
+- **tools**: Style the Cookie Sharing console like the other tabs
+- State when a GeckoView passkey sign-in stays pending
+- Keep ad blockers from hiding the Cookie Sharing tab on the tools page
+- Show more features on the home page and update the privacy policy
+- Rewrite the README around the use case and check every claim
+- **fastlane**: Add store listing texts in English, French and Arabic
+- Correct module readmes and contributor requirements
+- Correct the encryption, translation and passkey statements
+- Explain which password managers work with passkeys
+- Show only the demo gif at the top of the README
+- Show the signing fingerprints below the download buttons
+- Put what matters to users first in the README
+- Tell in the privacy policy what is kept of a client certificate
+- Add a Client Certificate tab to the developer tools
+- Match the Client Certificate tab with the other tabs
+- Keep the Gecko engine check wording when the website is generated
+- Test Google ads on the tools page with an image that ad blockers do not replace
+
+### Features
+
+- Add shared space toggle per category (#15)
+- **feature:add**: Add category selection to add/edit form and app settings
+- **feature:add**: Allow http URLs in debug builds
+- **core:domain**: Add ParseWebLinkUseCase
+- Share, copy and open links from the control center
+- Create shortcuts from the launcher's own menu
+- **feature:onboarding**: Show the 1.5.0 features on the What's New screen
+- **core:domain**: Add client certificate choices per app and site
+- **core:database**: Remember the client certificate of an app and site
+- **core:engine**: Answer client certificate requests on both engines
+- **core:isolation**: Forget client certificates when an app's data is cleared
+- **feature:webview**: Choose a client certificate when a site asks for one
+- **feature:settings**: Show and reset the client certificates of an app
+- **app**: Wire client certificates and test them end to end
+- Offer a repair screen when the app keeps crashing
+- Use the saved backup password on the repair screen
+- Optional ad blocker add-ons for GeckoView apps
+- **feature:onboarding**: Add the ad blocker choice, repair screen and certificates to What's New
+- Keep Tor apps out of shared sign-in
+- **feature:onboarding**: Tell existing users that the privacy policy changed
+- **feature:webview**: Show the progress of downloads in a notification
+- Include website sign-ins in backups
+- Tell users what works differently after the update
+
+### Maintenance
+
+- **deps**: Bump actions/checkout from 6 to 7 (#20)
+- **deps**: Bump detekt from 1.23.7 to 1.23.8 (#8)
+- **deps**: Bump com.lemonappdev:konsist from 0.16.1 to 0.17.3 (#10)
+- **deps**: Bump com.squareup.okhttp3:okhttp from 4.12.0 to 5.3.2
+- **deps**: Bump tor-android from 0.4.8.16 to 0.4.8.22
+- Leave the GeckoView libraries out of the APK and build one APK per processor type
+- Run the core:domain tests too
+
+### Performance
+
+- **app**: Skip GeckoView and database work in the Tor and reopen processes
+
+### Refactoring
+
+- **core:ui**: Share the password dialogs and the section label
+
+### Testing
+
+- Make live /tools smoke test opt-in so it doesn't gate CI
+- **app**: Accept WebViews that never report a cancelled file picker
+- **app**: Use a fixed list in the licenses screenshot test
+- **feature:webview**: Wait for the background save in the notification tests
+- **app**: Size the fold test relative to the real screen
+- **feature:shortcuts**: Wait for the ViewModel's background work
+- **app**: Cover shared-space categories end to end
+- **app**: Check that an incognito session is emptied on close
+- **core:isolation**: Check that an ending session is saved before the next is restored
+- Recreate the open app in the background, not while it restarts
+- **app**: Give mocked add and settings screens a category list
+- **feature:webview**: Check that a Tor app passes the Tor gate again when its shared space changes
+- **app**: Listen for popups from the start of the activity
+- **app**: Wait until the window of a refused download is gone
+- **app**: Put a comment back above the function it describes
+- Let the client certificate device tests run on Android 17
+- **app**: Wait for the login to arrive before moving the background session
+
+### Style
+
+- Remove em dashes from code, texts and docs
+
 ## [1.4.3] - 2026-06-13
 
 ### Bug Fixes
@@ -119,14 +259,14 @@ Entries are auto-generated from conventional commits using [git-cliff](https://g
 ### Refactoring
 
 - **feature:webview**: Extract WebViewPasswordDialog and WebViewControlCenter composables
-- **feature:webview**: Extract WebViewViewModel; full MVVM split
+- **feature:webview**: Extract WebViewViewModel: full MVVM split
 
 ### Testing
 
 - **app**: Update AppSettingsScreen goldens after Features section renamed to Control center
 - **app**: Replace all hardcoded strings in Android tests with R.string resources
 - **feature:webview**: Add kotlinx.coroutines.test dependency for WebViewViewModelTest
-- **notification**: Complete UAT; 6/6 passed, phase 6 marked complete
+- **notification**: Complete UAT: 6/6 passed, phase 6 marked complete
 
 ## [1.0.0] - 2026-05-17
 

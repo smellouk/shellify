@@ -162,6 +162,7 @@ h3.release-category {
 
   <aside class="toc" aria-label="Table of contents">
     <div class="toc-title">Releases</div>
+    <a class="toc-link" href="#v-1-5-0">1.5.0: 2026-12-30</a>
     <a class="toc-link" href="#v-1-4-3">1.4.3: 2026-06-13</a>
     <a class="toc-link" href="#v-1-4-2">1.4.2: 2026-05-26</a>
     <a class="toc-link" href="#v-1-4-1">1.4.1: 2026-05-26</a>
@@ -181,7 +182,7 @@ h3.release-category {
       <span class="doc-tag doc-tag-changelog">Changelog</span>
       <h1>Release history</h1>
       <div class="doc-meta">
-        <span>Last updated: June 13, 2026</span>
+        <span>Last updated: December 30, 2026</span>
         <span>·</span>
         <a href="mailto:contact@shellify.app">contact@shellify.app</a>
       </div>
@@ -189,6 +190,148 @@ h3.release-category {
 
     <div class="doc-note doc-note-teal">
       <strong>Auto-generated</strong> from conventional commits using <a href="https://git-cliff.org" rel="noopener">git-cliff</a>. Each entry reflects a tagged release.
+    </div>
+
+    <div class="doc-section" id="v-1-5-0">
+      <h2><span class="release-version">1.5.0</span><span class="release-date">2026-12-30</span></h2>
+<h3 class="release-category">Bug Fixes</h3>
+<ul>
+<li><strong>feature:webview</strong>: Stop pull-to-refresh and the keyboard from breaking page scrolling</li>
+<li>Open the file picker for uploads on both engines</li>
+<li><strong>feature:webview</strong>: Keep web apps running across fold, split screen and dark mode</li>
+<li><strong>core:isolation</strong>: Enable third-party cookies on the per-app WebView profile</li>
+<li><strong>core:isolation</strong>: Flush profile cookies on session end (API 33+)</li>
+<li><strong>core:isolation</strong>: Flush cookies on popup close and onStop</li>
+<li><strong>core:database</strong>: Give sharedSpace a SQL default so older backups restore</li>
+<li><strong>core:domain</strong>: Keep always-incognito apps out of the shared space</li>
+<li><strong>core:isolation</strong>: Clear shared spaces and call ProfileStore on the main thread</li>
+<li>Keep private isolation ids and clear shared spaces with app data</li>
+<li><strong>core:engine</strong>: Clear GeckoView data when Gecko is not running yet</li>
+<li>Leave nothing behind after an always-incognito session</li>
+<li>Move an open app to its new session when its shared space changes</li>
+<li><strong>feature:webview</strong>: Hide an open app as soon as it leaves its shared space</li>
+<li>Open links in the saved app with its settings</li>
+<li><strong>feature:add</strong>: Don&#x27;t preview saved Tor or incognito apps</li>
+<li>Keep Tor apps on Tor while other apps are open</li>
+<li>Give Tor apps a new identity again</li>
+<li>Send Tor traffic only to our own Tor daemon</li>
+<li>Do not close Shellify when it is opened again during the exit</li>
+<li>Keep an app open that was opened after Stop Tor</li>
+<li><strong>feature:webview</strong>: Keep links for Tor apps behind the Tor gate</li>
+<li>Fetch icons and site details of Tor apps through Tor</li>
+<li><strong>core:pwa</strong>: Never request onion addresses outside Tor</li>
+<li>Save downloads to the Downloads folder on both engines</li>
+<li>Make the default user agent setting take effect</li>
+<li>Let websites use passkeys on both engines</li>
+<li><strong>feature:webview</strong>: Do not repeat a reload on return to the app</li>
+<li><strong>feature:webview</strong>: Keep a waiting link when the old page ends</li>
+<li><strong>feature:webview</strong>: Start Gecko before the background service asks for the Tor route</li>
+<li>Keep newer settings when a setting is changed in the open app</li>
+<li><strong>core:engine</strong>: Load the requested page when a reload finds none</li>
+<li><strong>core:engine</strong>: Keep the name and content of page-made downloads on older WebViews</li>
+<li><strong>core:engine</strong>: Contact Google&#x27;s Safe Browsing only when it is on</li>
+<li>Stop offering GeckoView versions the app cannot use</li>
+<li><strong>core:engine</strong>: Never load the libraries of another GeckoView version</li>
+<li><strong>feature:settings</strong>: Line the certificate rows up with their neighbours</li>
+<li><strong>core:database</strong>: Encrypt the database with the stored passphrase</li>
+<li><strong>core:backup</strong>: Run scheduled backups instead of failing on every run</li>
+<li><strong>core:engine</strong>: Block ad subdomains and apply the rules of an app</li>
+<li><strong>core:engine</strong>: Make the ad-block switch work on GeckoView</li>
+<li><strong>core:backup</strong>: Start scheduled backups from every place that sets them</li>
+<li><strong>feature:recovery</strong>: Use the theme of the application so the release builds</li>
+<li><strong>feature:settings</strong>: Tint the Safe Browsing icon like its neighbours</li>
+<li><strong>core:theme</strong>: Avoid a crash when the first setting of a new install is saved</li>
+<li><strong>feature:webview</strong>: Open an app whose task was kept over an update</li>
+</ul>
+<h3 class="release-category">Documentation</h3>
+<ul>
+<li><strong>tools</strong>: Add Cookie Sharing tab to test shared-space partitions</li>
+<li><strong>tools</strong>: Style the Cookie Sharing console like the other tabs</li>
+<li>State when a GeckoView passkey sign-in stays pending</li>
+<li>Keep ad blockers from hiding the Cookie Sharing tab on the tools page</li>
+<li>Show more features on the home page and update the privacy policy</li>
+<li>Rewrite the README around the use case and check every claim</li>
+<li><strong>fastlane</strong>: Add store listing texts in English, French and Arabic</li>
+<li>Correct module readmes and contributor requirements</li>
+<li>Correct the encryption, translation and passkey statements</li>
+<li>Explain which password managers work with passkeys</li>
+<li>Show only the demo gif at the top of the README</li>
+<li>Show the signing fingerprints below the download buttons</li>
+<li>Put what matters to users first in the README</li>
+<li>Tell in the privacy policy what is kept of a client certificate</li>
+<li>Add a Client Certificate tab to the developer tools</li>
+<li>Match the Client Certificate tab with the other tabs</li>
+<li>Keep the Gecko engine check wording when the website is generated</li>
+<li>Test Google ads on the tools page with an image that ad blockers do not replace</li>
+</ul>
+<h3 class="release-category">Features</h3>
+<ul>
+<li>Add shared space toggle per category (#15)</li>
+<li><strong>feature:add</strong>: Add category selection to add/edit form and app settings</li>
+<li><strong>feature:add</strong>: Allow http URLs in debug builds</li>
+<li><strong>core:domain</strong>: Add ParseWebLinkUseCase</li>
+<li>Share, copy and open links from the control center</li>
+<li>Create shortcuts from the launcher&#x27;s own menu</li>
+<li><strong>feature:onboarding</strong>: Show the 1.5.0 features on the What&#x27;s New screen</li>
+<li><strong>core:domain</strong>: Add client certificate choices per app and site</li>
+<li><strong>core:database</strong>: Remember the client certificate of an app and site</li>
+<li><strong>core:engine</strong>: Answer client certificate requests on both engines</li>
+<li><strong>core:isolation</strong>: Forget client certificates when an app&#x27;s data is cleared</li>
+<li><strong>feature:webview</strong>: Choose a client certificate when a site asks for one</li>
+<li><strong>feature:settings</strong>: Show and reset the client certificates of an app</li>
+<li><strong>app</strong>: Wire client certificates and test them end to end</li>
+<li>Offer a repair screen when the app keeps crashing</li>
+<li>Use the saved backup password on the repair screen</li>
+<li>Optional ad blocker add-ons for GeckoView apps</li>
+<li><strong>feature:onboarding</strong>: Add the ad blocker choice, repair screen and certificates to What&#x27;s New</li>
+<li>Keep Tor apps out of shared sign-in</li>
+<li><strong>feature:onboarding</strong>: Tell existing users that the privacy policy changed</li>
+<li><strong>feature:webview</strong>: Show the progress of downloads in a notification</li>
+<li>Include website sign-ins in backups</li>
+<li>Tell users what works differently after the update</li>
+</ul>
+<h3 class="release-category">Maintenance</h3>
+<ul>
+<li><strong>deps</strong>: Bump actions/checkout from 6 to 7 (#20)</li>
+<li><strong>deps</strong>: Bump detekt from 1.23.7 to 1.23.8 (#8)</li>
+<li><strong>deps</strong>: Bump com.lemonappdev:konsist from 0.16.1 to 0.17.3 (#10)</li>
+<li><strong>deps</strong>: Bump com.squareup.okhttp3:okhttp from 4.12.0 to 5.3.2</li>
+<li><strong>deps</strong>: Bump tor-android from 0.4.8.16 to 0.4.8.22</li>
+<li>Leave the GeckoView libraries out of the APK and build one APK per processor type</li>
+<li>Run the core:domain tests too</li>
+</ul>
+<h3 class="release-category">Performance</h3>
+<ul>
+<li><strong>app</strong>: Skip GeckoView and database work in the Tor and reopen processes</li>
+</ul>
+<h3 class="release-category">Refactoring</h3>
+<ul>
+<li><strong>core:ui</strong>: Share the password dialogs and the section label</li>
+</ul>
+<h3 class="release-category">Testing</h3>
+<ul>
+<li>Make live /tools smoke test opt-in so it doesn&#x27;t gate CI</li>
+<li><strong>app</strong>: Accept WebViews that never report a cancelled file picker</li>
+<li><strong>app</strong>: Use a fixed list in the licenses screenshot test</li>
+<li><strong>feature:webview</strong>: Wait for the background save in the notification tests</li>
+<li><strong>app</strong>: Size the fold test relative to the real screen</li>
+<li><strong>feature:shortcuts</strong>: Wait for the ViewModel&#x27;s background work</li>
+<li><strong>app</strong>: Cover shared-space categories end to end</li>
+<li><strong>app</strong>: Check that an incognito session is emptied on close</li>
+<li><strong>core:isolation</strong>: Check that an ending session is saved before the next is restored</li>
+<li>Recreate the open app in the background, not while it restarts</li>
+<li><strong>app</strong>: Give mocked add and settings screens a category list</li>
+<li><strong>feature:webview</strong>: Check that a Tor app passes the Tor gate again when its shared space changes</li>
+<li><strong>app</strong>: Listen for popups from the start of the activity</li>
+<li><strong>app</strong>: Wait until the window of a refused download is gone</li>
+<li><strong>app</strong>: Put a comment back above the function it describes</li>
+<li>Let the client certificate device tests run on Android 17</li>
+<li><strong>app</strong>: Wait for the login to arrive before moving the background session</li>
+</ul>
+<h3 class="release-category">Style</h3>
+<ul>
+<li>Remove em dashes from code, texts and docs</li>
+</ul>
     </div>
 
     <div class="doc-section" id="v-1-4-3">
@@ -315,14 +458,14 @@ h3.release-category {
 <h3 class="release-category">Refactoring</h3>
 <ul>
 <li><strong>feature:webview</strong>: Extract WebViewPasswordDialog and WebViewControlCenter composables</li>
-<li><strong>feature:webview</strong>: Extract WebViewViewModel; full MVVM split</li>
+<li><strong>feature:webview</strong>: Extract WebViewViewModel: full MVVM split</li>
 </ul>
 <h3 class="release-category">Testing</h3>
 <ul>
 <li><strong>app</strong>: Update AppSettingsScreen goldens after Features section renamed to Control center</li>
 <li><strong>app</strong>: Replace all hardcoded strings in Android tests with R.string resources</li>
 <li><strong>feature:webview</strong>: Add kotlinx.coroutines.test dependency for WebViewViewModelTest</li>
-<li><strong>notification</strong>: Complete UAT; 6/6 passed, phase 6 marked complete</li>
+<li><strong>notification</strong>: Complete UAT: 6/6 passed, phase 6 marked complete</li>
 </ul>
     </div>
 
