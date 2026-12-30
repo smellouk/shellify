@@ -1051,6 +1051,7 @@
         </div>
         <p>Big Buck Bunny, a free film of about ten minutes, from the channel of Blender. If an advertisement comes first, wait for the film before you start the test.</p>
         <p><strong>Load video contacts YouTube (Google)</strong>, which then sees your IP address and the address of this site. Nothing is loaded from there before you tap.</p>
+        <p>Does the picture turn black after less than a minute, also with the app open? YouTube then does not accept the user agent. Set <em>User agent</em> to <em>System default</em> in the settings of the app.</p>
         <div id="audio-video"></div>
         <button class="btn-tool primary" id="audio-video-toggle" onclick="toggleVideo()">Load video</button>
       </div>
@@ -2162,7 +2163,8 @@ function judgeAudioCheck(check, now = Date.now()) {
   audioSources.forEach(source => measureAudio(source, now));
   const results = check.items.map(item => judgeAudio(check, item, now));
   const isPlaying = results.every(result => result.isPlaying);
-  const note = !isPlaying && check.hasPauseAction ? ' A media button asked for a pause or stop, see the log.' : '';
+  const note = isPlaying ? '' : check.videoError ? ' YouTube ended the video itself with error ' + check.videoError + '.'
+    : check.hasPauseAction ? ' A media button asked for a pause or stop, see the log.' : '';
   return {
     style: isPlaying ? 'ok' : note ? 'warn' : 'err',
     text: results.map(result => result.text).join('\n') + note,
@@ -2225,6 +2227,7 @@ function toggleAudioTest() {
 function finishAudioTest() {
   const seconds = (Date.now() - audioTest.startedAt) / 1000;
   const result = showAudioProgress();
+  const isVideoError = Boolean(audioTest.videoError);
   audioTest = null;
   document.getElementById('audio-test').textContent = 'Start background test';
   alog('Background test ended. ' + result.text, result.style === 'warn' ? '' : result.style);
@@ -2233,7 +2236,8 @@ function finishAudioTest() {
   } else if (result.style === 'ok') {
     setAudioVerdict('ok', 'The sound went on during the whole test. If you did not hear it, check the volume.');
   } else if (result.style === 'warn') {
-    setAudioVerdict('warn', 'The sound stopped, probably through a media button or because another app took over.');
+    setAudioVerdict('warn', isVideoError ? 'YouTube ended the video, not the phone. See the note at the video about the user agent.'
+      : 'The sound stopped, probably through a media button or because another app took over.');
   } else {
     setAudioVerdict('err', 'The sound stopped during the test. See the result below.');
   }
@@ -2401,7 +2405,11 @@ addEventListener('message', event => {
   try { data = JSON.parse(event.data); } catch (e) { return; }
   if (!videoInfo.hasAnswered) alog('Video: player answers', 'ok');
   videoInfo.hasAnswered = true;
-  if (data.event === 'onError') { alog('Video: error ' + data.info, 'err'); return; }
+  if (data.event === 'onError') {
+    alog('Video: error ' + data.info, 'err');
+    [audioTest, audioHidden].forEach(check => { if (check) check.videoError = data.info; });
+    return;
+  }
   const info = data.info;
   if (!info || typeof info !== 'object') return;
   if (typeof info.currentTime === 'number') videoInfo.position = info.currentTime;
