@@ -145,6 +145,15 @@ class WebViewActivity : FragmentActivity() {
                 .setData(android.net.Uri.parse("shellify://app/$appId"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
 
+        /**
+         * Android keeps open tasks over an update or a restart of the phone, but drops the extras of their intent.
+         * The address still names the app then.
+         */
+        internal fun appIdOf(intent: Intent): Long =
+            intent.getLongExtra(EXTRA_APP_ID, -1L).takeIf { it != -1L }
+                ?: intent.data?.takeIf { it.scheme == "shellify" && it.host == "app" }?.lastPathSegment?.toLongOrNull()
+                ?: -1L
+
         /** Opens [url] in the saved app, with all its settings. Reuses the app's task if it is open. */
         fun openLinkIntent(context: android.content.Context, appId: Long, url: String): Intent =
             launchIntent(context, appId).putExtra(EXTRA_LINK_URL, url)
@@ -231,7 +240,7 @@ class WebViewActivity : FragmentActivity() {
         isolationManager = app.isolationManager
 
         launchLink = linkToOpen(savedInstanceState)
-        val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
+        val appId = appIdOf(intent)
         val previewUrl = intent.getStringExtra(EXTRA_PREVIEW_URL)
 
         val immediateApp: WebApp? = webAppOverride ?: when {
@@ -1290,7 +1299,7 @@ class WebViewActivity : FragmentActivity() {
         super.onStart()
         enterFront()
         if (::viewModel.isInitialized) viewModel.onSessionStart()
-        val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
+        val appId = appIdOf(intent)
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
         if (::engine.isInitialized && ::viewModel.isInitialized) refreshUserAgent()
         if (::engine.isInitialized && engine is GeckoViewEngine) {
@@ -1318,7 +1327,7 @@ class WebViewActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        val appId = intent.getLongExtra(EXTRA_APP_ID, -1L)
+        val appId = appIdOf(intent)
         if (appId == -1L) return
         (application as? WebViewServiceProvider)?.unregisterActiveApp(appId)
         // Commit cookies before backgrounding so the next app opened in the same shared profile

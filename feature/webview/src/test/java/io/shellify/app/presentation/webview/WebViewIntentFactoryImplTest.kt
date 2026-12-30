@@ -2,6 +2,8 @@ package io.shellify.app.presentation.webview
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,5 +37,21 @@ class WebViewIntentFactoryImplTest {
         assertTrue(launch.filterEquals(link))
         assertEquals(Intent.FLAG_ACTIVITY_NEW_DOCUMENT, link.flags and Intent.FLAG_ACTIVITY_NEW_DOCUMENT)
         assertEquals(0, link.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+    }
+
+    /** What is left of the intent when Android rebuilds the task after an update or a restart of the phone. */
+    @Test
+    fun `an app task without extras still knows its app`() {
+        val rebuilt = WebViewActivity.launchIntent(context, 7L).replaceExtras(null as Bundle?)
+
+        assertEquals(7L, WebViewActivity.appIdOf(rebuilt))
+    }
+
+    @Test
+    fun `the extra wins and other addresses name no app`() {
+        assertEquals(7L, WebViewActivity.appIdOf(WebViewActivity.launchIntent(context, 7L)))
+        assertEquals(-1L, WebViewActivity.appIdOf(WebViewActivity.previewIntent(context, "https://example.com/7", "Example")))
+        assertEquals(-1L, WebViewActivity.appIdOf(Intent().setData(Uri.parse("https://app/7"))))
+        assertEquals(-1L, WebViewActivity.appIdOf(Intent().setData(Uri.parse("shellify://app/x"))))
     }
 }
