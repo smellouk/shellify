@@ -152,6 +152,44 @@ class BackgroundAudioControllerTest {
     }
 
     @Test
+    fun `a late report of the first app does not take the sound back`() {
+        val other = Host(2)
+        controller.onAudioChanged(radio, playing)
+        controller.onAudioChanged(other, playing)
+        controller.onAudioChanged(radio, playing.copy(title = "Late title"))
+        assertEquals(2L, shown?.appId)
+        assertEquals(emptyList<AudioCommand>(), other.commands)
+
+        controller.onAudioChanged(radio, paused)
+        controller.onAudioChanged(radio, playing)
+        assertEquals(1L, shown?.appId)
+        assertEquals(listOf(AudioCommand.PAUSE), other.commands)
+    }
+
+    @Test
+    fun `an app that was silent when another took over can start again`() {
+        listOf(paused, PageAudio.NONE).forEach { silent ->
+            controller.onAudioChanged(radio, playing)
+            controller.onAudioChanged(radio, silent)
+            val other = Host(2)
+            controller.onAudioChanged(other, playing)
+            controller.onAudioChanged(radio, playing)
+            assertEquals(1L, shown?.appId)
+        }
+    }
+
+    @Test
+    fun `a late report after stop does not bring the notification back`() {
+        controller.onAudioChanged(radio, playing)
+        controller.control(AudioCommand.STOP)
+        controller.onAudioChanged(radio, playing.copy(title = "Late title"))
+        assertNull(shown)
+        controller.onAudioChanged(radio, PageAudio.NONE)
+        controller.onAudioChanged(radio, playing)
+        assertNotNull(shown)
+    }
+
+    @Test
     fun `stop ends it, and a pause by the user is not undone by the end of a call`() {
         controller.onAudioChanged(radio, playing)
         controller.control(AudioCommand.PAUSE)

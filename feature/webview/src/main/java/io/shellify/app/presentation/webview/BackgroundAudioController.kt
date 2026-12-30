@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Collections
+import java.util.WeakHashMap
 
 /** An open web app whose page can play in the background. */
 interface AudioHost {
@@ -69,7 +71,19 @@ class BackgroundAudioController(
     private var current: AudioHost? = null
     private var ending: Job? = null
 
+    /** What the page of [current] said last. The [session] still shows it as playing between two tracks. */
+    private var isCurrentPlaying = false
+
+    /**
+     * Were told to be silent while they played and have not confirmed it. Until then they can still report a new
+     * title, which must not count as a new start: it would take the sound away from the app that plays now.
+     */
+    private val silenced: MutableSet<AudioHost> = Collections.newSetFromMap(WeakHashMap())
+
     fun onAudioChanged(host: AudioHost, audio: PageAudio) {
+        if (audio.status != AudioStatus.PLAYING) silenced -= host
+        if (host in silenced) return
+        if (host === current) isCurrentPlaying = audio.status == AudioStatus.PLAYING
         when {
             audio.status == AudioStatus.PLAYING -> onPlaying(host, audio)
             host !== current -> Unit
@@ -96,6 +110,7 @@ class BackgroundAudioController(
         val host = current ?: return
         // The user decided: what was interrupted before must not start again by itself.
         if (command == AudioCommand.PAUSE || command == AudioCommand.STOP) interruptions.release()
+        if (command == AudioCommand.STOP) ignoreUntilSilent()
         host.control(command)
         if (command == AudioCommand.STOP) end()
     }
@@ -116,8 +131,10 @@ class BackgroundAudioController(
     private fun onPlaying(host: AudioHost, audio: PageAudio) {
         val isResumed = host !== current || _session.value?.isPlaying != true
         if (host !== current) {
+            ignoreUntilSilent()
             pauseAndEnd()
             current = host
+            isCurrentPlaying = true
             host.keepInFront(true)
         }
         ending?.cancel()
@@ -137,6 +154,11 @@ class BackgroundAudioController(
         }
     }
 
+    // A page that is silent already has nothing to confirm, and the user can start it again.
+    private fun ignoreUntilSilent() {
+        current?.takeIf { isCurrentPlaying }?.let { silenced += it }
+    }
+
     private fun pauseAndEnd() {
         current?.control(AudioCommand.PAUSE)
         end()
@@ -147,6 +169,7 @@ class BackgroundAudioController(
         interruptions.release()
         current?.keepInFront(false)
         current = null
+        isCurrentPlaying = false
         _session.value = null
     }
 
