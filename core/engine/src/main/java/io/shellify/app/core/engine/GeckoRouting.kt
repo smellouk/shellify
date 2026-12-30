@@ -88,6 +88,10 @@ class GeckoRouting internal constructor(
     // Main thread only. A proxy is named before its first setting is written, so no plain app slips in meanwhile.
     private var taken: GeckoRoute? = null
 
+    // Main thread only. Set while the process is only kept off the direct route for an app that has not come in
+    // yet; nothing is taken then, and any app may still decide.
+    private var reserved: GeckoRoute? = null
+
     private val _isTor = MutableStateFlow(false)
 
     /** Whether all Gecko traffic of this process goes through Tor. Never returns to false. */
@@ -100,7 +104,7 @@ class GeckoRouting internal constructor(
     /** States the direct route explicitly for a new runtime. */
     internal fun onRuntimeCreated() {
         scope.launch {
-            switching.withLock { if (!isTor.value && taken !is GeckoRoute.Proxy) switchTo(ProxyConfig.None) }
+            switching.withLock { if (!isTor.value && taken !is GeckoRoute.Proxy && reserved == null) switchTo(ProxyConfig.None) }
         }
     }
 
@@ -120,10 +124,11 @@ class GeckoRouting internal constructor(
 
     /**
      * Lets an app without a route of its own in. On false it must not even open a session: this process
-     * belongs to the proxy of another app.
+     * belongs to the proxy of another app, or leaves a route that is only [reserve]d, which [enter] waits for.
      */
     @MainThread
     fun enterDirect(): Boolean {
+        if (reserved != null) return false
         if (taken == null) taken = GeckoRoute.Direct
         return taken !is GeckoRoute.Proxy
     }
@@ -151,18 +156,47 @@ class GeckoRouting internal constructor(
     /**
      * For an app that has just started the runtime but is not unlocked yet, or waits for Tor: Gecko sends requests of
      * its own from the start, and they must not go out directly. Does nothing if another app has decided the route.
-     * The app still has to [enter] before it opens anything, which also reports whether this has worked.
+     * The app still has to [enter] before it opens anything. Until then nothing of it can be on its way, so another
+     * app may take the process back to the direct route, and nobody depends on Tor yet.
      */
     @MainThread
-    fun enterIfFree(route: GeckoRoute) {
-        if (route != GeckoRoute.Direct && taken == null) enter(route) {}
+    fun reserve(route: GeckoRoute) {
+        if (route == GeckoRoute.Direct || taken != null || isTor.value || reserved == route) return
+        reserved = route
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            switching.withLock { if (reserved == route) applyReservation(route) }
+        }
+    }
+
+    private suspend fun applyReservation(route: GeckoRoute) {
+        val proxy = when (route) {
+            GeckoRoute.Direct -> ProxyConfig.None
+            // Without the port: only [connectTo] knows whether our daemon still holds it, once Tor is entered.
+            GeckoRoute.Tor -> ProxyConfig.Socks5(TOR_HOST, NO_PORT)
+            is GeckoRoute.Proxy -> route.proxy.takeIf { it.isValid }?.toConfig() ?: ProxyConfig.None
+        }
+        // If not even that works, it stays reserved, and the next app has to try again before it gets in.
+        if (!leaveDirect(proxy) && returnToDirect()) reserved = null
+    }
+
+    private suspend fun dropReservation() {
+        if (reserved == null) return
+        take(if (returnToDirect()) GeckoRoute.Direct else UNUSABLE)
+    }
+
+    private fun take(route: GeckoRoute) {
+        taken = route
+        reserved = null
     }
 
     /** [isTor] once every switch that was requested so far has finished. */
     suspend fun settledIsTor(): Boolean = switching.withLock { isTor.value }
 
     private suspend fun ensure(route: GeckoRoute): RouteEntry = when (route) {
-        GeckoRoute.Direct -> if (enterDirect()) RouteEntry.READY else RouteEntry.TAKEN
+        GeckoRoute.Direct -> {
+            if (reserved != null) switching.withLock { dropReservation() }
+            if (enterDirect()) RouteEntry.READY else RouteEntry.TAKEN
+        }
         GeckoRoute.Tor -> switching.withLock { ensureTor() }
         is GeckoRoute.Proxy -> switching.withLock { ensureProxy(route) }
     }
@@ -172,7 +206,7 @@ class GeckoRouting internal constructor(
         if (!isTor.value) {
             _isTor.value = leaveDirect(ProxyConfig.Socks5(TOR_HOST, torPort))
             // Plain apps may have come in meanwhile: they are on Tor now too, or stay where they were.
-            if (isTor.value) taken = GeckoRoute.Tor else returnToDirect()
+            if (isTor.value) take(GeckoRoute.Tor) else if (returnToDirect()) reserved = null
         }
         return if (isTor.value) RouteEntry.READY else RouteEntry.REFUSED
     }
@@ -184,7 +218,7 @@ class GeckoRouting internal constructor(
             current != null -> RouteEntry.TAKEN
             !route.proxy.isValid -> RouteEntry.REFUSED
             else -> {
-                taken = route
+                take(route)
                 if (leaveDirect(route.proxy.toConfig())) return RouteEntry.READY
                 // With settings that may still be half applied, no other app must get in either.
                 if (returnToDirect()) taken = null else taken = UNUSABLE

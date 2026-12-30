@@ -136,7 +136,7 @@ class GeckoViewEngine(
         userAgent = app.uaMode ?: userAgent
 
         engineManager.getRuntime()
-        engineManager.routing.enterIfFree(route())
+        engineManager.routing.reserve(route())
         filePrompts = GeckoFilePromptDelegate(context.applicationContext, callback) { engineManager.routing.appProxy }
         val session = buildSession(callback)
         this.session = session
@@ -464,29 +464,30 @@ class GeckoViewEngine(
         if (httpGuard.stops(url, callback)) return
         httpGuard.onPageStarted(url)
         val route = route()
-        if (route == GeckoRoute.Direct) {
-            if (!engineManager.routing.enterDirect()) {
-                reportRefused(route, RouteEntry.TAKEN)
-                return
-            }
-            val addons = engineManager.adBlockAddons
-            if (canUseAddons() && addons.hasAddons) {
-                // By then a crash may have replaced the session, or another page may have been asked for.
-                addons.whenSettled { if (url == lastRequestedUrl) session?.loadUri(url) }
-            } else {
-                session?.loadUri(url)
-            }
-            return
-        }
+        if (route == GeckoRoute.Direct && engineManager.routing.enterDirect()) return loadDirectly(url)
         engineManager.routing.enter(route) { entry ->
             // The current session, not the one from the call: a crash may have replaced it.
             val target = session ?: return@enter
-            if (entry == RouteEntry.READY) {
-                if (!target.isOpen) target.open(engineManager.getRuntime())
-                target.loadUri(url)
-            } else {
-                reportRefused(route, entry)
+            when {
+                entry != RouteEntry.READY -> reportRefused(route, entry)
+                route == GeckoRoute.Direct -> loadDirectly(url)
+                else -> {
+                    if (!target.isOpen) target.open(engineManager.getRuntime())
+                    target.loadUri(url)
+                }
             }
+        }
+    }
+
+    private fun loadDirectly(url: String) {
+        // Still closed if the route of another app had to be left first, no matter which app has left it.
+        session?.let { if (!it.isOpen) it.open(engineManager.getRuntime()) }
+        val addons = engineManager.adBlockAddons
+        if (canUseAddons() && addons.hasAddons) {
+            // By then a crash may have replaced the session, or another page may have been asked for.
+            addons.whenSettled { if (url == lastRequestedUrl) session?.loadUri(url) }
+        } else {
+            session?.loadUri(url)
         }
     }
 

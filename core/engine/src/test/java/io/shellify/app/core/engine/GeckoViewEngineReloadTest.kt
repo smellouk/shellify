@@ -103,9 +103,42 @@ class GeckoViewEngineReloadTest {
     @Test
     fun aPlainApp_loadsNothing_whileTheProcessBelongsToAProxy() {
         every { routing.enterDirect() } returns false
+        refuse(RouteEntry.TAKEN)
 
         assertEquals(GeckoViewEngine.ERROR_ROUTE_TAKEN, codeOf(WebApp(name = "App", url = LINK)))
         verify(exactly = 0) { session.open(any()) }
+    }
+
+    @Test
+    fun aPlainApp_opensAsSoonAsAReservedRouteIsLeft() {
+        var onReady: ((RouteEntry) -> Unit)? = null
+        every { routing.enterDirect() } returns false
+        every { routing.enter(GeckoRoute.Direct, any()) } answers { onReady = secondArg() }
+        every { session.isOpen } returns false
+        engine.set("lastApp", WebApp(name = "App", url = LINK))
+
+        engine.loadUrl(LINK)
+        verify(exactly = 0) { session.open(any()) }
+        checkNotNull(onReady).invoke(RouteEntry.READY)
+
+        verifyOrder {
+            session.open(any())
+            session.loadUri(LINK)
+        }
+    }
+
+    @Test
+    fun aPlainApp_opensItsSession_ifAnotherAppHasLeftTheReservedRoute() {
+        every { routing.enterDirect() } returns true
+        every { session.isOpen } returns false
+        engine.set("lastApp", WebApp(name = "App", url = LINK))
+
+        engine.loadUrl(LINK)
+
+        verifyOrder {
+            session.open(any())
+            session.loadUri(LINK)
+        }
     }
 
     @Test
@@ -135,7 +168,7 @@ class GeckoViewEngineReloadTest {
 
         verifyOrder {
             engineManager.getRuntime()
-            routing.enterIfFree(GeckoRoute.Tor)
+            routing.reserve(GeckoRoute.Tor)
         }
         verify(exactly = 0) { routing.enterDirect() }
         verify(exactly = 0) { session.open(any()) }

@@ -67,7 +67,7 @@ class GeckoEngineManagerProxyTest {
         manager.routing = GeckoRouting(prefs, this)
 
         manager.getRuntime()
-        manager.routing.enterIfFree(GeckoRoute.Tor)
+        manager.routing.reserve(GeckoRoute.Tor)
         testScheduler.advanceUntilIdle()
 
         assertEquals("the direct route must not be set at all", emptyList<Any>(), prefs.writes.filter { it == ("network.proxy.type" to 5) })
