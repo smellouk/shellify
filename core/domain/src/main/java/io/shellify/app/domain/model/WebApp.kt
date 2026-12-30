@@ -55,6 +55,8 @@ data class WebApp(
     // Tor
     val useTor: Boolean = false,
     val preserveTorIdentity: Boolean = false,
+    /** The only way this app may reach the internet, or null for none. Excludes [useTor]. */
+    val customProxy: CustomProxy? = null,
 ) {
     /** On-disk path: Path → path, SvgIcon → renderedPath, else null. */
     val iconPath: String?

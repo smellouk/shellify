@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
  * Emits the partition an app should run in, and again whenever that changes: sharing switched on or
- * off, the app moved to another category, its category deleted, or incognito or Tor toggled. Emits null
- * once the app no longer exists.
+ * off, the app moved to another category, its category deleted, incognito or Tor toggled, or its
+ * proxy changed. Emits null once the app no longer exists.
  *
  * A session keeps the partition it was opened with, so whoever holds one open must follow this flow.
  */
@@ -23,7 +23,7 @@ class ObserveSessionPartitionUseCase(
         combine(webApps.getAll(), categories.getAll()) { apps, allCategories ->
             apps.find { it.id == appId }?.let { app ->
                 val category = allCategories.find { it.id == app.categoryId }
-                SessionPartition(resolveIsolationId(app, category), app.alwaysIncognito)
+                SessionPartition(resolveIsolationId(app, category), app.alwaysIncognito, app.customProxy)
             }
         }.distinctUntilChanged()
 }

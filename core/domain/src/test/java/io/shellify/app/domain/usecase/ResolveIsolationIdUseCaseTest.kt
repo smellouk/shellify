@@ -1,6 +1,8 @@
 package io.shellify.app.domain.usecase
 
 import io.shellify.app.domain.model.Category
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -44,6 +46,15 @@ class ResolveIsolationIdUseCaseTest {
         val category = Category(id = 7, name = "Google", sharedSpace = true)
 
         val result = useCase(app("app-uuid").copy(useTor = true), category)
+
+        assertEquals("app-uuid", result)
+    }
+
+    @Test
+    fun `returns app isolation id for an app with a proxy in a shared category`() {
+        val category = Category(id = 7, name = "Google", sharedSpace = true)
+
+        val result = useCase(app("app-uuid").copy(customProxy = CustomProxy(ProxyType.HTTP, "proxy.example", 8080)), category)
 
         assertEquals("app-uuid", result)
     }

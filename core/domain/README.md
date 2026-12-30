@@ -22,6 +22,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 |---|---|
 | `WebApp` | Primary entity: `name`, `url`, `isolationId` (UUID), fullscreen flags, ad-block settings, translation config, `LockType`, `UserAgentMode`, theme colors, `EngineType` |
 | `PwaManifest` | Parsed PWA manifest: icon list, display mode, colors; `bestIconUrl()` prefers maskable → any → largest |
+| `CustomProxy` | Proxy of one app: `ProxyType`, host, port and login. Its `toString` never names the login |
 | `Category` | Groups of web apps: `id`, `name`, `color` |
 | `WebLinkResult` | Outcome of reading a typed link: `Valid(url)`, `UnsupportedScheme` or `Invalid` |
 | `ClientCertificateChoice` | Alias of the client certificate an app uses for a host and port (never the certificate itself) |

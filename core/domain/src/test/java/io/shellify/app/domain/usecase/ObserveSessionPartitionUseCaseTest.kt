@@ -3,6 +3,8 @@ package io.shellify.app.domain.usecase
 import io.mockk.every
 import io.mockk.mockk
 import io.shellify.app.domain.model.Category
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.repository.CategoryRepository
@@ -63,6 +65,22 @@ class ObserveSessionPartitionUseCaseTest {
     fun `follows Tor being switched on and off again`() = assertEmits(sharedPartition, privatePartition, sharedPartition) {
         apps.value = listOf(app.copy(useTor = true))
         apps.value = listOf(app)
+    }
+
+    @Test
+    fun `follows every change of the proxy`() {
+        val proxy = CustomProxy(ProxyType.HTTP, "proxy.example", 8080, "alice", "old")
+        val renewed = proxy.copy(password = "new")
+        assertEmits(
+            sharedPartition,
+            privatePartition.copy(customProxy = proxy),
+            privatePartition.copy(customProxy = renewed),
+            sharedPartition,
+        ) {
+            apps.value = listOf(app.copy(customProxy = proxy))
+            apps.value = listOf(app.copy(customProxy = renewed))
+            apps.value = listOf(app)
+        }
     }
 
     @Test
