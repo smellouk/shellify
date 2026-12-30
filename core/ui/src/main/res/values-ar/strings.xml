@@ -487,12 +487,15 @@
     <string name="whats_new_tor_title">Tor أكثر موثوقية</string>
     <string name="whats_new_tor_body">تبقى تطبيقات Tor على شبكة Tor أثناء استخدامك تطبيقات أخرى، وتُحمّل أيقوناتها عبر Tor أيضاً.</string>
 
-    <string name="consent_update_title">حدّثنا الشروط</string>
-    <string name="consent_update_subtitle">تحديث بسيط لشروط الخدمة وسياسة الخصوصية. يرجى مراجعة التغييرات والموافقة لمتابعة استخدام Shellify.</string>
-    <string name="consent_update_changes_title">ما الجديد</string>
-    <string name="consent_update_changes_1">إضافة إفصاح عن جسور JavaScript المُحقنة لتفعيل الإشعارات وعناصر التحكم في الوسائط والترجمة</string>
-    <string name="consent_update_changes_2">توضيح أن ترجمة الصفحات تُحمِّل نصاً برمجياً مستضافاً على خوادم Google عند تفعيل الميزة</string>
-    <string name="consent_update_checkbox_label">قرأت ووافقت على الشروط وسياسة الخصوصية المُحدَّثة</string>
+    <string name="consent_update_title">حدّثنا سياسة الخصوصية</string>
+    <string name="consent_update_subtitle">توضّح السياسة الآن بشكل أدق ما يحفظه Shellify والخوادم التي يتصل بها. يرجى مراجعة التغييرات والموافقة لمتابعة استخدام Shellify.</string>
+    <string name="consent_update_changes_title">ما الذي تغيّر</string>
+    <string name="consent_update_changes_1">تحصل تطبيقات GeckoView على قوائم المتتبعات وإعدادات المحرك من Mozilla. ويحصل uBlock Origin على قوائم التصفية من خوادمها الخاصة، فقط إذا اخترته</string>
+    <string name="consent_update_changes_2">ما دامت الترجمة مفعّلة لتطبيق ما، يُرسَل نص الصفحات التي تفتحها فيه إلى Google</string>
+    <string name="consent_update_changes_3">تُحفظ الملفات التي تنزّلها في مجلد Download على هاتفك. لا يشفّرها Shellify، وتبقى هناك حتى بعد وضع التصفح المتخفي</string>
+    <string name="consent_update_changes_4">تُحفظ الإشعارات والعناوين التي اتصلت بها تطبيقاتك مشفّرة على جهازك لمدة 30 يوماً. وتبقى ملاحظات الأعطال على جهازك أيضاً</string>
+    <string name="consent_update_changes_5">تُحفظ كلمة مرور النسخ الاحتياطية المجدولة مشفّرة على جهازك. ولا نتلقاها أبداً</string>
+    <string name="consent_update_checkbox_label">قرأت الشروط وسياسة الخصوصية المُحدَّثة وأوافق عليها</string>
     <string name="consent_update_agree_button">أوافق وأتابع</string>
     <string name="consent_what_5">يعرض شعارات العلامات التجارية من Simple Icons لتمييز التطبيقات التي تضيفها. هذه الشعارات علامات مسجلة لأصحابها وتُستخدم فقط لأغراض التعريف. Shellify لا يدّعي ملكيتها</string>
     <string name="consent_what_6">تحقن جسوراً برمجية صغيرة بلغة JavaScript في صفحات الويب فقط لتفعيل الميزات التي تستخدمها: الإشعارات وعناصر التحكم في الوسائط والترجمة. عند تفعيل الترجمة، يُحمَّل نصٌّ برمجي مستضاف على خوادم Google. لا يرسل أي جسر بيانات خارج جهازك إلا بما تستلزمه الميزة</string>

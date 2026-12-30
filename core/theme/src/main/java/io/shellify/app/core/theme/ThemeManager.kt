@@ -191,7 +191,11 @@ class ThemeManager(private val context: Context) {
     }
 
     companion object {
-        const val CURRENT_CONSENT_VERSION = 3
+        /**
+         * Bump this when the terms or the privacy policy change in a way users should know about, and
+         * describe the change in `consent_update_changes_*`. Existing users then see it once.
+         */
+        const val CURRENT_CONSENT_VERSION = 4
 
         /**
          * Bump this when a new batch of features ships.

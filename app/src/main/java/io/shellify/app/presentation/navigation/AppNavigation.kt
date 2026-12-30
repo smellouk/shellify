@@ -388,7 +388,13 @@ fun AppNavigation(
                         coroutineScope.launch {
                             app.themeManager.setConsentVersion(ThemeManager.CURRENT_CONSENT_VERSION)
                         }
-                        navController.navigate(Screen.Home.route) {
+                        // An app update often brings new features too, so What's New may still be due.
+                        val next = resolveStartDestination(
+                            ThemeManager.CURRENT_CONSENT_VERSION,
+                            onboardingDone == true,
+                            whatsNewVersion!!,
+                        )
+                        navController.navigate(next) {
                             popUpTo(Screen.UpdateConsent.route) { inclusive = true }
                         }
                     },

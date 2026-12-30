@@ -487,12 +487,15 @@
     <string name="whats_new_tor_title">Tor plus fiable</string>
     <string name="whats_new_tor_body">Les applications Tor restent sur Tor pendant que vous en utilisez d\'autres, et leurs icônes sont aussi chargées via Tor.</string>
 
-    <string name="consent_update_title">Nous avons mis à jour nos conditions</string>
-    <string name="consent_update_subtitle">Une légère mise à jour de nos Conditions d\'utilisation et de notre Politique de confidentialité. Veuillez examiner les changements et accepter pour continuer à utiliser Shellify.</string>
-    <string name="consent_update_changes_title">Nouveautés</string>
-    <string name="consent_update_changes_1">Ajout d\'une mention sur les ponts JavaScript injectés pour les notifications, les contrôles médias et la traduction</string>
-    <string name="consent_update_changes_2">Précisé que la traduction intégrée charge un script hébergé par Google lorsque la fonctionnalité est active</string>
-    <string name="consent_update_checkbox_label">J\'ai lu et j\'accepte les Conditions et la Politique de confidentialité mises à jour</string>
+    <string name="consent_update_title">Nous avons mis à jour notre Politique de confidentialité</string>
+    <string name="consent_update_subtitle">Elle décrit plus clairement ce que Shellify enregistre et les serveurs qu\'il contacte. Veuillez examiner les changements et accepter pour continuer à utiliser Shellify.</string>
+    <string name="consent_update_changes_title">Ce qui a changé</string>
+    <string name="consent_update_changes_1">Les apps GeckoView reçoivent de Mozilla les listes de traqueurs et les réglages du moteur. uBlock Origin télécharge ses listes de filtres depuis leurs propres serveurs, uniquement si vous le choisissez</string>
+    <string name="consent_update_changes_2">Tant que la traduction est activée pour une app, le texte des pages que vous y ouvrez est envoyé à Google</string>
+    <string name="consent_update_changes_3">Les fichiers téléchargés sont enregistrés dans le dossier Download de votre téléphone. Shellify ne les chiffre pas, et ils y restent même après le mode incognito</string>
+    <string name="consent_update_changes_4">Les notifications et les adresses contactées par vos apps sont conservées chiffrées sur votre appareil pendant 30 jours. Les notes de plantage restent aussi sur votre appareil</string>
+    <string name="consent_update_changes_5">Le mot de passe des sauvegardes planifiées est enregistré chiffré sur votre appareil. Nous ne le recevons jamais</string>
+    <string name="consent_update_checkbox_label">J\'ai lu et j\'accepte les Conditions et la Politique de confidentialité mise à jour</string>
     <string name="consent_update_agree_button">Accepter &amp; continuer</string>
     <string name="consent_what_5">Affiche les logos de marque fournis par Simple Icons pour identifier les apps que vous ajoutez. Ces logos sont des marques déposées de leurs propriétaires respectifs et sont utilisés uniquement à des fins d\'identification. Shellify n\'en revendique pas la propriété</string>
     <string name="consent_what_6">Injecte de petits ponts JavaScript dans les pages web uniquement pour activer les fonctionnalités que vous utilisez : notifications, contrôles médias et traduction intégrée. Lorsque la traduction est active, un script hébergé par Google est chargé. Aucun pont ne transmet de données hors de votre appareil au-delà de ce que la fonctionnalité requiert</string>

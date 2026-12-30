@@ -36,7 +36,7 @@ fun UpdateConsentScreen(onAccepted: () -> Unit)
 
 - Shown to existing users when `consentVersion < ThemeManager.CURRENT_CONSENT_VERSION`.
 - Summarises only what changed (bullet list) plus links to the full docs.
-- **Accept & Continue** → `ThemeManager.setConsentVersion(CURRENT_CONSENT_VERSION)` → routes to `HomeScreen`.
+- **Accept & Continue** → `ThemeManager.setConsentVersion(CURRENT_CONSENT_VERSION)` → routes to whatever is still due: onboarding, then `WhatsNewScreen`, else `HomeScreen`.
 - **Decline** closes the app, same as `ConsentScreen`.
 
 ### `OnboardingViewModel`
@@ -119,9 +119,12 @@ flowchart TD
     C -- Accept --> D{Onboarding complete?}
     B -- outdated --> U[UpdateConsentScreen]
     U -- Decline --> X
-    U -- Accept --> Z([HomeScreen])
+    U -- Accept --> D
     B -- current --> D
-    D -- Yes --> Z
+    D -- Yes --> W{What's New seen?}
+    W -- No --> N[WhatsNewScreen]
+    N --> Z([HomeScreen])
+    W -- Yes --> Z
     D -- No --> S1[Step 1: Language]
     S1 -->|Next / Skip| S2[Step 2: Backup]
     S2 -->|Next / Skip| S3[Step 3: Password]

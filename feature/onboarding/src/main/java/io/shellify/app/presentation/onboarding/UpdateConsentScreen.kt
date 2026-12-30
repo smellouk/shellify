@@ -82,6 +82,9 @@ fun UpdateConsentScreen(onAccepted: () -> Unit) {
                     listOf(
                         stringResource(R.string.consent_update_changes_1),
                         stringResource(R.string.consent_update_changes_2),
+                        stringResource(R.string.consent_update_changes_3),
+                        stringResource(R.string.consent_update_changes_4),
+                        stringResource(R.string.consent_update_changes_5),
                     ).forEach { item ->
                         Row(
                             modifier = Modifier.padding(vertical = Dimens.spaceXxs),

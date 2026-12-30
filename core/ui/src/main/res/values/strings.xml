@@ -368,12 +368,15 @@
     <string name="whats_new_tor_title">More reliable Tor</string>
     <string name="whats_new_tor_body">Tor apps stay on Tor while you use other apps, and their icons are loaded through Tor too.</string>
 
-    <string name="consent_update_title">We\'ve updated our terms</string>
-    <string name="consent_update_subtitle">A small update to our Terms of Service and Privacy Policy. Please review the changes and accept to continue using Shellify.</string>
-    <string name="consent_update_changes_title">What\'s new</string>
-    <string name="consent_update_changes_1">Added disclosure of JavaScript bridges injected for notifications, media controls, and in-page translation</string>
-    <string name="consent_update_changes_2">Clarified that in-page translation loads a Google-hosted script when the translation feature is active</string>
-    <string name="consent_update_checkbox_label">I have read and accept the updated Terms and Privacy Policy</string>
+    <string name="consent_update_title">We\'ve updated our Privacy Policy</string>
+    <string name="consent_update_subtitle">It now describes more clearly what Shellify stores and which servers it contacts. Please review the changes and accept to continue using Shellify.</string>
+    <string name="consent_update_changes_title">What changed</string>
+    <string name="consent_update_changes_1">GeckoView apps get tracker lists and engine settings from Mozilla. uBlock Origin gets its filter lists from their own servers, only if you choose it</string>
+    <string name="consent_update_changes_2">While translation is on for an app, the text of the pages you open in it is sent to Google</string>
+    <string name="consent_update_changes_3">Files you download are saved in your phone\'s Download folder. Shellify does not encrypt them, and they stay there even after incognito mode</string>
+    <string name="consent_update_changes_4">Notifications and the addresses your apps contacted are kept encrypted on your device for 30 days. Crash notes also stay on your device</string>
+    <string name="consent_update_changes_5">The password for scheduled backups is stored encrypted on your device. We never receive it</string>
+    <string name="consent_update_checkbox_label">I have read and accept the Terms and the updated Privacy Policy</string>
     <string name="consent_update_agree_button">Accept &amp; Continue</string>
     <string name="global_settings_ua_dialog_title">Default user agent</string>
     <string name="global_settings_schedule_dialog_title">Auto-backup schedule</string>
