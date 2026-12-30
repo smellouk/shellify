@@ -2,43 +2,74 @@
 
 **Created:** 2026-05-15
 **Milestone:** v2: Privacy-First Feature Parity
-**Phases:** 23 (coarse granularity)
-**Requirements:** 43 v1 requirements + 5 test migration requirements, 100% mapped
+**Current release:** 1.5.0 (2026-12-30)
+**Next release:** 1.6.0, see below
+**Phases:** 24 (coarse granularity), 6 complete
+**Requirements:** 44 v1 requirements + 5 test migration requirements, 100% mapped
+
+---
+
+## Next release: 1.6.0
+
+In order of work. No target date is set.
+
+| # | Item | Phase | Status |
+|---|------|-------|--------|
+| 1 | Allow HTTP per app ([#36](https://github.com/smellouk/shellify/issues/36)), off by default | - | In progress |
+| 2 | "Open in browser" in the app menu, and the plain website address in the share sheet of the home screen, next to the Shellify link and QR code (sharing the address of the open page already works) | - | In progress |
+| 3 | Find in page | 15 | In progress |
+| 4 | Close and update notifications when the website does so | follow-up to 6 | In progress |
+| 5 | Custom proxy per app (the branch is from May and needs a new database migration) | 18 | Planned |
+| 6 | Background audio | 7 | Planned |
+
+---
+
+## Releases
+
+| Version | Date |
+|---------|------|
+| 1.0.0, 1.1.0 | 2026-05-17 |
+| 1.1.1 | 2026-05-18 |
+| 1.2.0 | 2026-05-20 |
+| 1.3.0 | 2026-05-24 |
+| 1.4.0, 1.4.1, 1.4.2 | 2026-05-26 |
+| 1.4.3 | 2026-06-13 |
+| 1.5.0 | 2026-12-30 |
 
 ---
 
 ## Summary
 
-| # | Phase | Goal | Requirements | Success Criteria |
-|---|-------|------|--------------|------------------|
-| 1 | Web Integration | Shellify as the default web handler | INTG-01–09 (9) | 5 |
-| 2 | Privacy & Tor | 5/5 | Complete   | 2026-05-25 |
-| 3 | Productivity & Insights | Power-user tooling and on-device usage awareness | PROD-01–05, ANLT-01–07 (12) | 5 |
-| 4 | Platform & Discovery | Shellify as a full Android citizen | PLAT-01–06, DISC-01–03, NOTF-01–04 (13) | 5 |
-| 5 | E2E Test Migration | Replace Espresso E2E tests with Maestro | TEST-01–05 (5) | 4 |
-| 6 | PWA Notification Handling | Complete in-app notification experience for PWAs | TBD | TBD |
-| 7 | Run Music in the Background | Keep audio playing from PWAs when the screen is off or the app is backgrounded | TBD | TBD |
-| 8 | Swipe to Refresh in WebViewActivity | 4/4 | Complete    | 2026-05-26 |
-| 9 | Inject JS Script to Website for PWA Editing | Allow users to inject custom JavaScript into any PWA for per-app page customisation | TBD | TBD |
-| 10 | Browser Fingerprint Hard Ghosting | Spoof or randomise browser fingerprint signals per PWA to prevent cross-site tracking | TBD | TBD |
-| 11 | Web Casting Support | Cast media from any PWA to Chromecast or other casting targets | TBD | TBD |
-| 12 | Picture-in-Picture Video | Float a video from any PWA over other apps while multitasking | TBD | TBD |
-| 13 | App Shortcuts (Long-Press Icon) | Android adaptive shortcuts menu per PWA for quick in-app actions | TBD | TBD |
-| 14 | Notification Badges | Show unread count on PWA home screen icons | TBD | TBD |
-| 15 | Find in Page | In-page text search triggered from the control center | TBD | TBD |
-| 16 | Shareable App Configs | Export a PWA's full config as a shellify:// link or QR code for community sharing | TBD | TBD |
-| 17 | Reading Mode | 2/2 | Complete    | 2026-05-26 |
-| 18 | Per-App Custom Proxy | Set a custom SOCKS5/HTTP proxy per PWA beyond the global Tor option | TBD | TBD |
-| 19 | Usage Limits Per App | Daily time cap with a soft block screen, integrated with analytics data | TBD | TBD |
-| 20 | Import Bookmarks from Chrome/Firefox as Apps | One-tap migration of browser bookmarks into Shellify PWAs | TBD | TBD |
-| 21 | Profiles Support | Guest and named profiles to switch between independent sets of added apps | TBD | TBD |
-| 22 | Network Request Log | 6/6 | Complete    | 2026-05-24 |
-| 23 | Console Log Viewer | Surface console.log output in a slide-up panel for custom JS debugging | TBD | TBD |
-| 24 | Community Plugin Engine | Install community plugins from a marketplace to extend per-PWA behaviour via JS injection | TBD | TBD |
+| # | Phase | Goal | Requirements | Status | Completed |
+|---|-------|------|--------------|--------|-----------|
+| 1 | Web Integration | Shellify as the default web handler | INTG-01–09 (9) | Complete, gaps below | 2026-05-21 |
+| 2 | Privacy & Tor | Per-app privacy controls and anonymous browsing via Tor | PRIV-01–05, TOR-01–05 (10) | Complete, gaps below | 2026-05-25 |
+| 3 | Productivity & Insights | Power-user tooling and on-device usage awareness | PROD-01–05, ANLT-01–07 (12) | Partly done: downloads (1.5.0) | - |
+| 4 | Platform & Discovery | Shellify as a full Android citizen | PLAT-01–06, DISC-01–03 (9) | Not started | - |
+| 5 | E2E Test Migration | Replace Espresso E2E tests with Maestro | TEST-01–05 (5) | Not started | - |
+| 6 | PWA Notification Handling | Complete in-app notification experience for PWAs | NOTF-01–04 (4) | Complete, gap below | 2026-05-24 |
+| 7 | Run Music in the Background | Keep audio playing from PWAs when the screen is off or the app is backgrounded | TBD | Planned for 1.6.0 | - |
+| 8 | Swipe to Refresh in WebViewActivity | Pull down to reload a page, with a per-app switch | STR-01–06 (6) | Complete | 2026-05-24 |
+| 9 | Inject JS Script to Website for PWA Editing | Allow users to inject custom JavaScript into any PWA for per-app page customisation | TBD | Not started | - |
+| 10 | Browser Fingerprint Hard Ghosting | Spoof or randomise browser fingerprint signals per PWA to prevent cross-site tracking | TBD | Not started | - |
+| 11 | Web Casting Support | Cast media from any PWA to Chromecast or other casting targets | TBD | Not started | - |
+| 12 | Picture-in-Picture Video | Float a video from any PWA over other apps while multitasking | TBD | Not started | - |
+| 13 | App Shortcuts (Long-Press Icon) | Android adaptive shortcuts menu per PWA for quick in-app actions | TBD | Not started | - |
+| 14 | Notification Badges | Show unread count on PWA home screen icons | TBD | Not started | - |
+| 15 | Find in Page | In-page text search triggered from the control center | TBD | In progress for 1.6.0 | - |
+| 16 | Shareable App Configs | Export a PWA's full config as a shellify:// link or QR code for community sharing | TBD | Partly done: link and QR code | - |
+| 17 | Reading Mode | Strip a page down to its article text and images | BRWS-01 (1) | Complete | 2026-05-27 |
+| 18 | Per-App Custom Proxy | Set a custom SOCKS5/HTTP proxy per PWA beyond the global Tor option | PRX-01–16 (16) | Planned for 1.6.0 | - |
+| 19 | Usage Limits Per App | Daily time cap with a soft block screen, integrated with analytics data | TBD | Not started | - |
+| 20 | Import Bookmarks from Chrome/Firefox as Apps | One-tap migration of browser bookmarks into Shellify PWAs | TBD | Not started | - |
+| 21 | Profiles Support | Guest and named profiles to switch between independent sets of added apps | TBD | Not started | - |
+| 22 | Network Request Log | Show every domain a PWA contacted and what was blocked | D-01–05 (5) | Complete | 2026-05-24 |
+| 23 | Console Log Viewer | Surface console.log output in a slide-up panel for custom JS debugging | TBD | Not started | - |
+| 24 | Community Plugin Engine | Install community plugins from a marketplace to extend per-PWA behaviour via JS injection | TBD | Not started | - |
 
 ---
 
-## Phase 1: Web Integration
+## Phase 1: Web Integration ✅ Complete (2026-05-21)
 
 **Goal:** Make Shellify the default web handler: incoming links route into the right PWA, and users can share links back out with a Shellify deep link.
 
@@ -75,9 +106,14 @@ Plans:
 
 **Dependencies:** None, no schema changes required
 
+**Gaps found on 2026-12-30** (code compared with the requirements):
+- INTG-01 and success criterion 1: no manifest declares a filter for general http/https links, so Shellify is not in the "Open with" chooser. Links reach it through the share sheet.
+- INTG-04: a link without a matching app opens the add form directly. "Open temporarily" does not exist.
+- INTG-08: the Shellify link is shared from the home screen. The menu inside an app shares the address of the page.
+
 ---
 
-## Phase 2: Privacy & Tor
+## Phase 2: Privacy & Tor ✅ Complete (2026-05-25)
 
 **Goal:** Give users maximum per-app control over their privacy footprint and enable anonymous browsing via the Tor network.
 
@@ -119,6 +155,8 @@ Plans:
 - DB migration required for `WebApp.useTor` column (bump `AppDatabase` version, add `Migration` object)
 - GeckoView engine must be selected per-app for TOR-01–05: surface constraint in UI
 
+**Gaps found on 2026-12-30:** PRIV-01 (stealth mode) and PRIV-02 (cookie auto-wipe) exist only as `WebApp` fields and database columns. No screen sets them and nothing acts on them, so success criteria 1 and 2 are not met.
+
 ---
 
 ## Phase 3: Productivity & Insights
@@ -129,7 +167,7 @@ Plans:
 
 **Plans:**
 1. Custom JS/CSS + dark mode + font size: per-app fields in `WebApp` domain model and DB (`customJs`, `customCss`, `forceDarkMode`, `fontSizePercent`); inject in `WebViewActivity.onPageFinished`; settings UI in `AppSettingsScreen`
-2. Download manager: handle `WebViewClient.onDownloadRequest` in `WebViewActivity`; `DownloadManager` API integration; progress notification per download
+2. ✅ Download manager (done in 1.5.0, own downloader for both engines instead of the Android `DownloadManager`): handle `WebViewClient.onDownloadRequest` in `WebViewActivity`; `DownloadManager` API integration; progress notification per download
 3. Analytics data layer: new `core/analytics` module: `SessionEntity`, `SessionDao` (insert/update/aggregate queries), `AnalyticsRepositoryImpl`; `WebApp.totalAdsBlocked` denormalized column; DB migrations; session start/end hooks in `WebViewActivity.onResume/onStop`; `adsBlockedThisSession()` counter in `AdBlocker` + `WebViewServiceProvider`
 4. Analytics UI: `feature/analytics`: `AnalyticsScreen` (global Insights tab) + `AnalyticsViewModel`; per-app stats section in `AppSettingsScreen`; clear-stats and disable-tracking controls in Global Settings → Privacy
 
@@ -150,13 +188,13 @@ Plans:
 
 **Goal:** Make Shellify a full Android platform citizen: a launchable home screen, a widget, a notification hub, and a curated entry point for discovering new PWAs.
 
-**Requirements:** PLAT-01, PLAT-02, PLAT-03, PLAT-04, PLAT-05, PLAT-06, DISC-01, DISC-02, DISC-03, NOTF-01, NOTF-02, NOTF-03, NOTF-04
+**Requirements:** PLAT-01, PLAT-02, PLAT-03, PLAT-04, PLAT-05, PLAT-06, DISC-01, DISC-02, DISC-03 (NOTF-01 to NOTF-04 moved to Phase 6)
 
 **Plans:**
 1. Launcher mode: new `feature/launcher` module with `LauncherActivity` (`HOME` + `DEFAULT` intent-filter); reuse `HomeScreen` composables; `WallpaperManager` background; native app drawer (swipe-up gesture → installed-apps list); `KeyguardManager` lock-screen awareness; per-app lock enforcement on PWA tap
 2. Home screen widget: `AppWidgetProvider` implementation in `feature/widget`; 4×2 grid of pinned PWA icons; tap opens `WebViewActivity` for the selected app; `RemoteViews` rendering with Coil-loaded icons
 3. PWA directory: static or remotely-fetched JSON catalogue; `feature/directory` with search/filter UI; "Install" tap pre-fills `AddWebAppScreen`; directory entries include URL, name, icon URL, category
-4. Web Push notifications: GeckoView `WebPushController` integration in `GeckoEngineManager` (arm64 guard); per-app Android `NotificationChannel`; permission management in `AppSettingsScreen`; per-app DND hour range in DataStore + `AlarmManager`/`NotificationManager` integration
+4. Moved to Phase 6. Web Push notifications: GeckoView `WebPushController` integration in `GeckoEngineManager` (arm64 guard); per-app Android `NotificationChannel`; permission management in `AppSettingsScreen`; per-app DND hour range in DataStore + `AlarmManager`/`NotificationManager` integration
 
 **Success Criteria:**
 1. User can select Shellify in "Choose default launcher" and the PWA grid appears as the home screen with the system wallpaper visible behind it
@@ -166,7 +204,6 @@ Plans:
 5. A test PWA using the Web Push API delivers a notification to the Android notification shade; disabling permission for that app suppresses future notifications
 
 **Dependencies:**
-- GeckoView arm64 guard required for NOTF-01 (Web Push); feature must degrade gracefully on non-arm64 devices
 - Launcher mode requires `android.permission.SET_WALLPAPER` (or read-only `WallpaperManager.getDrawable`)
 - PWA directory JSON source must be defined (static asset bundled in APK or remote URL)
 
@@ -197,7 +234,7 @@ Plans:
 
 ---
 
-## Phase 6: PWA Notification Handling
+## Phase 6: PWA Notification Handling ✅ Complete (2026-05-24)
 
 **Goal:** Deliver a complete in-app notification experience for PWAs: receive, display, persist, and act on Web Push notifications sent by installed web apps, with per-app permission controls and DND scheduling.
 
@@ -236,11 +273,17 @@ Plans:
 6. NotificationHistoryScreen lists notifications for the app sorted newest-first with relative timestamps; auto-pruned to 30 days at app startup
 7. BackgroundNotificationService keeps GeckoRuntime alive when backgroundNotificationsEnabled = true; respects per-app coordination with WebViewActivity to avoid duplicate sessions
 
+**Gap found on 2026-12-30:** NOTF-01 is partly met. Notifications of a running website or background session arrive, but no code connects GeckoView to a Web Push service, so messages sent by a push server do not.
+
+**Follow-up in 1.6.0:** close and update the Android notification when the website does so.
+
 ---
 
 ## Phase 7: Run Music in the Background
 
 **Goal:** Keep audio playing from PWAs when the screen is off or the app is backgrounded: enabling Spotify, YouTube Music, podcast, and radio PWAs to behave like native media apps.
+
+**Status:** Not started, planned for 1.6.0. Earlier versions of `STATE.md` and `PROJECT.md` listed this phase as complete, but no commit or code for it exists: the only media setting is `mediaPlaybackRequiresUserGesture = false`. Missing are a media playback service (with the `mediaPlayback` type and permission), a media session for both engines, a notification with playback controls, audio focus and a per-app switch.
 
 **Requirements:** TBD, run `/gsd-plan-phase 7` to define
 
@@ -254,7 +297,7 @@ Plans:
 
 ---
 
-## Phase 8: Swipe to Refresh in WebViewActivity ✅ Complete (2026-05-26)
+## Phase 8: Swipe to Refresh in WebViewActivity ✅ Complete (2026-05-24)
 
 **Goal:** Let users pull-to-refresh the current page in any PWA via a standard swipe-down gesture, matching the UX of native Android apps.
 
@@ -402,6 +445,8 @@ Plans:
 
 **Goal:** Let users export a PWA's full configuration (URL, icon, custom JS, CSS, block rules) as a `shellify://` deep link or QR code so the community can share ready-made app setups.
 
+**Status:** Partly done. A link and QR code with the address and name exist; the icon, scripts, styles and block rules are not included.
+
 **Requirements:** TBD, run `/gsd-plan-phase 16` to define
 
 **Depends on:** Phase 9 (Inject JS Script): config bundle includes custom scripts
@@ -414,7 +459,7 @@ Plans:
 
 ---
 
-## Phase 17: Reading Mode
+## Phase 17: Reading Mode ✅ Complete (2026-05-27)
 
 **Goal:** Strip page chrome down to article text and images, à la Firefox Reader View, for distraction-free reading in any PWA.
 
@@ -451,6 +496,8 @@ Plans:
 ## Phase 18: Per-App Custom Proxy
 
 **Goal:** Allow users to configure a custom SOCKS5 or HTTP proxy for each PWA individually, enabling corporate VPN routing, regional access, and granular network control beyond the global Tor option.
+
+**Status:** Planned for 1.6.0. The branch `feature/phase-18-per-app-custom-proxy` is from May. The database is at version 8 since 1.5.0, so the migration planned below as 6 to 7 (`MIGRATION_6_7`, `7.json`) must be redone with the next free number, and the engine part must be adapted to the reworked Tor routing (`GeckoTorRouting`).
 
 **Requirements:** PRX-01, PRX-02, PRX-03, PRX-04, PRX-05, PRX-06, PRX-07, PRX-08, PRX-09, PRX-10, PRX-11, PRX-12, PRX-13, PRX-14, PRX-15, PRX-16
 
@@ -539,7 +586,7 @@ Plans:
 
 ---
 
-## Phase 22: Network Request Log
+## Phase 22: Network Request Log ✅ Complete (2026-05-24)
 
 **Goal:** Surface a lightweight per-session log of every domain contacted, request blocked, and data volume transferred for each PWA, building transparency and trust with privacy-focused users.
 
@@ -610,10 +657,9 @@ Plans:
 | Cloud backup (Google Drive / WebDAV) | Server infrastructure dependency; local backup is complete |
 | Tags (many-to-many) | Categories cover v1; deferred to reduce schema complexity |
 | Password manager (Autofill) | High security surface; deferred post-Tor and privacy hardening |
-| Reader mode | Lower leverage; deferred post-productivity phase |
 | Floating bubble launcher | OS overlay restrictions; deferred |
 
 ---
 
 *Roadmap created: 2026-05-15*
-*Last updated: 2026-05-25: Phase 24 added (Community Plugin Engine)*
+*Last updated: 2026-12-30: 1.6.0 list added, statuses and dates checked against code and git history*

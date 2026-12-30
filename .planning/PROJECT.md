@@ -24,26 +24,38 @@ Each PWA runs in its own isolated, locked, privacy-hardened container: users get
 - ✓ QR code and `shellify://add` deep link for sharing PWA configs: existing
 - ✓ Material You dynamic theming: existing
 - ✓ First-run onboarding flow: existing
-- ✓ Web integration: "Open with" Shellify from any app, domain-matched PWA routing; Phase 1
+- ✓ Web integration: share links from any app to Shellify, domain-matched PWA routing; Phase 1
 - ✓ `shellify://open` deep link and HTTPS App Links verification: Phase 1
-- ✓ Privacy hardening: stealth mode, cookie auto-wipe, incognito sessions, panic button, tracker blocking; Phase 2
+- ✓ Privacy hardening: incognito sessions, panic button, tracker blocking; Phase 2
 - ✓ Tor / .onion routing via GeckoView SOCKS5 proxy per app: Phase 2
-- ✓ PWA notification handling (Web Push via GeckoView, per-app DND, history): Phase 6
-- ✓ Background audio playback for media PWAs: Phase 7
+- ✓ PWA notification handling (per-app permission, DND, history): Phase 6
 - ✓ Swipe-to-refresh with per-app toggle and PWA theme tint: Phase 8
 - ✓ Reading mode via Readability.js injection (distraction-free article view): Phase 17
 - ✓ Network request log (per-session domain list, 30-day history, blocked-domain highlighting): Phase 22
+- ✓ Downloads on both engines, with progress in a notification: 1.5.0
+- ✓ Passkeys and client certificates (mTLS): 1.5.0
+- ✓ Shared sign-ins between the apps of a category: 1.5.0
+- ✓ Choice of ad blockers and custom rules: 1.5.0
+- ✓ Recovery screen after repeated crashes: 1.5.0
+- ✓ Sign-ins in encrypted backups: 1.5.0
+- ✓ GeckoView downloaded on demand, one APK per processor type: 1.5.0
 
 ### Active
 
-- [ ] Productivity layer: per-app custom JS/CSS injection, download manager, force dark mode, font size
+- [ ] Allow HTTP per app, off by default: 1.6.0
+- [ ] Open in browser, and share the plain website address from the home screen: 1.6.0
+- [ ] Notifications close and update when the website does so: 1.6.0
+- [ ] Background audio playback for media PWAs: 1.6.0
+- [ ] Stealth mode and cookie auto-wipe: stored in the database, no setting and no effect yet
+- [ ] "Open with" Shellify for general web links
+- [ ] Productivity layer: per-app custom JS/CSS injection, force dark mode, font size
 - [ ] On-device analytics: session tracking, usage insights, ads-blocked stats
 - [ ] Launcher mode: Shellify as Android home screen with native app drawer
 - [ ] Home screen widget (4×2 PWA icon grid)
 - [ ] PWA directory: browse and one-tap install curated web apps
-- [ ] Per-app custom proxy (SOCKS5/HTTP beyond global Tor option)
+- [ ] Per-app custom proxy (SOCKS5/HTTP beyond global Tor option): 1.6.0
 - [ ] Usage limits per app with soft block screen
-- [ ] Find in page: in-page text search from control center
+- [ ] Find in page: in-page text search from control center: 1.6.0
 - [ ] App shortcuts: Android long-press shortcuts per PWA
 - [ ] Browser fingerprint ghosting: per-app UA/canvas/WebGL spoofing
 
@@ -57,21 +69,21 @@ Each PWA runs in its own isolated, locked, privacy-hardened container: users get
 ## Context
 
 - Clean Architecture + MVVM; manual DI via `ShellifyApplication`; no Hilt/Koin
-- Kotlin + Jetpack Compose + Room (SQLCipher) + GeckoView (arm64-only)
-- 18 modules: `:app`, `:core:*` (12 modules), `:feature:*` (11 modules)
-- `AppDatabase` declares `version = 1` but schema file is `12.json`: **every new migration must fill all gaps**; `exportSchema = false` is currently set
-- GeckoView is arm64-only: guard all GeckoView-specific features (Tor, Web Push) with an ABI check
+- Kotlin + Jetpack Compose + Room (SQLCipher) + GeckoView (downloaded at runtime for arm64-v8a, armeabi-v7a, x86_64 and x86)
+- 31 modules: `:app`, `:core:*` (18 modules), `:feature:*` (12 modules)
+- `AppDatabase` is at `version = 8` with `exportSchema = true`; schemas `1.json` to `8.json` are committed. Every schema change needs a migration, the new schema file and migration tests
+- The compile-time GeckoView dependency is arm64-only; `GeckoEngineManager` picks the right processor type at runtime
 - `AppNavigation.kt` is 452 lines with suppressed complexity; add routes here, do not refactor
-- Three independent `OkHttpClient` instances exist; do not add a fourth; reuse existing clients
+- Four independent `OkHttpClient` instances exist; do not add a fifth; reuse existing clients
 - Third-party cookies globally enabled for OAuth/SSO; do not change without per-app toggle
 
 ## Constraints
 
-- **Platform**: Android minSdk 23 (API 23): all new features must support Android 6.0+
-- **Engine**: GeckoView-dependent features (Tor, Web Push) require arm64 device + GeckoView engine selected
+- **Platform**: Android minSdk 26: all new features must support Android 8.0+
+- **Engine**: GeckoView-dependent features (Tor, background notifications) require the GeckoView engine to be installed and selected
 - **Privacy**: No external network calls for analytics, no cloud storage of user data
 - **Architecture**: Konsist enforces layer separation at build time; `feature:*` must not import `core:database` or other features
-- **DB migrations**: Every schema change requires explicit `Migration` objects; do not change `exportSchema` without a plan for gap migrations
+- **DB migrations**: Every schema change requires explicit `Migration` objects; keep `exportSchema` on
 
 ## Key Decisions
 
@@ -79,7 +91,7 @@ Each PWA runs in its own isolated, locked, privacy-hardened container: users get
 |----------|-----------|---------|
 | Local-first, no cloud | Privacy is the product's core identity | ✓ Good |
 | Manual DI over Hilt/Koin | Simpler dependency graph for a single-developer project | Pending |
-| GeckoView arm64-only | Avoids multi-ABI APK size explosion | Pending |
+| GeckoView downloaded on demand | Supports four processor types without a larger APK; replaces the earlier arm64-only decision | ✓ Good |
 | YOLO mode for GSD | Project is well-understood; fast iteration preferred over checkpoints | Pending |
 | Coarse phase granularity | 4 broad phases cover the full feature backlog without over-slicing | Pending |
 | Reading mode as transient UiState only | No DB migration, no WebApp field: activation lives in ViewModel only and resets on navigation | ✓ Good |
@@ -104,4 +116,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-27 after Phase 17 (Reading Mode)*
+*Last updated: 2026-12-30 after the 1.5.0 release*

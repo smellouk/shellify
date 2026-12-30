@@ -410,4 +410,4 @@ Texts and images for app stores that read the repository live in [`fastlane/`](f
 
 ### Roadmap
 
-See [`.planning/ROADMAP.md`](.planning/ROADMAP.md) for the full phase breakdown. Active milestone: **v2, Privacy-First Feature Parity**.
+See [`.planning/ROADMAP.md`](.planning/ROADMAP.md) for the list for the next release and the full phase breakdown.

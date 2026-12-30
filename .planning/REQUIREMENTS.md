@@ -8,30 +8,30 @@
 ### Integration
 
 - [ ] **INTG-01**: User can open any HTTP/HTTPS link from another app in Shellify via the Android "Open with" chooser
-- [ ] **INTG-02**: When the incoming URL's domain matches exactly one installed PWA, Shellify opens that PWA directly without prompting
-- [ ] **INTG-03**: When the incoming URL matches multiple PWAs, user sees a bottom-sheet chooser to select which PWA to open
+- [x] **INTG-02**: When the incoming URL's domain matches exactly one installed PWA, Shellify opens that PWA directly without prompting
+- [x] **INTG-03**: When the incoming URL matches multiple PWAs, user sees a bottom-sheet chooser to select which PWA to open
 - [ ] **INTG-04**: When the incoming URL matches no installed PWA, user is offered "Add as new app" or "Open temporarily" (ephemeral session)
-- [ ] **INTG-05**: User can share a URL from another app directly into Shellify via the Android share sheet (ACTION_SEND text/plain)
-- [ ] **INTG-06**: App handles `shellify://open?appId=X&url=Y` deep link to open a specific PWA at a given URL
-- [ ] **INTG-07**: `shellify://open` links respect the target PWA's lock setting (biometric/password gate before navigation)
-- [ ] **INTG-08**: User can share a "link to this app" (`shellify://open?appId=X`) from within the WebView toolbar
-- [ ] **INTG-09**: `https://shellify.app/add` and `https://shellify.app/open` links open directly in the app via verified Android App Links (no browser prompt)
+- [x] **INTG-05**: User can share a URL from another app directly into Shellify via the Android share sheet (ACTION_SEND text/plain)
+- [x] **INTG-06**: App handles `shellify://open?url=Y` deep link to open a specific PWA at a given URL
+- [x] **INTG-07**: `shellify://open` links respect the target PWA's lock setting (biometric/password gate before navigation)
+- [ ] **INTG-08**: User can share a "link to this app" (`shellify://open?url=Y`) from within the WebView toolbar
+- [x] **INTG-09**: `https://shellify.app/add` and `https://shellify.app/open` links open directly in the app via verified Android App Links (no browser prompt)
 
 ### Privacy
 
 - [ ] **PRIV-01**: User can enable stealth mode per app to disguise its icon and name in the Android recents screen
 - [ ] **PRIV-02**: User can enable per-app cookie auto-wipe so all session data is cleared when the PWA is closed
-- [ ] **PRIV-03**: User can open any PWA in an incognito session (ephemeral profile, no persistence after close)
-- [ ] **PRIV-04**: User can trigger a panic button that immediately wipes all Shellify app data with a single gesture
-- [ ] **PRIV-05**: User can enable per-app tracker blocking (known tracker domains blocked beyond ad rules)
+- [x] **PRIV-03**: User can open any PWA in an incognito session (ephemeral profile, no persistence after close)
+- [x] **PRIV-04**: User can trigger a panic button that immediately wipes all Shellify app data with a single gesture
+- [x] **PRIV-05**: User can enable per-app tracker blocking (known tracker domains blocked beyond ad rules)
 
 ### Tor
 
-- [ ] **TOR-01**: User can enable per-app Tor routing (available only when GeckoView engine is selected for that app)
-- [ ] **TOR-02**: When Tor mode is active, the app routes all traffic through a local SOCKS5 proxy backed by the Tor daemon (tor-android)
-- [ ] **TOR-03**: User can add `.onion` URLs as PWAs and open them when Tor mode is active
-- [ ] **TOR-04**: User sees a loading indicator during Tor circuit establishment on first connection (~5–10s)
-- [ ] **TOR-05**: Tor toggle is visibly disabled in per-app settings when the system WebView engine is selected
+- [x] **TOR-01**: User can enable per-app Tor routing (available only when GeckoView engine is selected for that app)
+- [x] **TOR-02**: When Tor mode is active, the app routes all traffic through a local SOCKS5 proxy backed by the Tor daemon (tor-android)
+- [x] **TOR-03**: User can add `.onion` URLs as PWAs and open them when Tor mode is active
+- [x] **TOR-04**: User sees a loading indicator during Tor circuit establishment on first connection (~5–10s)
+- [x] **TOR-05**: Tor toggle is visibly disabled in per-app settings when the system WebView engine is selected
 
 ### Productivity
 
@@ -39,7 +39,7 @@
 - [ ] **PROD-02**: User can write custom CSS that is applied to every page for a given PWA
 - [ ] **PROD-03**: User can enable forced dark mode per PWA (CSS color inversion for sites without native dark support)
 - [ ] **PROD-04**: User can set a custom font size scale per PWA (text zoom override)
-- [ ] **PROD-05**: User can download files encountered while browsing a PWA (download manager integration)
+- [x] **PROD-05**: User can download files encountered while browsing a PWA (download manager integration)
 
 ### Analytics
 
@@ -69,9 +69,9 @@
 ### Notifications
 
 - [ ] **NOTF-01**: PWAs can request and receive Web Push notifications via the GeckoView service worker bridge (GeckoView engine only)
-- [ ] **NOTF-02**: Push notifications from PWAs appear as standard Android notifications, one channel per app
-- [ ] **NOTF-03**: User can manage per-PWA notification permission (allow / block) from the app's settings
-- [ ] **NOTF-04**: User can configure per-app notification DND hours to suppress notifications during a configurable time window
+- [x] **NOTF-02**: Push notifications from PWAs appear as standard Android notifications, one channel per app
+- [x] **NOTF-03**: User can manage per-PWA notification permission (allow / block) from the app's settings
+- [x] **NOTF-04**: User can configure per-app notification DND hours to suppress notifications during a configurable time window
 
 ## v2 Requirements
 
@@ -92,7 +92,7 @@
 
 ### Browser UX
 
-- **BRWS-01**: User can enter reader mode to strip page clutter for a distraction-free reading experience
+- [x] **BRWS-01**: User can enter reader mode to strip page clutter for a distraction-free reading experience (Phase 17)
 
 ## Out of Scope
 
@@ -100,39 +100,37 @@
 |---------|--------|
 | External analytics / telemetry | Privacy principle: all data stays on-device, no network calls |
 | Cloud backup (v1) | Requires server infrastructure; deferred to v2 |
-| Reader mode (v1) | Lower leverage than selected productivity features; deferred to v2 |
 | Password manager autofill | High security and UX complexity; deferred post-privacy hardening |
 | Floating bubble launcher overlay | OS restrictions make reliable overlays complex; deferred |
-| Multi-ABI GeckoView | Avoids APK size explosion; GeckoView features are arm64-only by design |
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INTG-01 | Phase 1 | Pending |
-| INTG-02 | Phase 1 | Pending |
-| INTG-03 | Phase 1 | Pending |
-| INTG-04 | Phase 1 | Pending |
-| INTG-05 | Phase 1 | Pending |
-| INTG-06 | Phase 1 | Pending |
-| INTG-07 | Phase 1 | Pending |
-| INTG-08 | Phase 1 | Pending |
-| INTG-09 | Phase 1 | Pending |
-| PRIV-01 | Phase 2 | Pending |
-| PRIV-02 | Phase 2 | Pending |
-| PRIV-03 | Phase 2 | Pending |
-| PRIV-04 | Phase 2 | Pending |
-| PRIV-05 | Phase 2 | Pending |
-| TOR-01 | Phase 2 | Pending |
-| TOR-02 | Phase 2 | Pending |
-| TOR-03 | Phase 2 | Pending |
-| TOR-04 | Phase 2 | Pending |
-| TOR-05 | Phase 2 | Pending |
+| INTG-01 | Phase 1 | Not done: only through the share sheet |
+| INTG-02 | Phase 1 | Done |
+| INTG-03 | Phase 1 | Done |
+| INTG-04 | Phase 1 | Partly done: no "Open temporarily" |
+| INTG-05 | Phase 1 | Done |
+| INTG-06 | Phase 1 | Done |
+| INTG-07 | Phase 1 | Done |
+| INTG-08 | Phase 1 | Partly done: only from the home screen |
+| INTG-09 | Phase 1 | Done |
+| PRIV-01 | Phase 2 | Not done: only stored |
+| PRIV-02 | Phase 2 | Not done: only stored |
+| PRIV-03 | Phase 2 | Done |
+| PRIV-04 | Phase 2 | Done |
+| PRIV-05 | Phase 2 | Done |
+| TOR-01 | Phase 2 | Done |
+| TOR-02 | Phase 2 | Done |
+| TOR-03 | Phase 2 | Done |
+| TOR-04 | Phase 2 | Done |
+| TOR-05 | Phase 2 | Done |
 | PROD-01 | Phase 3 | Pending |
 | PROD-02 | Phase 3 | Pending |
 | PROD-03 | Phase 3 | Pending |
 | PROD-04 | Phase 3 | Pending |
-| PROD-05 | Phase 3 | Pending |
+| PROD-05 | Phase 3 | Done |
 | ANLT-01 | Phase 3 | Pending |
 | ANLT-02 | Phase 3 | Pending |
 | ANLT-03 | Phase 3 | Pending |
@@ -149,16 +147,16 @@
 | DISC-01 | Phase 4 | Pending |
 | DISC-02 | Phase 4 | Pending |
 | DISC-03 | Phase 4 | Pending |
-| NOTF-01 | Phase 4 | Pending |
-| NOTF-02 | Phase 4 | Pending |
-| NOTF-03 | Phase 4 | Pending |
-| NOTF-04 | Phase 4 | Pending |
+| NOTF-01 | Phase 6 | Partly done: no push server connection |
+| NOTF-02 | Phase 6 | Done |
+| NOTF-03 | Phase 6 | Done |
+| NOTF-04 | Phase 6 | Done |
 
 **Coverage:**
-- v1 requirements: 43 total
-- Mapped to phases: 43
+- v1 requirements: 44 total (18 done, 3 partly done)
+- Mapped to phases: 44
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-15*
-*Last updated: 2026-05-15 after initial definition*
+*Last updated: 2026-12-30: checked against the code of 1.5.0*
