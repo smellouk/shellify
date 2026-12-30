@@ -8,6 +8,7 @@ import io.shellify.app.core.backup.BackupManager
 import io.shellify.app.core.backup.BackupScheduler
 import io.shellify.app.core.backup.BackupServiceProvider
 import io.shellify.app.core.backup.BackupSettings
+import io.shellify.app.core.backup.WebsiteDataRestore
 import io.shellify.app.core.clientcert.ClientCertificateChoices
 import io.shellify.app.core.clientcert.ClientCertificateManager
 import io.shellify.app.core.clientcert.KeyChainCertificateKeys
@@ -86,6 +87,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -142,6 +144,7 @@ class ShellifyApplication :
             backupSettings,
             simpleIconsManager,
             AdBlockerBackup { geckoEngineManager.adBlockAddons },
+            saveOpenWebsites = { isolationManager.awaitSaved() },
         )
     }
 
@@ -195,6 +198,10 @@ class ShellifyApplication :
 
     private lateinit var torExitHost: TorExitHost
     override val torExit by lazy { TorExit(torManager, torExitHost, applicationScope) }
+
+    internal fun repinShortcuts() {
+        applicationScope.launch { PwaShortcutManager.repinAll(this@ShellifyApplication, getWebApps().first()) }
+    }
 
     internal suspend fun awaitDatabaseWrites() = database.awaitWrites()
 
@@ -265,6 +272,8 @@ class ShellifyApplication :
         // As early as this, to notice a crash in a content provider or in onCreate too.
         if (StartupWork.of(packageName, currentProcessName()).isMainProcess) {
             crashGuard = CrashGuard(this, RecoveryActivity::class.java).also { it.install() }
+            // Before anything can load an engine. A repair that is not finished may still take the data back.
+            if (!isRecoveryNeeded) WebsiteDataRestore(this).apply()
         }
     }
 

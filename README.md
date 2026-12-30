@@ -80,7 +80,7 @@ No account, no cloud, no analytics. Free and open source, for Android 8.0 and la
 ### Make it yours
 
 - **Two engines**: Android System WebView, or Mozilla GeckoView as an optional download
-- **Encrypted backup**: one file, protected with your password, made by hand, weekly or monthly
+- **Encrypted backup**: your apps, settings and website sign-ins in one file, protected with your password, made by hand, weekly or monthly
 - **Repair screen**: when Shellify keeps crashing, it finds the cause and can save your apps, clear the damaged data and restore them
 - **Share a web app** as a link or QR code
 - **Categories, search and themes** (light, dark, Material You)
@@ -368,10 +368,10 @@ adb shell am start -a android.intent.action.VIEW \
 
 ### Backup format
 
-A `.pwab` file is a ZIP archive that is encrypted as a whole.
+A `.pwab` file is an encrypted ZIP archive.
 
 - **Encryption:** PBKDF2-HMAC-SHA256 (100,000 iterations, random salt) and AES-256-GCM
-- **Contents:** database dump, icons, settings including the hash of the app password, cookies, WebView profiles (Android 13+)
+- **Contents:** database dump, icons, settings including the hash of the app password, cookies and stored data of the websites from both engines
 - **Not included:** the database passphrase, which each device creates itself
 - **Storage:** user-selected folder via Android Storage Access Framework (SAF)
 - **Schedule:** manual, weekly, or monthly via WorkManager

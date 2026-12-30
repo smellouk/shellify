@@ -307,7 +307,7 @@
     <string name="global_settings_import_password_dialog_title">أدخل كلمة مرور النسخ الاحتياطي</string>
     <string name="global_settings_import_password_dialog_desc">أدخل كلمة المرور المستخدمة عند إنشاء هذه النسخة الاحتياطية.</string>
     <string name="global_settings_restore_confirm_title">استعادة النسخة الاحتياطية؟</string>
-    <string name="global_settings_restore_confirm_body">سيؤدي هذا إلى استبدال جميع بيانات التطبيق الحالية (التطبيقات والفئات والإعدادات والأيقونات) بمحتويات ملف النسخة الاحتياطية. لا يمكن التراجع عن هذا الإجراء.</string>
+    <string name="global_settings_restore_confirm_body">سيؤدي هذا إلى استبدال جميع بيانات التطبيق الحالية (التطبيقات والفئات والإعدادات والأيقونات) بمحتويات ملف النسخة الاحتياطية. إذا كانت النسخة تتضمن عمليات تسجيل الدخول إلى المواقع، فستحل محل عملياتك وسيُعاد تشغيل Shellify. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="global_settings_backup_result_title">النسخ الاحتياطي</string>
     <string name="settings_backup_error_no_password">عيِّن كلمة مرور للنسخ الاحتياطي أولاً</string>
     <string name="settings_backup_error_no_folder">حدِّد مجلد النسخ الاحتياطي أولاً</string>
@@ -490,6 +490,8 @@
     <string name="whats_new_passkeys_body">سجّل الدخول بمفتاح مرور على Android 14 أو أحدث. لا يقبل مدير كلمات المرور من Google تطبيق Shellify بعد. جرّب Bitwarden بدلاً منه: اختره في إعدادات مفاتيح المرور على هاتفك ووافق على الوثوق بـ Shellify عندما يطلب ذلك.</string>
     <string name="whats_new_ad_blocker_title">اختر مانع الإعلانات</string>
     <string name="whats_new_ad_blocker_body">يمكن للتطبيقات التي تستخدم GeckoView حظر الإعلانات باستخدام uBlock Origin. اختره من الإعدادات. لا يُنزَّل إلا إذا أردت ذلك.</string>
+    <string name="whats_new_backup_title">نسخ احتياطية مع تسجيلات الدخول</string>
+    <string name="whats_new_backup_body">تتضمن النسخة الاحتياطية الآن تسجيلات دخولك إلى المواقع، فتبقى مسجّلاً بعد استعادتها. احتفظ بالملف وكلمة مروره في مكان آمن.</string>
     <string name="whats_new_repair_title">شاشة الإصلاح</string>
     <string name="whats_new_repair_body">إذا استمر Shellify في التعطّل، فإنه يبحث الآن عن السبب، ويمكنه حفظ تطبيقاتك وإعادتها.</string>
     <string name="whats_new_links_title">الروابط والاختصارات</string>
@@ -506,7 +508,7 @@
     <string name="consent_update_changes_2">ما دامت الترجمة مفعّلة لتطبيق ما، يُرسَل نص الصفحات التي تفتحها فيه إلى Google</string>
     <string name="consent_update_changes_3">تُحفظ الملفات التي تنزّلها في مجلد Download على هاتفك. لا يشفّرها Shellify، وتبقى هناك حتى بعد وضع التصفح المتخفي</string>
     <string name="consent_update_changes_4">تُحفظ الإشعارات والعناوين التي اتصلت بها تطبيقاتك مشفّرة على جهازك لمدة 30 يوماً. وتبقى ملاحظات الأعطال على جهازك أيضاً</string>
-    <string name="consent_update_changes_5">تُحفظ كلمة مرور النسخ الاحتياطية المجدولة مشفّرة على جهازك. ولا نتلقاها أبداً</string>
+    <string name="consent_update_changes_5">تتضمن ملفات النسخ الاحتياطي الآن تسجيلات دخولك إلى المواقع، مشفّرة بكلمة مرورك. تُحفظ كلمة مرور النسخ الاحتياطية المجدولة مشفّرة على جهازك. ولا نتلقاها أبداً</string>
     <string name="consent_update_checkbox_label">قرأت الشروط وسياسة الخصوصية المُحدَّثة وأوافق عليها</string>
     <string name="consent_update_agree_button">أوافق وأتابع</string>
     <string name="consent_what_5">يعرض شعارات العلامات التجارية من Simple Icons لتمييز التطبيقات التي تضيفها. هذه الشعارات علامات مسجلة لأصحابها وتُستخدم فقط لأغراض التعريف. Shellify لا يدّعي ملكيتها</string>

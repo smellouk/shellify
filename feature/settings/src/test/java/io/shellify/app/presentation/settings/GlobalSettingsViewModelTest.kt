@@ -53,6 +53,7 @@ class GlobalSettingsViewModelTest {
     private val geckoEngineManager = mockk<GeckoEngineManager>(relaxed = true)
     private val simpleIconsManager = mockk<SimpleIconsManager>(relaxed = true)
 
+    private var restarts = 0
     private lateinit var viewModel: GlobalSettingsViewModel
 
     @Before
@@ -100,6 +101,7 @@ class GlobalSettingsViewModelTest {
             context = context,
             geckoEngineManager = geckoEngineManager,
             simpleIconsManager = simpleIconsManager,
+            restartApp = { restarts++ },
         )
     }
 
@@ -169,6 +171,28 @@ class GlobalSettingsViewModelTest {
         viewModel.backupNow()
         advanceUntilIdle()
         assertEquals("Set a backup password first", viewModel.uiState.value.backupResultMessage)
+    }
+
+    @Test
+    fun `a restore with sign-ins restarts the app and shows progress until then`() = runTest {
+        coEvery { backupManager.restore("pw", any()) } returns Result.success(true)
+        viewModel.showImportDialog(mockk())
+        viewModel.importBackup("pw")
+        advanceUntilIdle()
+        assertEquals(1, restarts)
+        assertTrue(viewModel.uiState.value.backupRunning)
+        assertFalse(viewModel.uiState.value.restoreComplete)
+    }
+
+    @Test
+    fun `a restore without sign-ins goes on without a restart`() = runTest {
+        coEvery { backupManager.restore("pw", any()) } returns Result.success(false)
+        viewModel.showImportDialog(mockk())
+        viewModel.importBackup("pw")
+        advanceUntilIdle()
+        assertEquals(0, restarts)
+        assertFalse(viewModel.uiState.value.backupRunning)
+        assertTrue(viewModel.uiState.value.restoreComplete)
     }
 
     @Test

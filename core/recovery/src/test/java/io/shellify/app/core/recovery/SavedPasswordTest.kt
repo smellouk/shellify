@@ -1,5 +1,6 @@
 package io.shellify.app.core.recovery
 
+import io.shellify.app.core.backup.BackupContent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -12,11 +13,11 @@ class SavedPasswordTest {
 
     private val file = object : BackupFile {
         override fun write(bytes: ByteArray) = error("Only read here")
-        override fun read() = byteArrayOf(1)
+        override fun read() = byteArrayOf(1).inputStream()
     }
 
-    private fun saved(read: suspend () -> String?) = SavedPassword(read) { bytes, password ->
-        if (password == "right") bytes else throw IOException("Wrong password")
+    private fun saved(read: suspend () -> String?) = SavedPassword(read) { source, password ->
+        if (password == "right") BackupContent(source) else throw IOException("Wrong password")
     }
 
     @Test

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.documentfile.provider.DocumentFile
 import io.shellify.app.core.iconpack.SimpleIconsManager
 import io.shellify.app.core.iconpack.SimpleIconsState
@@ -11,6 +12,7 @@ import io.shellify.app.core.isolation.CookieJarManager
 import io.shellify.app.core.isolation.IsolatedDataCleaner
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.core.theme.ThemeManager
+import io.shellify.app.core.theme.ThemeMode
 import io.shellify.app.data.local.AppDatabase
 import io.shellify.app.data.local.DatabaseDump
 import io.shellify.app.domain.model.EngineType
@@ -25,6 +27,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,7 +49,11 @@ class BackupManager(
     private val backupSettings: BackupSettings,
     private val simpleIconsManager: SimpleIconsManager,
     private val adBlocker: AdBlockerSetting,
+    /** Makes the engines write the sign-ins that they still have in memory. */
+    private val saveOpenWebsites: suspend () -> Unit,
 ) {
+
+    private val websites = WebsiteDataRestore(context)
 
     private val running = MutableStateFlow(0)
 
@@ -55,35 +63,43 @@ class BackupManager(
     suspend fun backup(password: String, directoryUri: Uri): Result<String> =
         uninterrupted {
             runCatching {
-                val zipBytes = buildZipArchive()
-                val encrypted = BackupCrypto.encrypt(zipBytes, password)
                 val filename =
                     "shellify_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.pwab"
                 val dir = DocumentFile.fromTreeUri(context, directoryUri)
                     ?: error("Cannot open backup directory")
                 val file = dir.createFile("application/octet-stream", filename)
                     ?: error("Cannot create backup file in selected directory")
-                context.contentResolver.openOutputStream(file.uri)!!.use { it.write(encrypted) }
+                try {
+                    val out = context.contentResolver.openOutputStream(file.uri) ?: error("Cannot write the backup file")
+                    out.use { writeArchive(BackupCrypto.encryptTo(it, password)) }
+                } catch (e: Exception) {
+                    // Half a backup would look like a good one until it is needed.
+                    runCatching { file.delete() }
+                    throw e
+                }
                 filename
             }
         }
 
-    /** Decrypts and restores a .pwab file from [sourceUri]. */
-    suspend fun restore(password: String, sourceUri: Uri): Result<Unit> =
+    /**
+     * Decrypts and restores a .pwab file from [sourceUri]. The result is true when the app has to start anew, because only
+     * then the sign-ins of websites are brought back.
+     */
+    suspend fun restore(password: String, sourceUri: Uri): Result<Boolean> =
         uninterrupted {
             runCatching {
-                val encrypted = context.contentResolver.openInputStream(sourceUri)!!.readBytes()
-                val zipBytes = try {
-                    BackupCrypto.decrypt(encrypted, password)
+                val content = try {
+                    openBackup({ context.contentResolver.openInputStream(sourceUri)!! }, password)
                 } catch (e: Exception) {
                     error("Wrong password or corrupted backup")
                 }
                 val marker = RestoreMarker(context)
                 marker.set(RestoreMarker.State.STARTED)
                 clearExistingData()
-                applyEntries(zipBytes, isWithWebsiteData = true)
+                applyEntries(content)
                 keepReadablePassword(password)
                 marker.set(RestoreMarker.State.FINISHED)
+                websites.isWaiting
             }
         }
 
@@ -93,26 +109,32 @@ class BackupManager(
      */
     suspend fun createRescueBackup(password: String, databaseSql: String, onProblem: (BackupSection) -> Unit): ByteArray =
         uninterrupted {
-            BackupCrypto.encrypt(buildZipArchive(isWithWebsiteData = false, onProblem) { databaseSql }, password)
+            val out = ByteArrayOutputStream()
+            writeArchive(BackupCrypto.encryptTo(out, password), isWithWebsites = false, onProblem) { databaseSql }
+            out.toByteArray()
         }
 
-    /** Returns the content of [encrypted] for [applyRescueBackup]. Throws when the password is wrong or the file is damaged. */
-    fun openBackup(encrypted: ByteArray, password: String): ByteArray {
-        val content = BackupCrypto.decrypt(encrypted, password)
-        ZipInputStream(content.inputStream()).use { zip ->
-            val names = generateSequence { zip.nextEntry?.name }.toSet()
-            require("meta.json" in names) { "Not a backup" }
+    /** Checks all of [source], which is opened several times. Throws when the password is wrong or the file is damaged. */
+    fun openBackup(source: () -> InputStream, password: String): BackupContent {
+        val content = BackupContent { BackupCrypto.open(source(), password) }
+        content.open().use { stream ->
+            val zip = ZipInputStream(stream)
+            require(DATABASE_DUMP in generateSequence { zip.nextEntry?.name }.toSet()) { "Not a backup" }
+            // The archive can end before the file does, and only the end proves that nothing was cut off.
+            val rest = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (stream.read(rest) >= 0) Unit
         }
         return content
     }
 
     /**
-     * Applies the [content] of a backup to an app whose own data was cleared before. Leaves website data alone.
+     * Applies the [content] of a backup to an app whose own data was cleared before. Sign-ins of websites, which only a
+     * backup from the settings has, are brought back at the next start.
      *
      * @param typedPassword the password of a file the user chose, null for a backup that the repair made itself
      */
-    suspend fun applyRescueBackup(content: ByteArray, typedPassword: String?) = uninterrupted {
-        applyEntries(content, isWithWebsiteData = false)
+    suspend fun applyRescueBackup(content: BackupContent, typedPassword: String?) = uninterrupted {
+        applyEntries(content)
         if (typedPassword != null) keepReadablePassword(typedPassword)
     }
 
@@ -133,26 +155,28 @@ class BackupManager(
 
     // ── Build archive ─────────────────────────────────────────────────────────
 
-    private suspend fun buildZipArchive(
-        isWithWebsiteData: Boolean = true,
+    /** Closes [out]. */
+    private suspend fun writeArchive(
+        out: OutputStream,
+        isWithWebsites: Boolean = true,
         onProblem: ((BackupSection) -> Unit)? = null,
         databaseSql: () -> String = { DatabaseDump.export(database().openHelper.readableDatabase) },
-    ): ByteArray {
-        val out = ByteArrayOutputStream()
+    ) {
         ZipOutputStream(out).use { zip ->
 
-            // Metadata
+            // Metadata, first because it tells the restore what to expect
             zip.entry("meta.json") {
                 JSONObject().apply {
                     put("version", 1)
                     put("timestamp", System.currentTimeMillis())
                     put("package", context.packageName)
                     put("apiLevel", Build.VERSION.SDK_INT)
+                    put(META_WEBSITES, isWithWebsites)
                 }.toString().toByteArray()
             }
 
             // Database: portable SQL dump (works across devices with different SQLCipher keys)
-            zip.entry("db/dump.sql") { databaseSql().toByteArray(Charsets.UTF_8) }
+            zip.entry(DATABASE_DUMP) { databaseSql().toByteArray(Charsets.UTF_8) }
 
             // Icons
             File(context.filesDir, "icons").walkSafe { file, relative ->
@@ -194,15 +218,11 @@ class BackupManager(
                 }
             }
 
-            // WebView profile directories (API 33+): best-effort binary copy
-            if (isWithWebsiteData && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val profilesDir = File(context.filesDir.parent!!, "app_webview/profiles")
-                profilesDir.walkSafe { file, relative ->
-                    zip.entry("webview/$relative") { file.readBytes() }
-                }
+            if (isWithWebsites) {
+                runCatching { saveOpenWebsites() }.onFailure { Log.w(TAG, "Open websites could not be saved first", it) }
+                WebsiteDataSaver(WebsiteFiles(context.dataDir), File(context.cacheDir, "website_backup")).save(zip)
             }
         }
-        return out.toByteArray()
     }
 
     private suspend fun buildSettingsJson(onProblem: ((BackupSection) -> Unit)?): String {
@@ -291,96 +311,72 @@ class BackupManager(
 
         // Cookies
         cookieJarManager.importAll(emptyMap())
-
-        // WebView profiles
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            File(context.filesDir.parent!!, "app_webview/profiles").deleteRecursively()
-        }
     }
 
-    private suspend fun applyEntries(zipBytes: ByteArray, isWithWebsiteData: Boolean) {
-        val cookieMap = mutableMapOf<String, String>()
-
-        ZipInputStream(zipBytes.inputStream()).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                if (!entry.isDirectory) {
-                    val bytes = zip.readBytes()
+    private suspend fun applyEntries(content: BackupContent) {
+        val cookies = mutableMapOf<String, String>()
+        var hasWebsites = false
+        try {
+            ZipInputStream(content.open()).use { zip ->
+                generateSequence { zip.nextEntry }.filterNot { it.isDirectory }.forEach { entry ->
                     when {
-                        entry.name == "db/dump.sql" ->
-                            DatabaseDump.restore(database().openHelper.writableDatabase, bytes.toString(Charsets.UTF_8))
-
-                        entry.name.startsWith("icons/") -> {
-                            val name = entry.name.removePrefix("icons/")
-                            val dir = File(context.filesDir, "icons").also { it.mkdirs() }
-                            dir.safeResolve(name)?.writeBytes(bytes)
+                        entry.name == "meta.json" -> {
+                            hasWebsites = JSONObject(zip.readText()).optBoolean(META_WEBSITES)
+                            if (hasWebsites) websites.begin()
                         }
-
-                        entry.name.startsWith("icon_packs/") -> {
-                            val name = entry.name.removePrefix("icon_packs/")
-                            val dir = File(context.filesDir, "icon_packs").also { it.mkdirs() }
-                            dir.safeResolve(name)?.writeBytes(bytes)
-                        }
-
-                        entry.name.startsWith("datastore/") -> {
-                            val name = entry.name.removePrefix("datastore/")
-                            val dir =
-                                File(context.filesDir.parent!!, "datastore").also { it.mkdirs() }
-                            val file = dir.safeResolve(name)?.also { it.writeBytes(bytes) }
-                            // Reload in-memory state for the backup password (device-specific
-                            // Keystore-encrypted value that can't go into settings.json).
-                            if (file != null && name == "pwa_backup.preferences_pb") {
-                                backupSettings.reloadFromFile(file)
-                            }
-                        }
-
-                        entry.name == "settings.json" ->
-                            applySettingsJson(bytes.toString(Charsets.UTF_8))
-
-                        entry.name.startsWith("shared_prefs/") -> {
-                            val name = entry.name.removePrefix("shared_prefs/")
-                            val dir =
-                                File(context.filesDir.parent!!, "shared_prefs").also { it.mkdirs() }
-                            dir.safeResolve(name)?.writeBytes(bytes)
-                        }
-
+                        // Not read as a whole: one file can be larger than the memory.
+                        entry.name.startsWith(WebsiteDataSaver.FOLDER) ->
+                            if (hasWebsites) websites.add(entry.name.removePrefix(WebsiteDataSaver.FOLDER), zip)
                         entry.name == "cookies.json" -> {
-                            val json = JSONObject(bytes.toString(Charsets.UTF_8))
-                            json.keys().forEach { key -> cookieMap[key] = json.getString(key) }
+                            val json = JSONObject(zip.readText())
+                            json.keys().forEach { key -> cookies[key] = json.getString(key) }
                         }
-
-                        entry.name.startsWith("webview/") && isWithWebsiteData &&
-                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                            val relative = entry.name.removePrefix("webview/")
-                            val baseDir = File(context.filesDir.parent!!, "app_webview")
-                            val target = baseDir.safeResolve(relative)
-                            if (target != null) {
-                                target.parentFile?.mkdirs()
-                                target.writeBytes(bytes)
-                            }
-                        }
+                        else -> applyEntry(entry.name, zip.readBytes())
                     }
                 }
-                entry = zip.nextEntry
+            }
+            if (cookies.isNotEmpty()) cookieJarManager.importAll(cookies)
+            if (hasWebsites) websites.finish()
+        } catch (e: Exception) {
+            if (hasWebsites) websites.discard()
+            throw e
+        }
+    }
+
+    private suspend fun applyEntry(name: String, bytes: ByteArray) {
+        val folder = name.substringBefore('/')
+        when {
+            name == DATABASE_DUMP ->
+                DatabaseDump.restore(database().openHelper.writableDatabase, bytes.toString(Charsets.UTF_8))
+
+            name == "settings.json" -> applySettingsJson(bytes.toString(Charsets.UTF_8))
+
+            folder == "icons" || folder == "icon_packs" -> write(context.filesDir, name, bytes)
+
+            folder == "shared_prefs" -> write(context.dataDir, name, bytes)
+
+            folder == "datastore" -> {
+                val file = write(context.dataDir, name, bytes)
+                // Reload in-memory state for the backup password (device-specific
+                // Keystore-encrypted value that can't go into settings.json).
+                if (file?.name == "pwa_backup.preferences_pb") backupSettings.reloadFromFile(file)
             }
         }
-
-        if (cookieMap.isNotEmpty()) cookieJarManager.importAll(cookieMap)
     }
+
+    /** Writes the entry [name], whose first part is a folder in [root] that it must stay in. */
+    private fun write(root: File, name: String, bytes: ByteArray): File? {
+        val dir = File(root, name.substringBefore('/')).also { it.mkdirs() }
+        return dir.safeResolve(name.substringAfter('/', ""))?.also { it.writeBytes(bytes) }
+    }
+
+    private fun InputStream.readText() = readBytes().toString(Charsets.UTF_8)
 
     private suspend fun applySettingsJson(json: String) {
         val obj = JSONObject(json)
 
         // Theme
-        runCatching {
-            themeManager.setThemeMode(
-                io.shellify.app.core.theme.ThemeMode.valueOf(
-                    obj.getString(
-                        "theme_mode"
-                    )
-                )
-            )
-        }
+        runCatching { themeManager.setThemeMode(ThemeMode.valueOf(obj.getString("theme_mode"))) }
         runCatching { themeManager.setDynamicColor(obj.getBoolean("dynamic_color")) }
         runCatching { themeManager.setAccentColor(if (obj.has("accent_color")) obj.getInt("accent_color") else null) }
         runCatching { themeManager.setDefaultUaMode(UserAgentMode.valueOf(obj.getString("default_ua_mode"))) }
@@ -447,14 +443,9 @@ class BackupManager(
         }
     }
 
-    /**
-     * Resolves [name] relative to this directory and returns the File only if it stays
-     * inside this directory, i.e. rejects path traversal sequences like "../../etc".
-     */
-    private fun File.safeResolve(name: String): File? {
-        if (name.isBlank()) return null
-        val target = File(this, name)
-        val base = canonicalPath + File.separator
-        return if (target.canonicalPath.startsWith(base)) target else null
+    private companion object {
+        const val TAG = "BackupManager"
+        const val DATABASE_DUMP = "db/dump.sql"
+        const val META_WEBSITES = "websites"
     }
 }

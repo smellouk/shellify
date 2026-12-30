@@ -367,6 +367,8 @@
     <string name="whats_new_passkeys_body">Sign in with a passkey on Android 14 or later. Google Password Manager does not accept Shellify yet. Try Bitwarden instead: select it in your phone\'s passkey settings and tap Trust when it asks.</string>
     <string name="whats_new_ad_blocker_title">Choose your ad blocker</string>
     <string name="whats_new_ad_blocker_body">Apps that use GeckoView can block ads with uBlock Origin. Choose it in the settings. It is downloaded only when you want it.</string>
+    <string name="whats_new_backup_title">Backups with sign-ins</string>
+    <string name="whats_new_backup_body">A backup now includes your website sign-ins, so you stay signed in after restoring it. Keep the file and its password safe.</string>
     <string name="whats_new_repair_title">Repair screen</string>
     <string name="whats_new_repair_body">If Shellify keeps crashing, it now finds out why, and can save your apps and bring them back.</string>
     <string name="whats_new_links_title">Links and shortcuts</string>
@@ -383,7 +385,7 @@
     <string name="consent_update_changes_2">While translation is on for an app, the text of the pages you open in it is sent to Google</string>
     <string name="consent_update_changes_3">Files you download are saved in your phone\'s Download folder. Shellify does not encrypt them, and they stay there even after incognito mode</string>
     <string name="consent_update_changes_4">Notifications and the addresses your apps contacted are kept encrypted on your device for 30 days. Crash notes also stay on your device</string>
-    <string name="consent_update_changes_5">The password for scheduled backups is stored encrypted on your device. We never receive it</string>
+    <string name="consent_update_changes_5">Backup files now include your website sign-ins, encrypted with your password. The password for scheduled backups is stored encrypted on your device. We never receive it</string>
     <string name="consent_update_checkbox_label">I have read and accept the Terms and the updated Privacy Policy</string>
     <string name="consent_update_agree_button">Accept &amp; Continue</string>
     <string name="global_settings_ua_dialog_title">Default user agent</string>
@@ -393,7 +395,7 @@
     <string name="global_settings_backup_password_dialog_title">Backup password</string>
     <string name="global_settings_backup_password_dialog_desc">This password encrypts your backup file. Keep it safe. You\'ll need it to restore.</string>
     <string name="global_settings_restore_confirm_title">Restore backup?</string>
-    <string name="global_settings_restore_confirm_body">This will replace all current app data (apps, categories, settings, and icons) with the contents of the backup file. This cannot be undone.</string>
+    <string name="global_settings_restore_confirm_body">This will replace all current app data (apps, categories, settings, and icons) with the contents of the backup file. If the backup includes website sign-ins, they replace yours and Shellify restarts. This cannot be undone.</string>
     <string name="global_settings_import_password_dialog_title">Enter backup password</string>
     <string name="global_settings_import_password_dialog_desc">Enter the password used when this backup was created.</string>
     <string name="global_settings_backup_result_title">Backup</string>

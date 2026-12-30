@@ -113,7 +113,7 @@
     <string name="recovery_remove_title">إصلاح هذه التطبيقات؟</string>
     <string name="recovery_remove_kept">تعود إلى الإعدادات الافتراضية: %1$s</string>
     <string name="recovery_remove_dropped">لا يمكن إصلاحها وستُحذف: %1$s</string>
-    <string name="recovery_restore_websites">تُمسح أيضًا بيانات المواقع وعمليات تسجيل الدخول.</string>
+    <string name="recovery_restore_websites">تُستبدل أيضًا بيانات المواقع وعمليات تسجيل الدخول. إذا لم تكن في النسخة الاحتياطية، فعليك تسجيل الدخول من جديد.</string>
     <string name="recovery_fresh_title">حذف كل شيء؟</string>
     <string name="recovery_fresh_confirm_body">ستُحذف كل التطبيقات والفئات والإعدادات وعمليات تسجيل الدخول. لا يمكن التراجع عن هذا الإجراء.</string>
     <string name="recovery_unlock_device">ألغِ القفل لمتابعة الإصلاح</string>

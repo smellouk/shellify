@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Build
@@ -103,6 +104,11 @@ fun WhatsNewScreen(onDismissed: () -> Unit) {
                         icon = Icons.Rounded.Block,
                         title = stringResource(R.string.whats_new_ad_blocker_title),
                         body = stringResource(R.string.whats_new_ad_blocker_body),
+                    )
+                    FeatureRow(
+                        icon = Icons.Rounded.Backup,
+                        title = stringResource(R.string.whats_new_backup_title),
+                        body = stringResource(R.string.whats_new_backup_body),
                     )
                     FeatureRow(
                         icon = Icons.Rounded.Build,

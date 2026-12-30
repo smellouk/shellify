@@ -10,7 +10,7 @@ internal class Repair(
     private val store: ReplaceableStore,
     private val diagnoser: Diagnoser,
     private val doctor: DatabaseDoctor,
-    private val openBackup: (ByteArray, String) -> ByteArray,
+    private val openBackup: OpenBackup,
 ) {
 
     suspend fun saveAndRestore(
@@ -25,14 +25,14 @@ internal class Repair(
         val backup = attempt {
             val encrypted = createBackup(salvaged.sql)
             onStep(RepairStep.CHECKING_BACKUP)
-            VerifiedBackup.write(encrypted, target) { openBackup(it, password) }
+            VerifiedBackup.write(encrypted, target, password, openBackup)
         } ?: return RepairResult.Failed(Reason.CANNOT_WRITE_BACKUP)
         return replace(backup, isClearingWebsites, minApps = salvaged.appCount, onStep)
     }
 
     suspend fun restore(password: String, source: BackupFile, onStep: (RepairStep) -> Unit): RepairResult {
         onStep(RepairStep.CHECKING_BACKUP)
-        val backup = attempt { VerifiedBackup.read(source) { openBackup(it, password) } }
+        val backup = attempt { VerifiedBackup.read(source, password, openBackup) }
             ?: return RepairResult.Failed(Reason.CANNOT_READ_BACKUP)
         // Other apps and other logins do not belong together, and a restore in the settings clears the websites too.
         return replace(backup, isClearingWebsites = true, minApps = 0, onStep, typedPassword = password)

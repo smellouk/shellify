@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         val app = application as ShellifyApplication
         intent?.data?.let { handleDeepLinkUri(it) }
+        if (savedInstanceState == null && intent?.hasExtra(EXTRA_AFTER_RESTORE) == true) app.repinShortcuts()
         setContent {
             // Created outside ShellifyTheme so screenshots capture the current theme
             val themeRevealState = rememberThemeRevealState()
@@ -83,5 +84,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        /** Set when the app was restarted because a backup was restored. */
+        const val EXTRA_AFTER_RESTORE = "after_restore"
     }
 }

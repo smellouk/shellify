@@ -1,5 +1,7 @@
 package io.shellify.app.core.recovery
 
+import io.shellify.app.core.backup.BackupContent
+import io.shellify.app.core.backup.WebsiteDataRestore
 import io.shellify.app.core.recovery.RepairResult.Reason
 import io.shellify.app.domain.recovery.DatabaseDoctor
 import io.shellify.app.domain.recovery.DatabaseHealth
@@ -112,6 +114,20 @@ class RepairTest {
     }
 
     @Test
+    fun `sign-ins that wait for the next start are taken back when the restore fails`() = runTest {
+        target.content = "backup of 9".toByteArray()
+        val waiting = File(folder.root, WebsiteDataRestore.PATH)
+        store.onApply = { file("${WebsiteDataRestore.PATH}/ready", "") }
+        assertEquals(RepairResult.Done(2), create().restore("p", target, steps::add))
+        assertTrue(waiting.exists())
+
+        waiting.deleteRecursively()
+        doctor.appsAfterClearing = -1
+        create().restore("p", target, steps::add)
+        assertFalse(waiting.exists())
+    }
+
+    @Test
     fun `a fresh start leaves nothing behind`() = runTest {
         doctor.appsAfterClearing = 0
         assertEquals(RepairResult.Done(0), create().startFresh(steps::add))
@@ -159,8 +175,8 @@ class RepairTest {
     private suspend fun repair(isClearingWebsites: Boolean = false) =
         create().saveAndRestore("p", target, isClearingWebsites, steps::add) { sql -> sql.toByteArray() }
 
-    private fun create() = Repair(swap, store, Diagnoser(checks, { emptyList() }, { false }, ""), doctor) { bytes, _ ->
-        if (store.isOpenFailing) throw IOException() else bytes
+    private fun create() = Repair(swap, store, Diagnoser(checks, { emptyList() }, { false }, ""), doctor) { source, _ ->
+        if (store.isOpenFailing) throw IOException() else BackupContent(source)
     }
 
     private fun file(path: String, text: String) = File(folder.root, path).apply {
@@ -181,15 +197,17 @@ class RepairTest {
     private inner class FakeStore : ReplaceableStore {
         var isOpenFailing = false
         var isApplyFailing = false
+        var onApply: () -> Unit = {}
         var isMarkedSeen = false
         var typedPassword: String? = null
         override fun paths(isClearingWebsites: Boolean) =
             OwnData.paths() + if (isClearingWebsites) OwnData.websiteData(folder.root) else emptyList()
 
         override suspend fun reset() = assertFalse(data.exists())
-        override suspend fun apply(content: ByteArray, typedPassword: String?) {
+        override suspend fun apply(content: BackupContent, typedPassword: String?) {
             this.typedPassword = typedPassword
-            file("databases/shellify.db", content.decodeToString())
+            file("databases/shellify.db", content.open().reader().readText())
+            onApply()
             if (isApplyFailing) throw IOException()
         }
 
@@ -208,6 +226,6 @@ class RepairTest {
             content = if (isCutOff) bytes.copyOf(bytes.size - 1) else bytes
         }
 
-        override fun read() = content
+        override fun read() = content.inputStream()
     }
 }

@@ -113,7 +113,7 @@
     <string name="recovery_remove_title">Repair these apps?</string>
     <string name="recovery_remove_kept">Go back to default settings: %1$s</string>
     <string name="recovery_remove_dropped">Cannot be repaired and are removed: %1$s</string>
-    <string name="recovery_restore_websites">Website data and logins are cleared too.</string>
+    <string name="recovery_restore_websites">Website data and logins are replaced too. If the backup has none, you have to sign in again.</string>
     <string name="recovery_fresh_title">Delete everything?</string>
     <string name="recovery_fresh_confirm_body">All apps, categories, settings and logins are deleted. This cannot be undone.</string>
     <string name="recovery_unlock_device">Unlock to continue the repair</string>

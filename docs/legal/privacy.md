@@ -90,7 +90,7 @@ Shellify optionally generates encrypted backup files (`.pwab`) stored in a folde
 
 - Backup files are encrypted using a password you define, via PBKDF2 key derivation and AES-256-GCM encryption.
 - Your backup password is stored only if you set one for scheduled backups. It stays on your device, encrypted with a key from the Android Keystore, and backup files contain only this encrypted copy. We never receive it and cannot recover your backups.
-- Backup files may include cookies and session data for the web apps you have saved.
+- Backup files include the cookies, sign-ins and stored website data of the web apps you have saved. Anyone with the file and its password may be able to use them.
 - Backup files are never transmitted to Shellify servers.
 - Scheduled backups (if enabled) run locally via Android WorkManager and write only to the folder you selected.
 

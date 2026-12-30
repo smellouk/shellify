@@ -113,7 +113,7 @@
     <string name="recovery_remove_title">Réparer ces applications ?</string>
     <string name="recovery_remove_kept">Reviennent aux réglages par défaut : %1$s</string>
     <string name="recovery_remove_dropped">Irréparables, seront supprimées : %1$s</string>
-    <string name="recovery_restore_websites">Les données et connexions des sites sont aussi effacées.</string>
+    <string name="recovery_restore_websites">Les données et connexions des sites sont aussi remplacées. Si la sauvegarde n\'en contient pas, vous devrez vous reconnecter.</string>
     <string name="recovery_fresh_title">Tout supprimer ?</string>
     <string name="recovery_fresh_confirm_body">Toutes les applications, catégories, paramètres et connexions seront supprimés. Cette action est irréversible.</string>
     <string name="recovery_unlock_device">Déverrouillez pour continuer la réparation</string>

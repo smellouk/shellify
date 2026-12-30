@@ -55,6 +55,10 @@ object PwaShortcutManager {
         runCatching { ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(id)) }
     }
 
+    /** After a restore: updates the shortcuts that exist, and asks the user to add the others again. */
+    fun repinAll(context: Context, apps: List<WebApp>) =
+        apps.filter { it.hasLauncherShortcut }.forEach { createShortcut(context, it) }
+
     fun createShortcut(context: Context, app: WebApp): Boolean = runCatching {
         val id = shortcutId(app)
         val alreadyPinned = ShortcutManagerCompat

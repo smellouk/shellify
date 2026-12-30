@@ -1,6 +1,7 @@
 package io.shellify.app.core.recovery
 
 import android.content.Context
+import io.shellify.app.core.backup.BackupContent
 import io.shellify.app.core.crypto.DatabaseKeyState
 import kotlinx.coroutines.flow.first
 
@@ -14,7 +15,7 @@ internal interface ReplaceableStore {
     suspend fun reset()
 
     /** @param typedPassword the password of a file the user chose, null for a backup that the repair made itself */
-    suspend fun apply(content: ByteArray, typedPassword: String?)
+    suspend fun apply(content: BackupContent, typedPassword: String?)
     suspend fun readIntroductions(): Introductions
     suspend fun markSeen(introductions: Introductions)
 }
@@ -36,7 +37,7 @@ internal class AppStore(private val context: Context, private val tools: Recover
         if (tools.crypto.databaseKeyState() == DatabaseKeyState.LOST) tools.crypto.forgetDatabaseKey()
     }
 
-    override suspend fun apply(content: ByteArray, typedPassword: String?) =
+    override suspend fun apply(content: BackupContent, typedPassword: String?) =
         tools.backupManager.applyRescueBackup(content, typedPassword)
 
     // Unreadable values count as not seen, except for the introduction to the app: whoever repairs it knows it.

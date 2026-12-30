@@ -55,6 +55,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import io.shellify.app.AppRestart
 import io.shellify.app.ShellifyApplication
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.core.locale.LocaleHelper
@@ -321,6 +322,7 @@ fun AppNavigation(
                             app.passwordManager, app.backupSettings, app.backupManager, app,
                             app.geckoEngineManager, app.simpleIconsManager,
                             onGeckoInstalled = { app.injectAndLoadGeckoView() },
+                            restartApp = AppRestart(app)::restart,
                         )
                     },
                     onLicenses = { navController.navigate(Screen.Licenses.route) },

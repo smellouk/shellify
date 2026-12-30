@@ -77,6 +77,7 @@ class GlobalSettingsViewModel(
     val geckoEngineManager: GeckoEngineManager,
     val simpleIconsManager: SimpleIconsManager,
     private val onGeckoInstalled: () -> Unit = {},
+    private val restartApp: suspend () -> Unit = {},
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(GlobalSettingsUiState())
@@ -263,11 +264,7 @@ class GlobalSettingsViewModel(
             } else onWrongPassword()
         }
 
-    fun repinShortcutsAfterRestore() = viewModelScope.launch {
-        getWebApps().first()
-            .filter { it.hasLauncherShortcut }
-            .forEach { app -> PwaShortcutManager.createShortcut(context, app) }
-    }
+    fun repinShortcutsAfterRestore() = viewModelScope.launch { PwaShortcutManager.repinAll(context, getWebApps().first()) }
 
     // ── Backup ────────────────────────────────────────────────────────────────
 
@@ -342,8 +339,9 @@ class GlobalSettingsViewModel(
         val uri = _state.value.importSourceUri ?: return@launch
         _state.update { it.copy(backupRunning = true, showImportPasswordDialog = false) }
         backupManager.restore(password, uri).fold(
-            onSuccess = {
-                _state.update { it.copy(backupRunning = false, restoreComplete = true) }
+            onSuccess = { isRestartNeeded ->
+                // Shows progress until the app ends. The shortcuts follow after the restart.
+                if (isRestartNeeded) restartApp() else _state.update { it.copy(backupRunning = false, restoreComplete = true) }
             },
             onFailure = { e ->
                 _state.update {

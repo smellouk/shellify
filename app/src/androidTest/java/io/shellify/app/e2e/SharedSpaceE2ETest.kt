@@ -232,7 +232,7 @@ class SharedSpaceE2ETest {
         ProfileStore.getInstance().getProfile(profileOf(isolationId))?.cookieManager?.getCookie(COOKIE_URL)
     }
 
-    private fun restore(sql: String): Result<Unit> {
+    private fun restore(sql: String): Result<Boolean> {
         val zip = ByteArrayOutputStream()
         ZipOutputStream(zip).use {
             it.putNextEntry(ZipEntry("db/dump.sql"))

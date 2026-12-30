@@ -1,9 +1,15 @@
 package io.shellify.app.core.backup
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 class BackupCryptoTest {
 
@@ -79,5 +85,50 @@ class BackupCryptoTest {
         val encrypted = BackupCrypto.encrypt(plaintext, unicodePassword)
         val decrypted = BackupCrypto.decrypt(encrypted, unicodePassword)
         assertArrayEquals(plaintext, decrypted)
+    }
+
+    @Test
+    fun `sizes around the end of a chunk round-trip`() {
+        listOf(-1, 0, 1).map { 2 * BackupCrypto.CHUNK_LENGTH + it }.forEach { size ->
+            val data = ByteArray(size) { it.toByte() }
+            assertArrayEquals(data, BackupCrypto.decrypt(BackupCrypto.encrypt(data, password), password))
+        }
+    }
+
+    @Test
+    fun `a backup that lost its last chunks is refused`() {
+        val encrypted = BackupCrypto.encrypt(ByteArray(3 * BackupCrypto.CHUNK_LENGTH), password)
+        assertRefused(encrypted.copyOf(HEADER + CHUNK))
+        assertRefused(encrypted.copyOf(HEADER + CHUNK + 5))
+        assertRefused(encrypted.copyOf(HEADER))
+    }
+
+    @Test
+    fun `chunks in another order are refused`() {
+        val encrypted = BackupCrypto.encrypt(ByteArray(3 * BackupCrypto.CHUNK_LENGTH), password)
+        val swapped = encrypted.copyOf()
+        encrypted.copyInto(swapped, HEADER, HEADER + CHUNK, HEADER + 2 * CHUNK)
+        encrypted.copyInto(swapped, HEADER + CHUNK, HEADER, HEADER + CHUNK)
+        assertRefused(swapped)
+    }
+
+    @Test
+    fun `a backup from Shellify 1_4_3 can still be opened`() {
+        val salt = ByteArray(32) { 1 }
+        val nonce = ByteArray(12) { 2 }
+        val spec = PBEKeySpec(password.toCharArray(), salt, 100_000, 256)
+        val key = SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded, "AES")
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, nonce)) }
+        val file = salt + nonce + cipher.doFinal("old backup".toByteArray())
+        assertEquals("old backup", BackupCrypto.decrypt(file, password).decodeToString())
+    }
+
+    private fun assertRefused(file: ByteArray) {
+        assertTrue(runCatching { BackupCrypto.decrypt(file, password) }.isFailure)
+    }
+
+    private companion object {
+        const val HEADER = 8 + 32 + BackupCrypto.NONCE_PREFIX_LENGTH
+        const val CHUNK = BackupCrypto.CHUNK_LENGTH + BackupCrypto.TAG_LENGTH
     }
 }

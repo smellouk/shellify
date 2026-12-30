@@ -54,7 +54,8 @@ internal class AdBlockAddonPreferences(private val context: Context) : AdBlockAd
     private fun addon(key: String): AdBlockAddon? =
         prefs.getString(key, null)?.let { name -> AdBlockAddon.entries.firstOrNull { it.name == name } }
 
-    private fun put(key: String, value: String?) = prefs.edit { putString(key, value) }
+    // Written at once: a restore can end the process right after it.
+    private fun put(key: String, value: String?) = prefs.edit(commit = true) { putString(key, value) }
 
     private companion object {
         const val KEY_CHOICE = "choice"

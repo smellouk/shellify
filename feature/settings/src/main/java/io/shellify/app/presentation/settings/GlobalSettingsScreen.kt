@@ -187,7 +187,8 @@ fun GlobalSettingsScreen(
     val strRestore = stringResource(R.string.common_restore)
 
     // DataStore flows are reloaded in-place by BackupManager.reloadFromFile() after restore,
-    // so no activity restart is needed, just clear the flag.
+    // so no activity restart is needed, just clear the flag. A backup with sign-ins of websites
+    // restarts the app instead and never gets here.
     androidx.compose.runtime.LaunchedEffect(state.restoreComplete) {
         if (state.restoreComplete) {
             viewModel.clearRestoreComplete()

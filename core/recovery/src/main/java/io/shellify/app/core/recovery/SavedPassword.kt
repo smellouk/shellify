@@ -8,7 +8,7 @@ import kotlinx.coroutines.CancellationException
  */
 internal class SavedPassword(
     private val readSettings: suspend () -> String?,
-    private val openBackup: (ByteArray, String) -> ByteArray,
+    private val openBackup: OpenBackup,
 ) {
 
     suspend fun read(): String? = attempt { readSettings() }
@@ -16,7 +16,7 @@ internal class SavedPassword(
     /** False for a file from another installation or from before the password was changed. */
     suspend fun opens(source: BackupFile): Boolean {
         val password = read() ?: return false
-        return attempt { VerifiedBackup.read(source) { openBackup(it, password) } } != null
+        return attempt { VerifiedBackup.read(source, password, openBackup) } != null
     }
 
     private suspend fun <T : Any> attempt(block: suspend () -> T?): T? = try {

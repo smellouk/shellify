@@ -296,7 +296,7 @@
     <string name="global_settings_backup_password_dialog_title">Backup password</string>
     <string name="global_settings_backup_password_dialog_desc">This password encrypts your backup file. Keep it safe. You\'ll need it to restore.</string>
     <string name="global_settings_restore_confirm_title">Restore backup?</string>
-    <string name="global_settings_restore_confirm_body">This will replace all current app data (apps, categories, settings, and icons) with the contents of the backup file. This cannot be undone.</string>
+    <string name="global_settings_restore_confirm_body">This will replace all current app data (apps, categories, settings, and icons) with the contents of the backup file. If the backup includes website sign-ins, they replace yours and Shellify restarts. This cannot be undone.</string>
     <string name="global_settings_import_password_dialog_title">Enter backup password</string>
     <string name="global_settings_import_password_dialog_desc">Enter the password used when this backup was created.</string>
     <string name="global_settings_backup_result_title">Backup</string>

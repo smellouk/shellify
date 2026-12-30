@@ -41,7 +41,7 @@ The files are plain text in `noBackupFilesDir`. They hold class names and code l
 Rules that must not be broken:
 
 - Nothing is cleared before a `VerifiedBackup` exists, unless the user confirmed to start over.
-- Website data and the GeckoView download stay, unless the user chooses otherwise. A backup does not contain them.
+- Website data and the GeckoView download stay, unless the user chooses otherwise. The backup that a repair makes does not contain them. A backup file from the settings has website data: restoring it here brings the sign-ins back at the next start.
 - A full repair keeps the stored backup password. Restoring a file from another installation, which cannot be read here, stores the password that the user typed for it.
 - The client certificate choices are forgotten by a full repair, because a backup never contains them. The certificates stay in Android and the website asks again. Removing one unreadable app keeps the choices of the others.
 - The app password is asked for before data leaves the app. Without a way to check it, only restoring a file or starting over is left, and the saved backup password is not used.

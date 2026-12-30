@@ -1,5 +1,6 @@
 package io.shellify.app.core.recovery
 
+import io.shellify.app.core.backup.WebsiteDataRestore
 import java.io.File
 
 /** Where the app keeps its data, relative to its data folder. */
@@ -17,5 +18,5 @@ internal object OwnData {
     fun paths(): List<String> = DATABASE + SettingsFile.entries.map(::settings) + OTHER
 
     fun websiteData(root: File): List<String> =
-        root.list().orEmpty().filter { it.startsWith(WEBVIEW_PREFIX) } + GECKO_PROFILE
+        root.list().orEmpty().filter { it.startsWith(WEBVIEW_PREFIX) } + GECKO_PROFILE + WebsiteDataRestore.PATH
 }
