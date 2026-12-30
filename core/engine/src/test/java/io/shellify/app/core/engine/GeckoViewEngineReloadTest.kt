@@ -3,6 +3,7 @@ package io.shellify.app.core.engine
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
@@ -125,6 +126,19 @@ class GeckoViewEngineReloadTest {
 
         verify(exactly = 0) { session.loadUri(any<String>()) }
         verify(exactly = 0) { session.reload() }
+    }
+
+    @Test
+    fun anAppWithARoute_takesItAsSoonAsTheRuntimeExists() {
+        // The rest of the view needs a native Gecko and fails here.
+        runCatching { engine.createView(mockk(relaxed = true), WebApp(name = "Tor", url = LINK, useTor = true), mockk(relaxed = true)) }
+
+        verifyOrder {
+            engineManager.getRuntime()
+            routing.enterIfFree(GeckoRoute.Tor)
+        }
+        verify(exactly = 0) { routing.enterDirect() }
+        verify(exactly = 0) { session.open(any()) }
     }
 
     @Test

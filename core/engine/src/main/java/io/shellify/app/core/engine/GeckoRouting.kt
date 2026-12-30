@@ -148,6 +148,16 @@ class GeckoRouting internal constructor(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { onResult(ensure(route)) }
     }
 
+    /**
+     * For an app that has just started the runtime but is not unlocked yet, or waits for Tor: Gecko sends requests of
+     * its own from the start, and they must not go out directly. Does nothing if another app has decided the route.
+     * The app still has to [enter] before it opens anything, which also reports whether this has worked.
+     */
+    @MainThread
+    fun enterIfFree(route: GeckoRoute) {
+        if (route != GeckoRoute.Direct && taken == null) enter(route) {}
+    }
+
     /** [isTor] once every switch that was requested so far has finished. */
     suspend fun settledIsTor(): Boolean = switching.withLock { isTor.value }
 

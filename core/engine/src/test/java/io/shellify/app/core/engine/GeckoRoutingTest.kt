@@ -290,6 +290,44 @@ class GeckoRoutingTest {
     }
 
     @Test
+    fun `the first app takes its route before it opens anything`() = runTest {
+        val proxied = routing()
+        proxied.enterIfFree(GeckoRoute.Proxy(socks))
+        advanceUntilIdle()
+        assertEquals(1, prefs.values["network.proxy.type"])
+        assertFalse(proxied.enterDirect())
+        assertEquals(RouteEntry.READY, proxied.enter(GeckoRoute.Proxy(socks)))
+
+        val tor = routing()
+        tor.enterIfFree(GeckoRoute.Tor)
+        advanceUntilIdle()
+        assertTrue(tor.isTor.value)
+        assertEquals("nothing may be sent before our daemon is there", GeckoRouting.NO_PORT, prefs.values["network.proxy.socks_port"])
+    }
+
+    @Test
+    fun `an app that is only being opened changes nothing for the apps that are there`() = runTest {
+        val direct = routing()
+        direct.enterDirect()
+        direct.enterIfFree(GeckoRoute.Tor)
+        direct.enterIfFree(GeckoRoute.Proxy(socks))
+        routing().enterIfFree(GeckoRoute.Direct)
+        advanceUntilIdle()
+        assertFalse(direct.isTor.value)
+        assertTrue(prefs.writes.isEmpty())
+    }
+
+    @Test
+    fun `an app whose early try failed can still enter`() = runTest {
+        prefs.rejected = "network.proxy.allow_bypass"
+        prefs.isRejectedOnce = true
+        val routing = routing()
+        routing.enterIfFree(GeckoRoute.Proxy(socks))
+        advanceUntilIdle()
+        assertEquals(RouteEntry.READY, routing.enter(GeckoRoute.Proxy(socks)))
+    }
+
+    @Test
     fun `no plain app gets in while a proxy is being set`() = runTest {
         val gate = CompletableDeferred<Unit>()
         prefs.beforeSet = { gate.await() }

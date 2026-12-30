@@ -62,6 +62,19 @@ class GeckoEngineManagerProxyTest {
     }
 
     @Test
+    fun `G3b - a new runtime goes straight to the route of the app that started it`() = runTest {
+        val prefs = FakeGeckoPrefStore()
+        manager.routing = GeckoRouting(prefs, this)
+
+        manager.getRuntime()
+        manager.routing.enterIfFree(GeckoRoute.Tor)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals("the direct route must not be set at all", emptyList<Any>(), prefs.writes.filter { it == ("network.proxy.type" to 5) })
+        assertEquals(1, prefs.values["network.proxy.type"])
+    }
+
+    @Test
     fun `G4 - getRuntime leaves the proxy of the whole Java process alone`() {
         System.setProperty("socksProxyHost", "other")
         try {
