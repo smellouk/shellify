@@ -1,5 +1,7 @@
 package io.shellify.app.core.pwa
 
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -51,6 +53,16 @@ class SiteRouterTest {
         assertEquals(4711, SiteRouter(tor).port(torApp))
         assertEquals(4711, SiteRouter(tor).port(torApp.copy(preserveTorIdentity = true)))
         assertEquals(listOf("open keepIdentity=false", "release", "open keepIdentity=true", "release"), tor.events)
+    }
+
+    @Test
+    fun `an app with a proxy gets it, and Tor wins over it`() = runBlocking {
+        val proxy = CustomProxy(ProxyType.HTTP, "proxy.test", 8080, "me", "secret")
+        val tor = FakeTor(port = 9050)
+
+        assertEquals(SiteRoute.Custom(proxy), SiteRouter(tor).route(torApp.copy(useTor = false, customProxy = proxy)) { it })
+        assertEquals(emptyList<String>(), tor.events)
+        assertEquals(9050, SiteRouter(tor).port(torApp.copy(customProxy = proxy)))
     }
 
     @Test

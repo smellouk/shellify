@@ -24,7 +24,7 @@
 | `PwaManifest` | Data class holding the parsed manifest fields: `name`, `shortName`, `startUrl`, `icons: List<PwaIcon>`, `themeColor`, `backgroundColor`, `display`. Includes `bestIconUrl()`. |
 | `FaviconFetcher` | Downloads the site favicon as a `Bitmap` and runs dynamic color extraction (via Material You's `Palette`) to propose a `themeColor` when none is declared in the manifest. |
 | `OnionGuard` | Keeps `.onion` addresses off the direct route. |
-| `SiteRouter` | Chooses between a direct request and one through Tor, depending on the app the site belongs to. |
+| `SiteRouter` | Chooses between a direct request, Tor and the app's own proxy, depending on the app the site belongs to. |
 
 ### `PwaManifest.bestIconUrl()` selection algorithm
 
@@ -125,6 +125,8 @@ Requests about the site of a saved app take the route that `SiteRouter.route(app
   all go through it, and host names are resolved by Tor. `SiteRouter` waits for Tor through `TorAccess`
   (implemented in `app` by `TorManagerAccess`). If Tor is not connected in time, it throws `TorUnavailableException`
   and nothing is requested. There is no direct fallback, and Google's favicon service is not asked.
+- **Own proxy:** `SiteRoute.Custom`. The proxy resolves the host names (SOCKS5 and HTTP), a login is sent only to an
+  HTTP proxy that asks for it, and if the proxy fails, nothing is requested directly.
 
 Pass the route to `PwaAnalyzer.analyze` and `FaviconFetcher.fetch`. Both derive their client from the existing one with
 `newBuilder()`. Cancelling the calling coroutine ends a request that is under way.
