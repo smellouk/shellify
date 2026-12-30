@@ -36,6 +36,7 @@ class BackgroundAudioService : Service() {
     private val controller get() = (application as? WebViewServiceProvider)?.backgroundAudio
     private var updates: Job? = null
     private var lastStartId = 0
+    private var isPrivateShown = false
 
     private var icon: Bitmap? = null
     private var iconPath: String? = null
@@ -65,7 +66,11 @@ class BackgroundAudioService : Service() {
             } else {
                 loadIcon(session.iconPath)
                 showInMediaSession(session)
-                notifications.show(session, icon, media.sessionToken)
+                if (session.isPrivate == isPrivateShown) {
+                    notifications.show(session, icon, media.sessionToken)
+                } else if (!enterForeground(session)) {
+                    controller.onServiceRefused()
+                }
             }
             // A page can change its title as often as it likes. Values in between are skipped.
             delay(UPDATE_INTERVAL_MS)
@@ -77,8 +82,9 @@ class BackgroundAudioService : Service() {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         val shownIcon = icon.takeIf { iconPath == session.iconPath }
         ServiceCompat.startForeground(
-            this, BackgroundAudioNotifications.ID, notifications.build(session, shownIcon, media.sessionToken), type,
+            this, BackgroundAudioNotifications.idOf(session), notifications.build(session, shownIcon, media.sessionToken), type,
         )
+        isPrivateShown = session.isPrivate
         true
     } catch (e: IllegalStateException) {
         Log.w(TAG, "No foreground service: ${e.javaClass.simpleName}")

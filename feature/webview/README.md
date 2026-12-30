@@ -129,7 +129,7 @@ For an app with `backgroundAudioEnabled`, sound goes on when the screen is off o
 - A deleted app that is still open loads an empty page at once, with or without the option.
 - A web app plays on the route it was opened with. No other route gets into the process meanwhile, and a changed proxy or Tor setting stops the sound before the page opens again.
 - The stop command is sent before the page is closed or its listener is removed. Both engines deliver in that order: Chromium sends the message ahead of closing its channel, and Gecko handles session events one after the other.
-- **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text. A proxy alone does not count as private: it says how an app connects, not that its use is secret. It is never named.
+- **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text. It has its own id: without the notification permission Android shows only media notifications, and the title of the last app would stay. A proxy alone does not count as private: it says how an app connects, not that its use is secret. It is never named.
 - A tap opens the Activity through `launchIntent`, so an app that has to be unlocked still asks for it.
 
 **Feature toggles applied in `onCreate`**

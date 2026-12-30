@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -68,6 +69,21 @@ class BackgroundAudioServiceTest {
         // Android shows media notifications on the lock screen whatever their visibility is.
         assertFalse(foreground().extras.containsKey(Notification.EXTRA_MEDIA_SESSION))
         assertEquals(labels(R.string.webview_audio_pause, R.string.webview_audio_stop), foreground().buttons())
+    }
+
+    @Test
+    fun `the title of the last app goes away for a private one, also when Android hides the neutral text`() {
+        play(radio)
+        val publicId = shadowOf(service.get() as Service).lastForegroundNotificationId
+        app.session.value = private
+        idle()
+        assertEquals(app.getString(R.string.webview_audio_playing), foreground().title())
+        assertNotEquals(publicId, shadowOf(service.get() as Service).lastForegroundNotificationId)
+
+        app.session.value = radio
+        idle()
+        assertEquals("Song", foreground().title())
+        assertEquals(publicId, shadowOf(service.get() as Service).lastForegroundNotificationId)
     }
 
     @Test
@@ -123,7 +139,7 @@ class BackgroundAudioServiceTest {
     private fun idle() = ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
     private fun isStopped() = shadowOf(service.get() as Service).isStoppedBySelf
     private fun foreground(): Notification = shadowOf(service.get() as Service).lastForegroundNotification
-    private fun shown(): Notification = shadowOf(manager).getNotification(BackgroundAudioNotifications.ID)
+    private fun shown(): Notification = shadowOf(manager).getNotification(BackgroundAudioNotifications.idOf(radio))
     private fun labels(vararg ids: Int) = ids.map(app::getString)
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
     private fun Notification.text() = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()

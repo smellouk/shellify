@@ -38,7 +38,7 @@ internal class BackgroundAudioNotifications(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun show(session: AudioSession, icon: Bitmap?, token: MediaSession.Token) =
-        manager.notify(ID, build(session, icon, token))
+        manager.notify(idOf(session), build(session, icon, token))
 
     fun build(session: AudioSession, icon: Bitmap?, token: MediaSession.Token): Notification {
         createChannel()
@@ -103,8 +103,15 @@ internal class BackgroundAudioNotifications(private val context: Context) {
 
     companion object {
         const val CHANNEL_ID = "shellify_background_audio"
-        const val ID = 0x06_5E_57_1F
+        private const val ID = 0x06_5E_57_1F
+        private const val PRIVATE_ID = 0x06_5E_57_20
         private const val COMPACT_BUTTONS = 3
+
+        /**
+         * Two ids, so that Android removes one kind when the service changes to the other. Without the permission
+         * for notifications it still shows the media kind but not the private one, and the last title would stay.
+         */
+        fun idOf(session: AudioSession): Int = if (session.isPrivate) PRIVATE_ID else ID
 
         fun titleOf(context: Context, session: AudioSession): String = when {
             !session.isPrivate -> session.audio.title ?: session.appName.orEmpty()
