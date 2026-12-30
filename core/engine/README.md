@@ -370,6 +370,8 @@ Refused means that no session is opened and nothing is requested: `GeckoViewEngi
 - There is no way back after that: not when the last Tor app closes, not when Tor is switched off for it, not when the daemon fails. A closed app leaves service workers and unfinished requests behind (measured: up to a minute after closing), and Gecko sends those by whatever route is set at that moment.
 - The preferences go to Gecko's default branch, which is not saved in the profile: a process killed in Tor mode starts again with a direct route.
 - With Tor or a proxy, WebRTC, WebTransport and HTTP/3 are off, because they use UDP, which would go around it. On Tor this also applies to plain apps.
+- With Tor or a proxy, Gecko's player for HLS streams (`media.hls.enabled`) is off too. It is an Android player (`GeckoHlsPlayer`) that opens connections of its own and knows no Gecko proxy, so the audio of a radio station would go out directly. Most players on the web then load the stream themselves, through Gecko. A page that has only a bare `.m3u8` link stays silent.
+- **Known gap:** the first time a device plays DRM media, `GeckoMediaDrmBridgeV21` may fetch a device certificate from the server of the DRM provider, also without Gecko's proxy. The site is not contacted that way.
 - Do not go back to the JVM properties `socksProxyHost`/`socksProxyPort`: Gecko reads them again for each connection, so clearing them for a plain app sent the traffic of open Tor apps out directly.
 - Loopback addresses are never proxied, which is Gecko's default.
 - **Unreachable proxy:** `failover_direct` and `allow_bypass` are off, so requests fail with Gecko's own error (`ERROR_PROXY_CONNECTION_REFUSED`, `ERROR_UNKNOWN_PROXY_HOST`).
