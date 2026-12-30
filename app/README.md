@@ -11,7 +11,7 @@ Key files:
 - `ShellifyApplication.kt`: custom `Application` subclass; manual DI container using `lazy val`s; implements the `*ServiceProvider` interfaces the other modules cast it to (`WebViewServiceProvider`, `BackupServiceProvider`, ...)
 - `StartupWork.kt`: which part of the startup work each process needs; Android runs `ShellifyApplication` in all of them
 - `TorExitHost.kt`: what `TorExit` (`feature:webview`) needs from the application to end the process
-- `ProcessRestarter.kt`: ends the process and opens an app in a new one, if the running process belongs to another proxy, Tor or the direct route
+- `ProcessRestarter.kt`: ends the process and opens an app in a new one, if the running process belongs to another proxy, Tor or the direct route. Background audio, also paused, holds back an automatic restart; one the user asks for stops it first
 - `presentation/ReopenActivity.kt`: opens an app again once the ending process is gone; runs in its own process
 - `presentation/MainActivity.kt`: single Compose activity; edge-to-edge, locale wrapping, theme reveal animation, `FLAG_SECURE` screenshot protection, deep-link handling
 - `presentation/navigation/AppNavigation.kt`: `NavHost` with all route definitions and the bottom navigation bar (Home, Categories, Shortcuts, Settings)

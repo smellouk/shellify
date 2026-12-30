@@ -127,7 +127,9 @@ For an app with `backgroundAudioEnabled`, sound goes on when the screen is off o
 - `AudioInterruptions` pauses the page when headphones are unplugged. It takes audio focus only for GeckoView, because Chromium does so itself.
 - It ends when the user taps stop or swipes the notification away, 10 minutes after a pause, after 15 seconds without a next track, when the web app is closed or its task is removed, when the option is turned off, and when the app is deleted or its data is cleared.
 - A deleted app that is still open loads an empty page at once, with or without the option.
-- **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text.
+- A web app plays on the route it was opened with. No other route gets into the process meanwhile, and a changed proxy or Tor setting stops the sound before the page opens again.
+- The stop command is sent before the page is closed or its listener is removed. Both engines deliver in that order: Chromium sends the message ahead of closing its channel, and Gecko handles session events one after the other.
+- **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text. A proxy alone does not count as private: it says how an app connects, not that its use is secret. It is never named.
 - A tap opens the Activity through `launchIntent`, so an app that has to be unlocked still asks for it.
 
 **Feature toggles applied in `onCreate`**
@@ -316,8 +318,8 @@ A setting changed here, the notification permission and *wipe and unlock* are sa
 
 **Another route is in use:** A process has one route: a proxy, or Tor and the direct one. An app that needs another one cannot load anything (`GeckoRoute` in `core/engine/README.md`) and needs a new process, which `ProcessRestart` provides:
 
-- `initWithApp()` restarts at once, before anything is shown, if nobody can notice it: no other web app is open, and no download, backup, installation or background notification is under way.
-- Otherwise the app shows `WebLoadError.RouteTaken` with a *Restart* button. It closes the other web apps and `BackgroundNotificationService`, waits for a backup, and opens the app, with its link, in the new process.
+- `initWithApp()` restarts at once, before anything is shown, if nobody can notice it: no other web app is open, and no download, backup, installation, background notification or background audio (playing or paused) is under way.
+- Otherwise the app shows `WebLoadError.RouteTaken` with a *Restart* button. It stops `BackgroundNotificationService`, waits for a backup, ends background audio, closes the other web apps, and opens the app, with its link, in the new process.
 - A preview never restarts by itself, because the form it belongs to is still being filled in.
 
 **Leaving Tor:** Only a new process has a direct route again. `TorExit` ends the process, after a running backup, downloads that go on without their page, and pending database and cookie writes are done, in two cases:

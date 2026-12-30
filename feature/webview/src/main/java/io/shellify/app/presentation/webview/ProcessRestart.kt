@@ -10,7 +10,7 @@ import android.content.Intent
 interface ProcessRestart {
     /**
      * Whether a restart that [activity] asks for costs the user nothing: no other web app is open, and no
-     * download, backup, installation or background notification is under way.
+     * download, backup, installation, background notification or background audio (playing or paused) is under way.
      */
     fun isUnnoticed(activity: Activity): Boolean
 

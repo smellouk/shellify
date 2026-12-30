@@ -6,8 +6,10 @@ import io.mockk.verify
 import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.core.audio.AudioStatus
 import io.shellify.app.core.audio.PageAudio
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -113,6 +115,15 @@ class BackgroundAudioControllerTest {
             assertEquals(AudioSession(1, isPrivate = true, null, null, PageAudio(AudioStatus.PLAYING)), session)
         }
         assertFalse(AudioSession.of(1, app, playing).isPrivate)
+    }
+
+    @Test
+    fun `a proxy alone does not make an app private, and is not named`() {
+        val app = radio.app.copy(customProxy = CustomProxy(ProxyType.HTTP, "proxy.example", 8080, "alice", "s3cret"))
+        val session = AudioSession.of(1, app, playing)
+        assertFalse(session.isPrivate)
+        assertEquals(app.name, session.appName)
+        assertFalse("proxy.example" in session.toString())
     }
 
     @Test

@@ -8,8 +8,14 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
+import io.shellify.app.core.audio.AudioCommand
+import io.shellify.app.core.audio.AudioStatus
+import io.shellify.app.core.audio.PageAudio
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.presentation.MainActivity
+import io.shellify.app.presentation.webview.AudioSession
+import io.shellify.app.presentation.webview.BackgroundAudioService
 import io.shellify.app.presentation.webview.WebViewActivity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +46,7 @@ class ProcessRestarterTest {
     private val dispatcher = StandardTestDispatcher()
     private val lifecycle = slot<Application.ActivityLifecycleCallbacks>()
     private val installState = MutableStateFlow<GeckoInstallState>(GeckoInstallState.NotInstalled)
+    private val audio = MutableStateFlow<AudioSession?>(null)
     private val app = mockk<ShellifyApplication>(relaxed = true) {
         every { registerActivityLifecycleCallbacks(capture(lifecycle)) } returns Unit
         every { packageName } returns "io.shellify.app"
@@ -47,6 +54,8 @@ class ProcessRestarterTest {
         every { backupManager.isIdle } returns true
         every { torExit.isExiting } returns false
         every { geckoEngineManager.installState } returns installState
+        every { backgroundAudio.session } returns audio
+        every { backgroundAudio.control(AudioCommand.STOP) } answers { audio.value = null }
     }
     private val web = webActivity()
     private val target = Intent("target")
@@ -94,6 +103,47 @@ class ProcessRestarterTest {
         installState.value = GeckoInstallState.Installing
         assertFalse(restarter.isUnnoticed(web))
     }
+
+    @Test
+    fun `background audio makes a restart noticed until it ends, also while it is paused`() = runTest(dispatcher) {
+        val restarter = restarter()
+        listOf(AudioStatus.PLAYING, AudioStatus.PAUSED).forEach {
+            audio.value = session(it)
+            assertFalse("$it", restarter.isUnnoticed(web))
+        }
+        audio.value = null
+        assertTrue(restarter.isUnnoticed(web))
+    }
+
+    @Test
+    fun `a requested restart ends background audio, but not before a running backup is finished`() = runTest(dispatcher) {
+        val backup = CompletableDeferred<Unit>()
+        coEvery { app.backupManager.awaitIdle() } coAnswers { backup.await() }
+        val radio = webActivity()
+        every { radio.finishAndRemoveTask() } answers {
+            lifecycle.captured.onActivityStopped(radio)
+            lifecycle.captured.onActivityDestroyed(radio)
+        }
+        val restarter = restarter()
+        open(radio)
+        audio.value = session(AudioStatus.PLAYING)
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        assertTrue(audio.value?.isPlaying == true)
+
+        backup.complete(Unit)
+        advanceUntilIdle()
+        verifyOrder {
+            app.backgroundAudio.control(AudioCommand.STOP)
+            app.stopService(match { it.component?.className == BackgroundAudioService::class.java.name })
+            radio.finishAndRemoveTask()
+            web.startActivity(any())
+        }
+        assertEquals(1, kills)
+    }
+
+    private fun session(status: AudioStatus) =
+        AudioSession(appId = 7, isPrivate = false, appName = "Radio", iconPath = null, audio = PageAudio(status))
 
     @Test
     fun `the app is handed over before the process ends, once`() = runTest(dispatcher) {

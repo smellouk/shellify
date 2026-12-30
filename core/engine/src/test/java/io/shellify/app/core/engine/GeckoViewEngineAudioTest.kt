@@ -6,7 +6,9 @@ import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.core.audio.AudioStatus
 import io.shellify.app.core.audio.GeckoAudio
 import io.shellify.app.core.audio.PageAudio
+import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -52,13 +54,36 @@ class GeckoViewEngineAudioTest {
     }
 
     @Test
+    fun `playing in the background neither opens nor loads anything, so an app stays on its route`() {
+        val proxy = CustomProxy(ProxyType.SOCKS5, "proxy.example", 1080)
+        val radio = WebApp(name = "Radio", url = "https://radio.test/", engineType = EngineType.GECKOVIEW, backgroundAudioEnabled = true)
+        listOf(radio.copy(customProxy = proxy), radio.copy(useTor = true)).forEach { app ->
+            val manager = mockk<GeckoEngineManager>(relaxed = true)
+            val engine = GeckoViewEngine(mockk(relaxed = true), manager)
+            engine.set("session", session)
+            engine.set("lastApp", app)
+
+            engine.applyBackgroundAudio(app)
+            engine.keepInFront(true)
+            AudioCommand.entries.forEach(engine::controlAudio)
+            engine.keepInFront(false)
+
+            verify(exactly = 0) { session.open(any()) }
+            verify(exactly = 0) { session.load(any()) }
+            verify(exactly = 0) { session.loadUri(any<String>()) }
+            verify(exactly = 0) { manager.routing }
+        }
+    }
+
+    private fun GeckoViewEngine.set(name: String, value: Any) =
+        GeckoViewEngine::class.java.getDeclaredField(name).apply { isAccessible = true }.set(this, value)
+
+    @Test
     fun `engine listens only while the option is on`() {
         val app = WebApp(name = "Radio", url = "https://radio.test/", engineType = EngineType.GECKOVIEW)
         val engine = GeckoViewEngine(mockk(relaxed = true), mockk(relaxed = true))
-        fun set(name: String, value: Any) =
-            GeckoViewEngine::class.java.getDeclaredField(name).apply { isAccessible = true }.set(engine, value)
-        set("session", session)
-        set("lastApp", app)
+        engine.set("session", session)
+        engine.set("lastApp", app)
 
         engine.applyBackgroundAudio(app)
         verify(exactly = 0) { session.mediaSessionDelegate = any() }

@@ -6,8 +6,10 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Process
 import android.util.Log
+import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.presentation.ReopenActivity
+import io.shellify.app.presentation.webview.BackgroundAudioService
 import io.shellify.app.presentation.webview.BackgroundNotificationService
 import io.shellify.app.presentation.webview.ProcessRestart
 import io.shellify.app.presentation.webview.WebViewActivity
@@ -53,7 +55,9 @@ internal class ProcessRestarter(
 
     override fun isUnnoticed(activity: Activity): Boolean =
         (openWebApps.value - activity).isEmpty() && app.downloads.isIdle && app.backupManager.isIdle &&
-            !app.geckoEngineManager.installState.value.isBusy && !BackgroundNotificationService.isRunning && !app.torExit.isExiting
+            !app.geckoEngineManager.installState.value.isBusy && !BackgroundNotificationService.isRunning && !app.torExit.isExiting &&
+            // Also while it is paused, because the user can go on from the notification.
+            app.backgroundAudio.session.value == null
 
     override fun restart(activity: Activity, target: Intent) {
         if (isRestarting) return
@@ -63,6 +67,9 @@ internal class ProcessRestarter(
             app.stopService(Intent(app, BackgroundNotificationService::class.java))
             app.backupManager.awaitIdle()
             app.geckoEngineManager.installState.first { !it.isBusy }
+            // After the waiting, during which the user may listen on. The page stops before it is closed.
+            app.backgroundAudio.control(AudioCommand.STOP)
+            app.stopService(Intent(app, BackgroundAudioService::class.java))
             (openWebApps.value - activity).forEach(Activity::finishAndRemoveTask)
             attempt(CLOSE_TIMEOUT_MS) { openWebApps.first { (it - activity).isEmpty() } }
             // Android forgets a screen that has not saved its state yet when the process ends.
