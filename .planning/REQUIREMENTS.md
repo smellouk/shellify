@@ -162,7 +162,7 @@
 | NOTF-02 | Phase 6 | Done |
 | NOTF-03 | Phase 6 | Done |
 | NOTF-04 | Phase 6 | Done |
-| BGA-01 | Phase 7 | Partly done: the switch is not stored yet |
+| BGA-01 | Phase 7 | Built, not tested on a phone |
 | BGA-02 | Phase 7 | Built, not tested on a phone |
 | BGA-03 | Phase 7 | Built, not tested on a phone |
 | BGA-04 | Phase 7 | Built, not tested on a phone |
@@ -172,7 +172,7 @@
 | BGA-08 | Phase 7 | Built, not tested on a phone |
 
 **Coverage:**
-- v1 requirements: 52 total (18 done, 4 partly done)
+- v1 requirements: 52 total (18 done, 3 partly done, 8 built but not tested on a phone)
 - Mapped to phases: 52
 - Unmapped: 0 ✓
 

@@ -14,6 +14,7 @@ import io.shellify.app.data.local.entity.CategoryEntity
 import io.shellify.app.data.local.entity.ClientCertificateEntity
 import io.shellify.app.data.local.entity.NotificationEntity
 import io.shellify.app.data.local.entity.WebAppEntity
+import io.shellify.app.data.local.migration.MIGRATION_10_11
 import io.shellify.app.data.local.migration.MIGRATION_7_8
 import io.shellify.app.data.local.migration.MIGRATION_8_9
 import io.shellify.app.data.local.migration.MIGRATION_9_10
@@ -244,12 +245,13 @@ class DatabaseDoctorImplTest {
         val definitions = db.rawQuery("SELECT sql FROM sqlite_master WHERE tbl_name = 'web_apps' ORDER BY type DESC", null).use {
             generateSequence { if (it.moveToNext()) it.getString(0) else null }.toList()
         }
+        val newer = Regex("allow_http|custom_proxy_\\w+|background_audio_enabled")
         val columns = db.rawQuery("SELECT * FROM web_apps LIMIT 0", null).use { it.columnNames.toList() }
-        val kept = columns.filterNot { it == "allow_http" || it.startsWith("custom_proxy_") }.joinToString()
+        val kept = columns.filterNot { it.matches(newer) }.joinToString()
         db.execSQL("CREATE TABLE saved AS SELECT $kept FROM web_apps")
         db.execSQL("DROP TABLE web_apps")
-        val older = definitions.map { it.replace(Regex("`(allow_http|custom_proxy_\\w+)` \\w+( NOT NULL)?, "), "") }
-        assertFalse(older.any { "allow_http" in it || "custom_proxy" in it })
+        val older = definitions.map { it.replace(Regex("`($newer)` \\w+( NOT NULL)?, "), "") }
+        assertFalse(older.any { newer.containsMatchIn(it) })
         older.forEach(db::execSQL)
         db.execSQL("INSERT INTO web_apps ($kept) SELECT $kept FROM saved")
         db.execSQL("DROP TABLE saved")
@@ -285,7 +287,7 @@ class DatabaseDoctorImplTest {
 
         override fun openRoom(): AppDatabase = room ?: Room.databaseBuilder(context, AppDatabase::class.java, NAME)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-            .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
             .build().also { room = it }
 
         override fun closeRoom() {

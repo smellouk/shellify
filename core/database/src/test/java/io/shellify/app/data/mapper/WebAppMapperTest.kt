@@ -359,6 +359,14 @@ class WebAppMapperTest {
         assertEquals(false, roundTripped.preserveTorIdentity)
     }
 
+    @Test
+    fun `background audio is off unless it was stored as on`() {
+        assertEquals(false, baseEntity().toDomain().backgroundAudioEnabled)
+        listOf(true, false).forEach {
+            assertEquals(it, baseApp().copy(backgroundAudioEnabled = it).toEntity().toDomain().backgroundAudioEnabled)
+        }
+    }
+
     // ── Custom proxy ──────────────────────────────────────────────────────────
 
     @Test

@@ -283,7 +283,7 @@ Plans:
 
 **Goal:** Keep audio playing from PWAs when the screen is off or the app is backgrounded: enabling Spotify, YouTube Music, podcast, and radio PWAs to behave like native media apps.
 
-**Status:** In progress for 1.6.0. Everything is built except storing the switch: `WebApp.backgroundAudioEnabled` has no database column yet, so it always reads as off. Left: the column with its migration and mapper (backups copy all columns, so they follow), and a test on a phone.
+**Status:** In progress for 1.6.0. Everything is built. The switch is stored in `web_apps.background_audio_enabled` (database version 11, `MIGRATION_10_11`). Left: a test on a phone.
 
 **Requirements:** BGA-01, BGA-02, BGA-03, BGA-04, BGA-05, BGA-06, BGA-07, BGA-08
 

@@ -32,6 +32,7 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 | `ClientCertificateEntity`, `ClientCertificateDao` | `client_certificates` (v8): the alias of the certificate an app uses per host and port. Removed with its app (`ON DELETE CASCADE`), never part of a backup |
 | `web_apps.allow_http` (v9) | Whether the app may use plain HTTP; off for the apps that were there before |
 | `web_apps.custom_proxy_*` (v10) | Type (`NONE`, `SOCKS5`, `HTTP`), address and login of the proxy of an app. Anything unreadable becomes an unusable proxy, never none, so the app is refused instead of connecting directly |
+| `web_apps.background_audio_enabled` (v11) | Whether the sound of the app goes on in the background; off for the apps that were there before |
 | `ClientCertificateRepositoryImpl` | Implements `ClientCertificateRepository`; a choice for an app that no longer exists is dropped |
 | `IconSourceConverter` | `@TypeConverter`: serialises/deserialises the `IconSource` sealed class to/from JSON |
 | `WebAppRepositoryImpl` | Implements `WebAppRepository`; delegates to `WebAppDao` + `WebAppMapper` |

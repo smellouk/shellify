@@ -63,6 +63,8 @@ data class WebAppEntity(
     @ColumnInfo(name = "dnd_end_hour") val dndEndHour: Int = -1,
     @ColumnInfo(name = "background_notifications_enabled") val backgroundNotificationsEnabled: Boolean = false,
     @ColumnInfo(name = "swipe_to_refresh_enabled") val swipeToRefreshEnabled: Boolean = true,
+    // Media
+    @ColumnInfo(name = "background_audio_enabled") val backgroundAudioEnabled: Boolean = false,
     // Privacy
     @ColumnInfo(name = "stealth_mode") val stealthMode: Boolean = false,
     @ColumnInfo(name = "cookie_auto_wipe") val cookieAutoWipe: Boolean = false,
