@@ -24,6 +24,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -60,6 +62,7 @@ class ProcessRestarterTest {
     private val web = webActivity()
     private val target = Intent("target")
     private var kills = 0
+    private var busyMessages = 0
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -69,7 +72,7 @@ class ProcessRestarterTest {
 
     private fun webActivity() = mockk<WebViewActivity>(relaxed = true) { every { packageName } returns "io.shellify.app" }
 
-    private fun TestScope.restarter() = ProcessRestarter(app, this) { kills++ }.also { open(web) }
+    private fun TestScope.restarter() = ProcessRestarter(app, this, showBusy = { busyMessages++ }) { kills++ }.also { open(web) }
 
     private fun open(activity: Activity) {
         lifecycle.captured.onActivityCreated(activity, null)
@@ -128,7 +131,7 @@ class ProcessRestarterTest {
         open(radio)
         audio.value = session(AudioStatus.PLAYING)
         restarter.restart(web, target)
-        advanceUntilIdle()
+        advanceTimeBy(20_000)
         assertTrue(audio.value?.isPlaying == true)
 
         backup.complete(Unit)
@@ -168,14 +171,51 @@ class ProcessRestarterTest {
         val restarter = restarter()
         open(other)
         restarter.restart(web, target)
-        advanceUntilIdle()
+        restarter.restart(web, target)
+        advanceTimeBy(20_000)
         verify(exactly = 0) { other.finishAndRemoveTask() }
+        // The background service is still needed: the restart may be given up.
+        verify(exactly = 0) { app.stopService(any()) }
+        assertFalse(restarter.isRestarting)
         assertEquals(0, kills)
 
         backup.complete(Unit)
         advanceUntilIdle()
         verify(exactly = 1) { other.finishAndRemoveTask() }
         assertEquals(1, kills)
+        assertEquals(0, busyMessages)
+    }
+
+    @Test
+    fun `a backup that does not end is not cut off, and the restart can be asked for again`() = runTest(dispatcher) {
+        coEvery { app.backupManager.awaitIdle() } coAnswers { awaitCancellation() }
+        val restarter = restarter()
+        audio.value = session(AudioStatus.PLAYING)
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        assertEquals(1, busyMessages)
+        assertTrue("The user goes on listening", audio.value?.isPlaying == true)
+        assertFalse(restarter.isRestarting)
+        verify(exactly = 0) { app.stopService(any()) }
+        verify(exactly = 0) { web.startActivity(any()) }
+        assertEquals(0, kills)
+
+        coEvery { app.backupManager.awaitIdle() } returns Unit
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        assertNull(audio.value)
+        assertEquals(1, kills)
+    }
+
+    @Test
+    fun `background services are told to stay away before they are stopped`() = runTest(dispatcher) {
+        val restarter = restarter()
+        val states = mutableListOf<Boolean>()
+        every { app.stopService(any()) } answers { states += restarter.isRestarting; true }
+        restarter.restart(web, target)
+        advanceUntilIdle()
+        // Both services: the one for notifications and the one for background audio.
+        assertEquals(listOf(true, true), states)
     }
 
     @Test

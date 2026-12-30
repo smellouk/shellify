@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import io.shellify.app.data.local.entity.WebAppEntity
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +32,14 @@ interface WebAppDao {
 
     @Update
     suspend fun update(entity: WebAppEntity)
+
+    /** One transaction, so nothing that is saved in between gets lost. */
+    @Transaction
+    suspend fun change(id: Long, change: (WebAppEntity) -> WebAppEntity): WebAppEntity? {
+        val changed = change(getById(id) ?: return null)
+        update(changed)
+        return changed
+    }
 
     @Delete
     suspend fun delete(entity: WebAppEntity)

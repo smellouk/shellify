@@ -145,12 +145,10 @@ class AppLockPasswordGuardTest {
     private fun buildAppSettingsVm(app: WebApp): AppSettingsViewModel {
         val getWebAppById = mockk<GetWebAppByIdUseCase>()
         coEvery { getWebAppById(app.id) } returns app
-        val saveWebApp = mockk<SaveWebAppUseCase>()
-        coEvery { saveWebApp(any<WebApp>()) } returns app.id
         return AppSettingsViewModel(
             appId = app.id,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = mockk(relaxed = true),
             deleteWebApp = mockk(relaxed = true),
             dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true),
             context = context,
@@ -179,6 +177,7 @@ class AppLockPasswordGuardTest {
             getWebAppById = mockk(relaxed = true),
             getWebAppByName = mockk<GetWebAppByNameUseCase>(relaxed = true),
             saveWebApp = saveWebApp,
+            updateWebApp = mockk(relaxed = true),
             getCategories = getCategories,
             analyzer = mockk<PwaAnalyzer>(relaxed = true),
             faviconFetcher = mockk<FaviconFetcher>(relaxed = true),

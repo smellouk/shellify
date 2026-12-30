@@ -505,6 +505,8 @@
     <string name="whats_new_changed_user_agent_body">Le choix fait dans les paramètres n\'avait aucun effet jusqu\'ici. Si un site s\'affiche autrement, changez l\'agent utilisateur dans les paramètres de l\'application.</string>
     <string name="whats_new_changed_tor_title">Tor pour toutes les applications GeckoView</string>
     <string name="whats_new_changed_tor_body">Dès que vous ouvrez une application Tor, vos autres applications GeckoView passent aussi par Tor, jusqu\'à la fermeture de Shellify. Elles peuvent être plus lentes.</string>
+    <string name="whats_new_changed_tor_privacy_title">Plus de confidentialité avec Tor</string>
+    <string name="whats_new_changed_tor_privacy_body">Deux corrections de confidentialité pour les applications Tor. Certaines vidéos n\'y sont plus lues.</string>
     <string name="whats_new_shared_sign_in_title">Connexion partagée</string>
     <string name="whats_new_shared_sign_in_body">Connectez-vous une seule fois pour toute une catégorie. Activez l\'option dans la catégorie et ses applications partagent leurs connexions. Toutes les autres restent séparées.</string>
     <string name="whats_new_downloads_title">Téléchargements et envois</string>
@@ -677,6 +679,7 @@
     <string name="webview_error_route_title">Shellify doit redémarrer</string>
     <string name="webview_error_route_body">Toutes les applications GeckoView partagent une seule connexion, et une autre application en utilise une différente. Rien n\'a été chargé. Cette application pourra s\'ouvrir après un redémarrage. Les autres applications web ouvertes se ferment, et leurs téléchargements et notifications en arrière-plan s\'arrêtent.</string>
     <string name="webview_error_route_restart">Redémarrer</string>
+    <string name="webview_error_route_busy">Shellify est encore occupé par une sauvegarde ou une installation. Réessayez dans un instant.</string>
     <string name="webview_tor_error_prefix">Erreur Tor : </string>
     <string name="webview_tor_error_chip">Tor a échoué</string>
     <string name="webview_tor_retry">Réessayer</string>

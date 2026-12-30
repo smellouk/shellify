@@ -52,6 +52,8 @@ object NotificationDelegateFactory {
                     }
                     return result
                 }
+                // This refuses everything else. For DRM it has to stay so in Tor and proxy apps: Android would
+                // go around their route for it (see GeckoRouting).
                 return GeckoResult.fromValue(GeckoSession.PermissionDelegate.ContentPermission.VALUE_PROMPT)
             }
         }

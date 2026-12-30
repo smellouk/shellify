@@ -384,6 +384,8 @@
     <string name="whats_new_changed_user_agent_body">The choice in the settings had no effect before. If a website looks different, change the user agent in that app\'s settings.</string>
     <string name="whats_new_changed_tor_title">Tor for all GeckoView apps</string>
     <string name="whats_new_changed_tor_body">Once you open a Tor app, your other GeckoView apps use Tor too, until Shellify closes. They can be slower.</string>
+    <string name="whats_new_changed_tor_privacy_title">Better privacy in Tor apps</string>
+    <string name="whats_new_changed_tor_privacy_body">Tor apps got two privacy fixes. Some videos no longer play in them.</string>
     <string name="whats_new_shared_sign_in_title">Shared sign-in</string>
     <string name="whats_new_shared_sign_in_body">Sign in once for a whole category. Turn it on in the category, and its apps share their logins. All other apps stay separate.</string>
     <string name="whats_new_downloads_title">Downloads and uploads</string>
@@ -737,6 +739,7 @@
     <string name="webview_error_route_title">Shellify must restart</string>
     <string name="webview_error_route_body">All GeckoView apps share one connection, and another app is using a different one. Nothing was loaded. After a restart this app can open. Other open web apps close, and their downloads and background notifications stop.</string>
     <string name="webview_error_route_restart">Restart</string>
+    <string name="webview_error_route_busy">Shellify is still busy with a backup or an installation. Try again in a moment.</string>
     <string name="webview_tor_error_prefix">Tor error: </string>
     <string name="webview_tor_error_chip">Tor failed</string>
     <string name="webview_tor_retry">Retry</string>

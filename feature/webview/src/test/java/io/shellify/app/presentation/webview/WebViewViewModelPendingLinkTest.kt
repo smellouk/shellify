@@ -45,6 +45,9 @@ class WebViewViewModelPendingLinkTest {
     private val app = WebApp(id = 1L, name = "App", url = HOME, lockType = LockType.NONE)
     private val repository = mockk<WebAppRepository>(relaxed = true) {
         coEvery { getById(1L) } returns app
+        coEvery { update(any(), any()) } coAnswers {
+            getById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { save(it) }
+        }
     }
     private val torApp = app.copy(useTor = true)
 
@@ -471,6 +474,20 @@ class WebViewViewModelPendingLinkTest {
         runCurrent()
         assertEquals(listOf(LINK, HOME), loaded)
         after.cancel()
+    }
+
+    @Test
+    fun `link opened through Tor does not reach the session without Tor`() = scope.runTest {
+        val vm = createViewModel(torApp)
+        torState.value = TorState.Ready
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(torApp)
+        runCurrent()
+        assertEquals(listOf(LINK), loaded)
+        vm.onPartitionLeft()
+
+        assertNull(vm.linkForNextSession)
+        activity.cancel()
     }
 
     @Test

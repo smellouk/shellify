@@ -49,7 +49,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 
 `GetWebApps`, `GetWebAppById`, `SaveWebApp`, `UpdateWebApp`, `DeleteAllApps`, `GetCategories`, `SaveCategory`, `DeleteCategory`, and several more: each wrapping a single repository operation to keep features thin.
 
-`UpdateWebAppUseCase` changes single settings of the stored app and keeps the rest. Use it instead of `SaveWebAppUseCase` wherever the app in memory may be older than the stored one. It saves nothing when the app is not stored.
+`UpdateWebAppUseCase` changes single settings of the stored app and keeps the rest. Use it for every change to an existing app, and `SaveWebAppUseCase` only for new ones: a screen may hold a copy from before a proxy or Tor was set, and saving that copy whole would remove it. Reading and saving are one step (`WebAppRepository.update()`). It saves nothing when the app is not stored.
 
 `ObserveWebAppUseCase` follows one stored app. It emits null once the app is deleted, so an open app can stop at once.
 

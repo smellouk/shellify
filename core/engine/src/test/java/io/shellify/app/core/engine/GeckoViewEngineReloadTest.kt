@@ -3,6 +3,7 @@ package io.shellify.app.core.engine
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
@@ -102,9 +103,42 @@ class GeckoViewEngineReloadTest {
     @Test
     fun aPlainApp_loadsNothing_whileTheProcessBelongsToAProxy() {
         every { routing.enterDirect() } returns false
+        refuse(RouteEntry.TAKEN)
 
         assertEquals(GeckoViewEngine.ERROR_ROUTE_TAKEN, codeOf(WebApp(name = "App", url = LINK)))
         verify(exactly = 0) { session.open(any()) }
+    }
+
+    @Test
+    fun aPlainApp_opensAsSoonAsAReservedRouteIsLeft() {
+        var onReady: ((RouteEntry) -> Unit)? = null
+        every { routing.enterDirect() } returns false
+        every { routing.enter(GeckoRoute.Direct, any()) } answers { onReady = secondArg() }
+        every { session.isOpen } returns false
+        engine.set("lastApp", WebApp(name = "App", url = LINK))
+
+        engine.loadUrl(LINK)
+        verify(exactly = 0) { session.open(any()) }
+        checkNotNull(onReady).invoke(RouteEntry.READY)
+
+        verifyOrder {
+            session.open(any())
+            session.loadUri(LINK)
+        }
+    }
+
+    @Test
+    fun aPlainApp_opensItsSession_ifAnotherAppHasLeftTheReservedRoute() {
+        every { routing.enterDirect() } returns true
+        every { session.isOpen } returns false
+        engine.set("lastApp", WebApp(name = "App", url = LINK))
+
+        engine.loadUrl(LINK)
+
+        verifyOrder {
+            session.open(any())
+            session.loadUri(LINK)
+        }
     }
 
     @Test
@@ -125,6 +159,35 @@ class GeckoViewEngineReloadTest {
 
         verify(exactly = 0) { session.loadUri(any<String>()) }
         verify(exactly = 0) { session.reload() }
+    }
+
+    @Test
+    fun anAppWithARoute_takesItAsSoonAsTheRuntimeExists() {
+        // The rest of the view needs a native Gecko and fails here.
+        runCatching { engine.createView(mockk(relaxed = true), WebApp(name = "Tor", url = LINK, useTor = true), mockk(relaxed = true)) }
+
+        verifyOrder {
+            engineManager.getRuntime()
+            routing.reserve(GeckoRoute.Tor)
+        }
+        verify(exactly = 0) { routing.enterDirect() }
+        verify(exactly = 0) { session.open(any()) }
+    }
+
+    @Test
+    fun aClosedEngine_loadsNothing_evenIfItsRouteIsReadyOnlyNow() {
+        var onReady: ((RouteEntry) -> Unit)? = null
+        every { routing.enter(any(), any()) } answers { onReady = secondArg() }
+        engine.set("lastApp", WebApp(name = "Tor", url = LINK, useTor = true))
+        engine.loadUrl(LINK)
+
+        engine.destroy()
+        checkNotNull(onReady).invoke(RouteEntry.READY)
+        engine.reload()
+
+        verify { session.close() }
+        verify(exactly = 0) { session.open(any()) }
+        verifyCalls(loads = 0, reloads = 0)
     }
 
     private companion object {

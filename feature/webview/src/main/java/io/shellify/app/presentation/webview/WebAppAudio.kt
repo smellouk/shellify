@@ -34,6 +34,8 @@ internal class WebAppAudio(
 
     /** Takes over the settings as saved now, or null for a deleted app. Turning the option on waits for the next visit. */
     fun onAppChanged(stored: WebApp?) {
+        // The engine is gone, but its activity may stay until the user returns.
+        if (isClosed) return
         if (stored == null) {
             silenceDeletedApp()
             return
@@ -54,8 +56,6 @@ internal class WebAppAudio(
         while (engine.closeTopPopup()) Unit
         engine.loadUrl(BLANK_PAGE)
     }
-
-    fun stop() = controller.stop(this)
 
     /** To be called before the engine is destroyed. */
     fun close() {

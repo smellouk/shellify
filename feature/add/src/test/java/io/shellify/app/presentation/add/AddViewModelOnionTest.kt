@@ -84,6 +84,7 @@ class AddViewModelOnionTest {
         getWebAppById = getWebAppById,
         getWebAppByName = getWebAppByName,
         saveWebApp = saveWebApp,
+        updateWebApp = mockk(relaxed = true),
         getCategories = getCategories,
         analyzer = analyzer,
         faviconFetcher = faviconFetcher,

@@ -24,7 +24,7 @@ Both panels live in the same module because they share the same `core:*` depende
 ```kotlin
 class AppSettingsViewModel(
     private val getWebAppById: GetWebAppById,
-    private val saveWebApp: SaveWebApp,
+    private val updateWebApp: UpdateWebApp,
     private val deleteWebApp: DeleteWebApp,
     private val clearIsolatedData: ClearIsolatedData,
     private val createShortcut: CreateShortcut,
@@ -34,10 +34,10 @@ class AppSettingsViewModel(
 
 | Toggle / Action | Use case / Manager called |
 |---|---|
-| Fullscreen | `saveWebApp(app.copy(fullscreen = !fullscreen))` |
-| Ad-block | `saveWebApp(app.copy(adBlockEnabled = !adBlockEnabled))` |
-| Translation enabled | `saveWebApp(app.copy(translationConfig = ...))` |
-| Lock type (NONE / PASSWORD / SYSTEM) | `securityManager.setLockType(webAppId, lockType)` + `saveWebApp` |
+| Fullscreen | `updateWebApp(appId) { it.copy(isFullscreen = ...) }`: only this field of the stored app changes, so a copy that is out of date cannot undo other settings |
+| Ad-block | `updateWebApp(appId) { it.copy(adBlockEnabled = ...) }` |
+| Translation enabled | `updateWebApp(appId) { it.copy(translateEnabled = ...) }` |
+| Lock type (NONE / PASSWORD / SYSTEM) | `securityManager.setLockType(webAppId, lockType)` + `updateWebApp` |
 | User-agent mode | `setUaMode(mode)`; `null` follows the global default |
 | Clear isolated data | `clearIsolatedData(webAppId)` |
 | Create shortcut | `createShortcut(webApp)` |
@@ -208,7 +208,7 @@ Reached from the top-bar overflow menu on `HomeScreen`.
 graph LR
     subgraph App Settings
         ASS[AppSettingsScreen]
-        ASS -->|fullscreen toggle| SWA[SaveWebApp]
+        ASS -->|fullscreen toggle| SWA[UpdateWebApp]
         ASS -->|adblock toggle| SWA
         ASS -->|lock type| SM[SecurityManager]
         ASS -->|clear data| CID[ClearIsolatedData]

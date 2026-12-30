@@ -20,7 +20,7 @@ import io.shellify.app.core.shortcut.SvgIconRenderer
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -58,7 +58,7 @@ data class ShortcutsUiState(
 class ShortcutsViewModel(
     private val context: Context,
     private val getWebApps: GetWebAppsUseCase,
-    private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     private val analyzer: PwaAnalyzer,
     private val faviconFetcher: FaviconFetcher,
     private val simpleIconsManager: SimpleIconsManager,
@@ -156,9 +156,7 @@ class ShortcutsViewModel(
             val iconUrl = runCatching { analyzer.analyze(app.url, route, app.allowHttp).bestIconUrl(app.url) }.getOrNull()
             faviconFetcher.fetch(iconUrl, app.url, app.isolationId, route, app.allowHttp)
         } ?: return IconRefreshState.Error
-        // The request may have taken long enough to change the app's settings, which must not be undone.
-        val updated = (readAgain(app) ?: return IconRefreshState.Error).copy(iconSource = IconSource.Path(path))
-        saveWebApp(updated)
+        val updated = updateWebApp(app.id) { it.copy(iconSource = IconSource.Path(path)) } ?: return IconRefreshState.Error
         val bitmap = ShortcutIconBuilder.build(context, updated)
         PwaShortcutManager.changeIcon(context, updated, item.label, bitmap)
         return IconRefreshState.Success
@@ -211,8 +209,7 @@ class ShortcutsViewModel(
                 isolationId = item.app.isolationId,
                 existingIconPath = item.app.iconPath,
             ) ?: return@launch
-            val updated = item.app.copy(iconSource = iconSource)
-            saveWebApp(updated)
+            val updated = updateWebApp(item.app.id) { it.copy(iconSource = iconSource) } ?: return@launch
             val bitmap = ShortcutIconBuilder.build(context, updated)
             PwaShortcutManager.changeIcon(context, updated, item.label, bitmap)
             load()
@@ -225,8 +222,7 @@ class ShortcutsViewModel(
         }.getOrNull() ?: return@launch
         val scaled = ShortcutIconBuilder.scaleCentered(bitmap)
         val path = saveBitmap(item.app, scaled) ?: return@launch
-        val updated = item.app.copy(iconSource = IconSource.Path(path))
-        saveWebApp(updated)
+        val updated = updateWebApp(item.app.id) { it.copy(iconSource = IconSource.Path(path)) } ?: return@launch
         PwaShortcutManager.changeIcon(context, updated, item.label, scaled)
         load()
     }
@@ -248,7 +244,7 @@ class ShortcutsViewModel(
     fun confirmRemove() {
         val item = _state.value.removeTarget ?: return
         PwaShortcutManager.removeShortcut(context, item.app)
-        viewModelScope.launch { saveWebApp(item.app.copy(hasLauncherShortcut = false)) }
+        viewModelScope.launch { updateWebApp(item.app.id) { it.copy(hasLauncherShortcut = false) } }
         _state.update { s ->
             s.copy(
                 removeTarget = null,
@@ -265,7 +261,7 @@ class ShortcutsViewModel(
 
     fun createShortcut(app: WebApp) {
         PwaShortcutManager.createShortcut(context, app)
-        viewModelScope.launch { saveWebApp(app.copy(hasLauncherShortcut = true)) }
+        viewModelScope.launch { updateWebApp(app.id) { it.copy(hasLauncherShortcut = true) } }
         _state.update { it.copy(showAddSheet = false) }
         load()
     }
@@ -273,7 +269,7 @@ class ShortcutsViewModel(
     fun deleteAllShortcuts() = viewModelScope.launch(Dispatchers.IO) {
         getWebApps().first().forEach { app ->
             PwaShortcutManager.removeShortcut(context, app)
-            saveWebApp(app.copy(hasLauncherShortcut = false))
+            updateWebApp(app.id) { it.copy(hasLauncherShortcut = false) }
         }
         load()
     }

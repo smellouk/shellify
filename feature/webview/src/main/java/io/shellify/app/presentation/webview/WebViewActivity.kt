@@ -347,7 +347,8 @@ class WebViewActivity : FragmentActivity() {
         val factory = WebViewViewModel.Factory(pwaApp, app, requestedIsolationId)
         viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
         if (appId != -1L && webAppOverride == null) {
-            if (viewModel.hasLeftPartition(SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito, pwaApp.customProxy))) {
+            val current = SessionPartition(resolvedIsolationId, pwaApp.alwaysIncognito, pwaApp.useTor, pwaApp.customProxy)
+            if (viewModel.hasLeftPartition(current)) {
                 // Survived a recreation, but belongs to the old partition: end that session for real.
                 // The link it showed, or was still to show, moves on to the new session.
                 launchLink = launchLink ?: viewModel.linkForNextSession
@@ -357,7 +358,6 @@ class WebViewActivity : FragmentActivity() {
                 viewModel = ViewModelProvider(this, factory)[WebViewViewModel::class.java]
             }
             if (restartForRoute(app, pwaApp, appId)) return
-            restartWhenPartitionChanges(app, appId)
         }
         viewModel.onEngineCreated(launchLink)
         // Read it back: after an activity recreation the surviving ViewModel keeps its own partition.
@@ -543,6 +543,8 @@ class WebViewActivity : FragmentActivity() {
         // Track that this Activity is actively showing the app, used by BackgroundNotificationService
         // to avoid creating a competing GeckoSession for the same appId (T-06-30).
         if (appId != -1L) (application as? WebViewServiceProvider)?.registerActiveApp(appId)
+        // Last: it closes the engine, which must exist by then.
+        if (appId != -1L && webAppOverride == null) restartWhenPartitionChanges(app, appId)
     }
 
     private fun addPermissionDialogOverlay(app: WebViewServiceProvider) {
@@ -1347,15 +1349,25 @@ class WebViewActivity : FragmentActivity() {
      *
      * The change is usually made while this activity is in the background. The page is hidden right
      * then, so that reopening the app never shows the old session, or a locked app before its lock.
+     * The session is closed right then too: until the user returns, which may be never, it would go on
+     * talking to the site with the old login, or around the Tor or proxy that was just switched on.
      */
     private fun restartWhenPartitionChanges(app: WebViewServiceProvider, appId: Long) {
         lifecycleScope.launch {
             app.observeSessionPartition(appId).filterNotNull().first { viewModel.hasLeftPartition(it) }
             findViewById<View>(android.R.id.content).visibility = View.INVISIBLE
             viewModel.onPartitionLeft()
-            audio.stop()
+            closeEngine()
             lifecycle.withStarted { recreate() }
         }
+    }
+
+    private fun closeEngine() {
+        // Also if it plays: sound must not keep a session on a route that the app has left.
+        audio.close()
+        fileChooser.cancelPending()
+        engine.getView()?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        engine.destroy()
     }
 
     @Suppress("DEPRECATION")
@@ -1426,13 +1438,18 @@ class WebViewActivity : FragmentActivity() {
             viewModel.uiState.value.app?.let {
                 // Never for incognito: the service would reopen the site in the app's persistent partition.
                 it.notificationPermission == NotificationPermission.GRANTED && !it.alwaysIncognito
-            } == true &&
-            (application as? WebViewServiceProvider)?.torExit?.isExiting != true
+            } == true && !isProcessEnding()
         ) {
             val svcIntent = android.content.Intent(this, BackgroundNotificationService::class.java)
                 .apply { putExtra(BackgroundNotificationService.EXTRA_APP_ID, appId) }
             startForegroundService(svcIntent)
         }
+    }
+
+    // A service started now would come back in the new process, and could take the route of the app that needs it.
+    private fun isProcessEnding(): Boolean {
+        val provider = application as? WebViewServiceProvider ?: return false
+        return provider.torExit.isExiting || provider.processRestart.isRestarting
     }
 
     override fun onResume() {

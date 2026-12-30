@@ -99,6 +99,23 @@ class TorManagerTest {
     }
 
     @Test
+    fun `T3b - a Tor app that is closed while it is still connecting takes the daemon with it`() = testScope.runTest {
+        val manager = buildManager()
+        routing.reserve(GeckoRoute.Tor)
+        manager.ensureStarted(session)
+        runCurrent()
+        assertEquals(TorState.Connecting, manager.torState.value)
+
+        manager.release(session)
+        runCurrent()
+
+        assertEquals(TorState.Stopped, manager.torState.value)
+        assertFalse(manager.isSharedByAllApps.value)
+        assertEquals(RouteEntry.READY, routing.enter(GeckoRoute.Direct))
+        assertEquals(5, prefs.values["network.proxy.type"])
+    }
+
+    @Test
     fun `T4 - a new identity replaces the daemon and stays on Tor meanwhile`() = testScope.runTest {
         val manager = startedManager()
         assertTrue(routing.enterTor())

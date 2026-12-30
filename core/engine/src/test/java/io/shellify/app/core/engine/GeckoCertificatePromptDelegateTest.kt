@@ -9,7 +9,8 @@ import io.mockk.unmockkStatic
 import io.mockk.verify
 import io.shellify.app.core.clientcert.ClientCertificate
 import io.shellify.app.core.clientcert.ClientCertificateRequest
-import io.shellify.app.domain.model.ProxyLogin
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -27,7 +28,7 @@ import java.time.Duration
 @Config(sdk = [34], application = Application::class)
 class GeckoCertificatePromptDelegateTest {
 
-    private var login: ProxyLogin? = ProxyLogin("me", "secret")
+    private var proxy: CustomProxy? = CustomProxy(ProxyType.HTTP, "proxy.home", 3128, "me", "secret")
     private val errors = mutableListOf<Int>()
     private val requests = mutableListOf<ClientCertificateRequest>()
     private val callback = object : BrowserEngineCallback by mockk(relaxed = true) {
@@ -39,7 +40,7 @@ class GeckoCertificatePromptDelegateTest {
             errors += errorCode
         }
     }
-    private val delegate = GeckoCertificatePromptDelegate(callback) { login }
+    private val delegate = GeckoCertificatePromptDelegate(callback) { proxy }
     private val prompt = prompt(isComplete = false)
 
     @Test
@@ -169,13 +170,24 @@ class GeckoCertificatePromptDelegateTest {
 
     @Test
     fun `a proxy that wants a login the app does not have is reported`() {
-        login = null
+        proxy = proxy?.copy(username = null, password = null)
         val question = question(AuthOptions.Flags.PROXY)
 
         delegate.onAuthPrompt(mockk(), question)
 
         verify(exactly = 1) { question.dismiss() }
         assertEquals(listOf(GeckoViewEngine.ERROR_PROXY_LOGIN), errors)
+    }
+
+    @Test
+    fun `a proxy of the device that wants a login is left to Gecko`() {
+        proxy = null
+        val question = question(AuthOptions.Flags.PROXY)
+
+        assertNull(delegate.onAuthPrompt(mockk(), question))
+
+        verify(exactly = 0) { question.dismiss() }
+        assertEquals(emptyList<Int>(), errors)
     }
 
     private fun question(flags: Int): AuthPrompt {

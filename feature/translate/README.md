@@ -4,7 +4,7 @@
 
 ## Overview
 
-`feature:translate` is a focused single-screen module for configuring the per-app translation feature. Users enable or disable automatic translation for a specific `WebApp` and select one of 16 supported target languages. Changes are persisted immediately via the `SaveWebApp` use case so `feature:webview` picks them up on the next session.
+`feature:translate` is a focused single-screen module for configuring the per-app translation feature. Users enable or disable automatic translation for a specific `WebApp` and select one of 16 supported target languages. Changes are persisted immediately via the `UpdateWebApp` use case so `feature:webview` picks them up on the next session.
 
 ## Purpose
 
@@ -20,15 +20,15 @@
 ```kotlin
 class TranslateConfigViewModel(
     private val getWebAppById: GetWebAppById,
-    private val saveWebApp: SaveWebApp,
+    private val updateWebApp: UpdateWebApp,
 ) : ViewModel()
 ```
 
 | Responsibility | Detail |
 |---|---|
 | Load config | `init { getWebAppById(webAppId) }` → populates `uiState` with current `translationConfig` |
-| Toggle enabled | `toggleTranslation(enabled: Boolean)` → `saveWebApp(app.copy(translationConfig = config.copy(enabled = enabled)))` |
-| Select language | `selectLanguage(language: TranslateLanguage)` → `saveWebApp(...)` |
+| Toggle enabled | `toggleTranslation(enabled: Boolean)` → `updateWebApp(appId) { ... }` |
+| Select language | `selectLanguage(language: TranslateLanguage)` → `updateWebApp(appId) { ... }` |
 | Save + navigate | `save()` → emits `NavigateBack` effect after persisting |
 
 ### `TranslateConfigScreen`
@@ -97,7 +97,7 @@ flowchart LR
     TCS -->|language selected| VM_lang[TranslateConfigViewModel\n.selectLanguage]
     TCS -->|back / save| VM_save[TranslateConfigViewModel\n.save]
 
-    VM_toggle --> SWA[SaveWebApp\nuse case]
+    VM_toggle --> SWA[UpdateWebApp\nuse case]
     VM_lang --> SWA
     VM_save --> SWA
 
@@ -109,6 +109,6 @@ flowchart LR
 ## Configuration
 
 - **Language list**: the 16 supported languages are defined in the `TranslateLanguage` enum in `core:domain`. To add a new language, extend the enum there and the radio list in `TranslateConfigScreen` will pick it up automatically via `TranslateLanguage.entries`.
-- **Auto-save vs explicit save**: the current implementation saves on every toggle and language selection change (no "Cancel" path). If an explicit save/cancel pattern is needed, buffer changes in a local `MutableStateFlow` and only call `saveWebApp` when the user taps Save.
+- **Auto-save vs explicit save**: the current implementation saves on every toggle and language selection change (no "Cancel" path). If an explicit save/cancel pattern is needed, buffer changes in a local `MutableStateFlow` and only call `updateWebApp` when the user taps Save.
 - **Source language detection**: source language detection is performed at runtime by `TranslateBridge` in `feature:webview` using the page's `<html lang>` attribute or ML Kit language ID. `feature:translate` does not perform any detection; it only stores the target preference.
 - **No network in this module**: translation itself is done client-side (via `core:translate`'s bridge). This module touches only DataStore and Room through the use case layer.

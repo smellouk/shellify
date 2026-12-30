@@ -53,7 +53,7 @@ class SharedSpaceWhileOpenE2ETest {
             }
         }
         LocalTestServer.Response(
-            body = "<title>Login</title><script>fetch('$FINISHED')</script>".toByteArray(),
+            body = "<title>Login</title><script>fetch('$FINISHED'); setInterval(() => fetch('$TICK'), 500)</script>".toByteArray(),
             headers = headers,
         )
     }
@@ -90,6 +90,12 @@ class SharedSpaceWhileOpenE2ETest {
 
     @Test
     fun geckoView_recreatedAfterToggle_changesSession() = recreatedAfterToggleChangesSession(EngineType.GECKOVIEW)
+
+    @Test
+    fun systemWebView_sharingToggledInBackground_stopsAtOnce() = sharingToggledInBackgroundStopsAtOnce(EngineType.SYSTEM_WEBVIEW)
+
+    @Test
+    fun geckoView_sharingToggledInBackground_stopsAtOnce() = sharingToggledInBackgroundStopsAtOnce(EngineType.GECKOVIEW)
 
     @Test
     fun systemWebView_unrelatedChange_keepsThePageOpen() = unrelatedChangeKeepsThePageOpen(EngineType.SYSTEM_WEBVIEW)
@@ -185,6 +191,26 @@ class SharedSpaceWhileOpenE2ETest {
             waitUntil("must be recreated in the background") { scenario.instanceId() != before }
             scenario.moveToState(Lifecycle.State.RESUMED)
             assertNull("The shared login must not follow the app", scenario.awaitLogin(saved.isolationId))
+        }
+    }
+
+    /** Until the user returns, the old session would go on with the old login, or without the new proxy. */
+    private fun sharingToggledInBackgroundStopsAtOnce(engine: EngineType) {
+        val category = saveCategory("Shared", sharedSpace = true)
+        val saved = saveApp(engine, category.id)
+
+        launch(saved).use { scenario ->
+            scenario.awaitLogin(category.sharedIsolationId)
+            scenario.moveToState(Lifecycle.State.CREATED)
+            assertNotNull("The page must be running", server.awaitRequest("GET", TICK, timeoutSeconds = LOAD_SECONDS))
+
+            runBlocking { app.saveCategory(category.copy(sharedSpace = false)) }
+            waitUntil("the page must be hidden") { scenario.isContentHidden() }
+
+            // Requests that were already on their way may still arrive.
+            Thread.sleep(SETTLE_MS)
+            server.clearRequests()
+            assertNull("The old page must be gone", server.awaitRequest("GET", TICK, timeoutSeconds = QUIET_SECONDS))
         }
     }
 
@@ -334,6 +360,8 @@ class SharedSpaceWhileOpenE2ETest {
     private companion object {
         const val LOGIN = "login"
         const val FINISHED = "/finished"
+        const val TICK = "/tick"
+        const val SETTLE_MS = 2_000L
         const val LOAD_SECONDS = 30L
         const val QUIET_SECONDS = 5L
         const val TIMEOUT_MS = 30_000L

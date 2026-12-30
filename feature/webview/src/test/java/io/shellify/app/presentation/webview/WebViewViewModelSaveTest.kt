@@ -155,6 +155,8 @@ class WebViewViewModelSaveTest {
 
         override suspend fun getById(id: Long): WebApp? = stored
 
+        override suspend fun update(id: Long, change: (WebApp) -> WebApp): WebApp? = getById(id)?.let(change)?.also { save(it) }
+
         override suspend fun save(app: WebApp): Long {
             if (isFirstSaveSlow) {
                 isFirstSaveSlow = false

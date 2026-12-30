@@ -24,6 +24,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.core.ui.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ class AppSettingsViewModelProxyTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val getWebAppById = mockk<GetWebAppByIdUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val deleteWebApp = mockk<DeleteWebAppUseCase>()
     private val dataCleaner = mockk<IsolatedDataCleaner>(relaxed = true)
     private val context = mockk<Context>(relaxed = true)
@@ -80,6 +82,10 @@ class AppSettingsViewModelProxyTest {
         Dispatchers.setMain(dispatcher)
         every { simpleIconsManager.state } returns MutableStateFlow(SimpleIconsState.NotImported)
         coEvery { saveWebApp(any()) } returns 1L
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebAppById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
         coEvery { deleteWebApp(any()) } returns Unit
         every { passwordManager.passwordHash } returns MutableStateFlow(null)
         every { context.getSystemService(Context.NOTIFICATION_SERVICE) } returns mockk<NotificationManager>(relaxed = true)
@@ -92,7 +98,7 @@ class AppSettingsViewModelProxyTest {
         viewModel = AppSettingsViewModel(
             appId = 1L,
             getWebAppById = getWebAppById,
-            saveWebApp = saveWebApp,
+            updateWebApp = updateWebApp,
             deleteWebApp = deleteWebApp,
             dataCleaner = dataCleaner,
             context = context,
@@ -127,6 +133,39 @@ class AppSettingsViewModelProxyTest {
         coVerify(exactly = 1) { saveWebApp(match { !it.useTor && it.customProxy == saved }) }
         assertNull(state.proxyForm)
         assertEquals(listOf<AppSettingsCommand>(AppSettingsCommand.ShowMessage(R.string.settings_proxy_replaced_tor)), messages)
+    }
+
+    @Test
+    fun `a screen from before the proxy was set changes only its own setting`() = runTest {
+        load(testApp)
+        val newer = testApp.copy(customProxy = proxy, adBlockEnabled = !testApp.adBlockEnabled)
+        coEvery { getWebAppById(1L) } returns newer
+
+        viewModel.setName("Renamed")
+        coVerify(exactly = 1) { saveWebApp(newer.copy(name = "Renamed")) }
+
+        // The switch goes where the user saw it go.
+        viewModel.toggleAdBlock()
+        coVerify(exactly = 1) { saveWebApp(newer.copy(adBlockEnabled = state.app!!.adBlockEnabled)) }
+        assertEquals(!testApp.adBlockEnabled, state.app!!.adBlockEnabled)
+    }
+
+    @Test
+    fun `the background audio switch keeps a proxy or Tor that the screen does not know yet`() = runTest {
+        listOf(testApp.copy(customProxy = proxy), testApp.copy(useTor = true)).forEach { newer ->
+            load(testApp)
+            coEvery { getWebAppById(1L) } returns newer
+            viewModel.toggleBackgroundAudio()
+            coVerify(exactly = 1) { saveWebApp(newer.copy(backgroundAudioEnabled = true)) }
+        }
+    }
+
+    @Test
+    fun `turning Tor on removes a proxy that the screen does not know yet`() = runTest {
+        load(testApp)
+        coEvery { getWebAppById(1L) } returns testApp.copy(customProxy = proxy)
+        viewModel.toggleUseTor()
+        coVerify(exactly = 1) { saveWebApp(match { it.useTor && it.customProxy == null }) }
     }
 
     @Test

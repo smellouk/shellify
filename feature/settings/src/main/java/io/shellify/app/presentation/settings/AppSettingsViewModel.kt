@@ -35,7 +35,7 @@ import io.shellify.app.domain.usecase.ExportNetworkLogsUseCase
 import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetNetworkLogUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
-import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import io.shellify.core.ui.R
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -89,7 +89,7 @@ data class AppSettingsUiState(
 class AppSettingsViewModel(
     private val appId: Long,
     private val getWebAppById: GetWebAppByIdUseCase,
-    private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     private val deleteWebApp: DeleteWebAppUseCase,
     private val dataCleaner: IsolatedDataCleaner,
     private val context: Context,
@@ -162,11 +162,17 @@ class AppSettingsViewModel(
         }
     }
 
+    /** Changes the shown app and, separately, the stored one, whose other settings may be newer by now. */
     fun update(transform: (WebApp) -> WebApp) {
         val app = _state.value.app ?: return
-        val updated = transform(app)
-        _state.update { it.copy(app = updated) }
-        viewModelScope.launch { saveWebApp(updated) }
+        _state.update { it.copy(app = transform(app)) }
+        viewModelScope.launch { updateWebApp(appId, transform) }
+    }
+
+    /** What a switch changes to depends on what it shows, not on what is stored by now. */
+    private fun flip(transform: WebApp.(shown: WebApp) -> WebApp) {
+        val shown = _state.value.app ?: return
+        update { it.transform(shown) }
     }
 
     fun setName(name: String) = update { it.copy(name = name) }
@@ -206,18 +212,18 @@ class AppSettingsViewModel(
         }
     }
 
-    fun toggleFullscreen() = update { it.copy(isFullscreen = !it.isFullscreen) }
-    fun toggleAdBlock() = update { it.copy(adBlockEnabled = !it.adBlockEnabled) }
-    fun toggleTranslate() = update { it.copy(translateEnabled = !it.translateEnabled) }
-    fun toggleControlCenter() = update { it.copy(showControlCenter = !it.showControlCenter) }
-    fun toggleSwipeToRefresh() = update { it.copy(swipeToRefreshEnabled = !it.swipeToRefreshEnabled) }
-    fun toggleBackgroundAudio() = update { it.copy(backgroundAudioEnabled = !it.backgroundAudioEnabled) }
+    fun toggleFullscreen() = flip { copy(isFullscreen = !it.isFullscreen) }
+    fun toggleAdBlock() = flip { copy(adBlockEnabled = !it.adBlockEnabled) }
+    fun toggleTranslate() = flip { copy(translateEnabled = !it.translateEnabled) }
+    fun toggleControlCenter() = flip { copy(showControlCenter = !it.showControlCenter) }
+    fun toggleSwipeToRefresh() = flip { copy(swipeToRefreshEnabled = !it.swipeToRefreshEnabled) }
+    fun toggleBackgroundAudio() = flip { copy(backgroundAudioEnabled = !it.backgroundAudioEnabled) }
 
     // ── Privacy ───────────────────────────────────────────────────────────────
 
-    fun toggleAlwaysIncognito() = update { it.copy(alwaysIncognito = !it.alwaysIncognito) }
-    fun toggleTrackerBlocking() = update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }
-    fun toggleAllowHttp() = update { it.copy(allowHttp = !it.allowHttp) }
+    fun toggleAlwaysIncognito() = flip { copy(alwaysIncognito = !it.alwaysIncognito) }
+    fun toggleTrackerBlocking() = flip { copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }
+    fun toggleAllowHttp() = flip { copy(allowHttp = !it.allowHttp) }
     fun setTranslateTarget(lang: TranslateLanguage) =
         update { it.copy(translateTarget = lang) }
 
@@ -232,7 +238,7 @@ class AppSettingsViewModel(
     fun toggleUseTor() {
         val app = _state.value.app ?: return
         val isProxyReplaced = !app.useTor && app.customProxy != null
-        changeRoute { it.copy(useTor = !it.useTor, customProxy = it.customProxy.takeUnless { isProxyReplaced }) }
+        changeRoute { it.copy(useTor = !app.useTor, customProxy = it.customProxy.takeIf { app.useTor }) }
         if (isProxyReplaced) _commands.tryEmit(AppSettingsCommand.ShowMessage(R.string.settings_tor_replaced_proxy))
     }
 
@@ -278,7 +284,7 @@ class AppSettingsViewModel(
      * Enables or disables preserving the Tor circuit identity across sessions.
      * Only meaningful when [WebApp.useTor] is true.
      */
-    fun togglePreserveTorIdentity() = update { it.copy(preserveTorIdentity = !it.preserveTorIdentity) }
+    fun togglePreserveTorIdentity() = flip { copy(preserveTorIdentity = !it.preserveTorIdentity) }
 
     /**
      * Emits [AppSettingsCommand.NewTorIdentity] so the NavHost caller can invoke

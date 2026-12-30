@@ -25,7 +25,7 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 | `DatabaseDoctorImpl` | Checks the database for the recovery, gets out of a damaged one what can still be read, row by row, and repairs single rows. `RowRescue` keeps a row and sets only its unreadable values back to the default |
 | `WebAppEntity` | `@Entity(tableName = "web_apps")` with `@PrimaryKey` |
 | `CategoryEntity` | `@Entity(tableName = "categories")` with `@PrimaryKey`; `WebAppEntity` holds a `@ForeignKey` reference |
-| `WebAppDao` | `@Dao`: `getAll()`, `getAllAsFlow()`, `getById(id)`, `upsert(entity)`, `deleteById(id)` |
+| `WebAppDao` | `@Dao`: `getAll()`, `getAllAsFlow()`, `getById(id)`, `upsert(entity)`, `deleteById(id)`; `change(id) { }` reads and writes in one transaction |
 | `CategoryDao` | `@Dao`: same pattern as `WebAppDao` |
 | `WebAppMapper` | Maps `WebAppEntity` ↔ `WebApp` domain model |
 | `CategoryMapper` | Maps `CategoryEntity` ↔ `Category` domain model |

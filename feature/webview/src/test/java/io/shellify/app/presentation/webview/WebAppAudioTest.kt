@@ -82,6 +82,15 @@ class WebAppAudioTest {
     }
 
     @Test
+    fun `a closed page is left alone, whatever happens to its app`() {
+        audio.close()
+        audio.onAppChanged(app.copy(backgroundAudioEnabled = false))
+        audio.onAppChanged(null)
+        verify(exactly = 0) { engine.applyBackgroundAudio(any()) }
+        verify(exactly = 0) { engine.loadUrl(any()) }
+    }
+
+    @Test
     fun `uses the partition of its session and the one of the app`() {
         assertTrue(audio.usesPartition("cat_1"))
         assertTrue(audio.usesPartition("iso"))

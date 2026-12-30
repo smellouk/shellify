@@ -1,16 +1,19 @@
 package io.shellify.app.presentation.shortcut
 
 import android.content.Intent
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -28,6 +31,7 @@ class CreateShortcutViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val getWebApps = mockk<GetWebAppsUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>(relaxed = true)
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val result = mockk<Intent>()
     private val news = WebApp(id = 1L, name = "news", url = "https://news.test")
     private val mail = WebApp(id = 2L, name = "Mail", url = "https://mail.test")
@@ -37,13 +41,17 @@ class CreateShortcutViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         every { getWebApps() } returns MutableStateFlow(listOf(news, mail))
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebApps().first().find { it.id == firstArg() }?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
     }
 
     @After
     fun tearDown() = Dispatchers.resetMain()
 
     private fun newVm(answer: Intent? = result) =
-        CreateShortcutViewModel(getWebApps, saveWebApp, buildResult = { built += it; answer }, ioDispatcher = dispatcher)
+        CreateShortcutViewModel(getWebApps, updateWebApp, buildResult = { built += it; answer }, ioDispatcher = dispatcher)
 
     @Test
     fun `apps are listed by name whatever the case`() {
@@ -70,7 +78,7 @@ class CreateShortcutViewModelTest {
         vm.onAppPicked(mail)
         assertEquals(listOf(mail), built)
         assertEquals(listOf(CreateShortcutCommand.Finish(result)), vm.commands.replayCache)
-        coVerify(exactly = 1) { saveWebApp(mail.copy(hasLauncherShortcut = true)) }
+        coVerify(exactly = 1) { saveWebApp(match { it.id == mail.id && it.hasLauncherShortcut }) }
     }
 
     @Test
@@ -88,7 +96,7 @@ class CreateShortcutViewModelTest {
     @Test
     fun `a second tap while the shortcut is being made is ignored`() {
         val io = StandardTestDispatcher(dispatcher.scheduler)
-        val vm = CreateShortcutViewModel(getWebApps, saveWebApp, { built += it; result }, io)
+        val vm = CreateShortcutViewModel(getWebApps, updateWebApp, { built += it; result }, io)
         vm.onAppPicked(mail)
         vm.onAppPicked(news)
         io.scheduler.advanceUntilIdle()

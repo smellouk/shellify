@@ -6,8 +6,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.shellify.app.data.local.AppDatabase
 import io.shellify.app.data.local.dao.WebAppDao
 import io.shellify.app.util.FakeData
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -185,5 +188,26 @@ class WebAppDaoTest {
         dao.deleteById(id)
         val empty = dao.getAll().first()
         assertTrue("Expected empty after delete", empty.isEmpty())
+    }
+
+    // ─── Change ────────────────────────────────────────────────────────────────
+
+    @Test
+    fun change_atTheSameTime_losesNothing() = runTest {
+        val id = dao.insert(FakeData.webAppEntity(name = "", url = "https://a.com"))
+        withContext(Dispatchers.Default) {
+            repeat(CHANGES) { launch { dao.change(id) { it.copy(name = it.name + "x") } } }
+        }
+        assertEquals("x".repeat(CHANGES), dao.getById(id)!!.name)
+    }
+
+    @Test
+    fun change_ofAMissingApp_storesNothing() = runTest {
+        assertNull(dao.change(99L) { it.copy(name = "New") })
+        assertTrue(dao.getAll().first().isEmpty())
+    }
+
+    private companion object {
+        const val CHANGES = 50
     }
 }

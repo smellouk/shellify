@@ -72,15 +72,15 @@ class WebViewViewModelProxyTest {
     @Test
     fun `a session ends when any part of its proxy changes`() {
         val vm = newVm()
-        assertFalse(vm.hasLeftPartition(SessionPartition("private", isIncognito = false, customProxy = proxy.copy())))
+        assertFalse(vm.hasLeftPartition(SessionPartition("private", isIncognito = false, useTor = false, customProxy = proxy.copy())))
         listOf(null, proxy.copy(host = "other"), proxy.copy(port = 1), proxy.copy(password = "new"), proxy.copy(type = ProxyType.SOCKS5))
-            .forEach { assertTrue("$it", vm.hasLeftPartition(SessionPartition("private", isIncognito = false, customProxy = it))) }
+            .forEach { assertTrue("$it", vm.hasLeftPartition(SessionPartition("private", isIncognito = false, useTor = false, customProxy = it))) }
     }
 
     @Test
     fun `a session on the direct route ends when the app gets a proxy`() {
         val vm = newVm(app.copy(customProxy = null))
-        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false, customProxy = proxy)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false, useTor = false, customProxy = proxy)))
     }
 
     @Test

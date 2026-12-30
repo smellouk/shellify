@@ -341,7 +341,9 @@ class WebViewViewModelTest {
 
     @Test
     fun `saving an app that runs in a shared space keeps its private isolation id`() = runTest {
-        coEvery { repository.getById(1L) } returns app.copy(isolationId = "private")
+        coEvery { repository.update(1L, any()) } coAnswers {
+            secondArg<(WebApp) -> WebApp>()(app.copy(isolationId = "private")).also { repository.save(it) }
+        }
         val vm = newSharedVm()
         vm.onAdBlockChanged(true)
         coVerify(timeout = 2_000) { repository.save(match { it.isolationId == "private" }) }
@@ -375,17 +377,31 @@ class WebViewViewModelTest {
     @Test
     fun `a session has left its partition when the app resolves to another one`() {
         val vm = newSharedVm()
-        assertFalse(vm.hasLeftPartition(SessionPartition("cat_1", isIncognito = false)))
-        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false)))
-        assertTrue(vm.hasLeftPartition(SessionPartition("cat_2", isIncognito = false)))
-        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = true)))
+        assertFalse(vm.hasLeftPartition(SessionPartition("cat_1", isIncognito = false, useTor = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false, useTor = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("cat_2", isIncognito = false, useTor = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = true, useTor = false)))
     }
 
     @Test
     fun `an incognito session only leaves its partition when incognito is switched off`() {
         val vm = newSharedVm(app.copy(isolationId = "private", alwaysIncognito = true), sessionIsolationId = "ephemeral")
-        assertFalse(vm.hasLeftPartition(SessionPartition("private", isIncognito = true)))
-        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false)))
+        assertFalse(vm.hasLeftPartition(SessionPartition("private", isIncognito = true, useTor = false)))
+        assertTrue(vm.hasLeftPartition(SessionPartition("private", isIncognito = false, useTor = false)))
+    }
+
+    @Test
+    fun `a session leaves its partition when Tor is switched on or off, incognito or not`() {
+        listOf(false, true).forEach { incognito ->
+            listOf(false, true).forEach { tor ->
+                val vm = newSharedVm(
+                    app.copy(isolationId = "private", alwaysIncognito = incognito, useTor = tor),
+                    sessionIsolationId = if (incognito) "ephemeral" else "private",
+                )
+                assertFalse(vm.hasLeftPartition(SessionPartition("private", incognito, useTor = tor)))
+                assertTrue(vm.hasLeftPartition(SessionPartition("private", incognito, useTor = !tor)))
+            }
+        }
     }
 
     private fun newSharedVm(

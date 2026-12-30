@@ -109,6 +109,12 @@ class BackgroundNotificationService : Service() {
             return START_NOT_STICKY
         }
 
+        // Asked for just before the restart: Android would deliver a sticky command to the new process.
+        if ((application as? WebViewServiceProvider)?.processRestart?.isRestarting == true) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         // Whatever is still waiting for Tor was meant for the previous command.
         sessionJob?.cancel()
         isStarting = false
@@ -222,7 +228,12 @@ class BackgroundNotificationService : Service() {
         val webApp = provider.getWebAppById(appId) ?: return stopSelf()
         val userAgent = webApp.effectiveUaMode(provider.themeManager.defaultUaMode.first())
         val open = { openSession(provider, webApp, dispatcher, partition, userAgent) }
-        if (webApp.useTor) openTorSession(provider, webApp, open) else openOnRoute(provider, webApp, open)
+        // The route may have changed since the partition was read: then a new one follows. Until then Tor is safe, a proxy is not.
+        when {
+            webApp.useTor || partition.useTor -> openTorSession(provider, webApp, open)
+            webApp.customProxy != partition.customProxy -> Log.d(TAG, "The proxy of $appId has changed; waiting for its partition")
+            else -> openOnRoute(provider, webApp, open)
+        }
     }
 
     // Must be called on the main thread. The app stays closed if this process belongs to the route of another app.
@@ -268,7 +279,7 @@ class BackgroundNotificationService : Service() {
     }
 
     // Must be called on the main thread. The app itself keeps its private id, which also names its
-    // notification channel; only the session uses the one of the [partition].
+    // notification channel; only the session uses the one of [partition].
     private fun openSession(
         provider: WebViewServiceProvider,
         webApp: WebApp,
@@ -276,20 +287,19 @@ class BackgroundNotificationService : Service() {
         partition: SessionPartition,
         userAgent: UserAgentMode,
     ) {
-        val isolationId = partition.isolationId
-        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = isolationId))
+        val certificates = ClientCertificateSession.inBackground(webApp.copy(isolationId = partition.isolationId))
         val cb = buildCallback(webApp, dispatcher, provider.clientCertificates, certificates)
         val runtime = provider.geckoEngineManager.getRuntime()
         runtime.setWebNotificationDelegate(GeckoNotificationDelegate(cb))
 
         val settings = GeckoSessionSettings.Builder()
-            .contextId(isolationId)
+            .contextId(partition.isolationId)
             .useTrackingProtection(webApp.adBlockEnabled)
             .build()
         val session = sessionFactory(settings)
         session.settings.applyUserAgent(userAgent)
         // A site behind mTLS gets the remembered certificate. Nobody is here to choose another one.
-        session.promptDelegate = GeckoCertificatePromptDelegate(cb) { provider.geckoEngineManager.routing.proxyLogin }
+        session.promptDelegate = GeckoCertificatePromptDelegate(cb) { provider.geckoEngineManager.routing.appProxy }
         session.open(runtime)
         NotificationDelegateFactory.attach(session, cb)
         session.navigationDelegate = object : GeckoSession.NavigationDelegate {

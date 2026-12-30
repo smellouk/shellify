@@ -3,10 +3,13 @@ package io.shellify.app.presentation.translate
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.shellify.app.domain.model.CustomProxy
+import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -27,6 +30,7 @@ class TranslateConfigViewModelTest {
     private val dispatcher = UnconfinedTestDispatcher()
     private val getWebAppById = mockk<GetWebAppByIdUseCase>()
     private val saveWebApp = mockk<SaveWebAppUseCase>()
+    private val updateWebApp = mockk<UpdateWebAppUseCase>()
     private val testApp = WebApp(id = 1L, name = "Test", url = "https://test.com")
     private lateinit var viewModel: TranslateConfigViewModel
 
@@ -35,7 +39,11 @@ class TranslateConfigViewModelTest {
         Dispatchers.setMain(dispatcher)
         coEvery { getWebAppById(1L) } returns testApp
         coEvery { saveWebApp(any()) } returns 1L
-        viewModel = TranslateConfigViewModel(1L, getWebAppById, saveWebApp)
+        // Changes the stored app, as the real one does. What it stores is passed to saveWebApp.
+        coEvery { updateWebApp(any(), any()) } coAnswers {
+            getWebAppById(firstArg())?.let(secondArg<(WebApp) -> WebApp>())?.also { saveWebApp(it) }
+        }
+        viewModel = TranslateConfigViewModel(1L, getWebAppById, updateWebApp)
     }
 
     @After
@@ -83,8 +91,18 @@ class TranslateConfigViewModelTest {
     @Test
     fun `when app not found state has null app`() = runTest {
         coEvery { getWebAppById(99L) } returns null
-        val vm = TranslateConfigViewModel(99L, getWebAppById, saveWebApp)
+        val vm = TranslateConfigViewModel(99L, getWebAppById, updateWebApp)
         assertNull(vm.uiState.value.app)
         assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `a language chosen after the app got a proxy or Tor keeps both`() = runTest {
+        val proxy = CustomProxy(ProxyType.SOCKS5, "proxy.test", 1080)
+        listOf(testApp.copy(customProxy = proxy), testApp.copy(useTor = true)).forEach { newer ->
+            coEvery { getWebAppById(1L) } returns newer
+            viewModel.setLanguage(TranslateLanguage.GERMAN)
+            coVerify(exactly = 1) { saveWebApp(newer.copy(translateTarget = TranslateLanguage.GERMAN)) }
+        }
     }
 }

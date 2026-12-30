@@ -70,6 +70,9 @@ class LocalTestServer(
         }
     }
 
+    /** Forgets every request that came in so far. */
+    fun clearRequests() = requests.clear()
+
     override fun close() = socket.close()
 
     private fun serve(client: Socket) {

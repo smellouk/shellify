@@ -3,7 +3,6 @@ package io.shellify.app.core.engine
 import android.util.Log
 import androidx.annotation.MainThread
 import io.shellify.app.domain.model.CustomProxy
-import io.shellify.app.domain.model.ProxyLogin
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.WebApp
 import kotlinx.coroutines.CancellationException
@@ -89,19 +88,23 @@ class GeckoRouting internal constructor(
     // Main thread only. A proxy is named before its first setting is written, so no plain app slips in meanwhile.
     private var taken: GeckoRoute? = null
 
+    // Main thread only. Set while the process is only kept off the direct route for an app that has not come in
+    // yet; nothing is taken then, and any app may still decide.
+    private var reserved: GeckoRoute? = null
+
     private val _isTor = MutableStateFlow(false)
 
     /** Whether all Gecko traffic of this process goes through Tor. Never returns to false. */
     val isTor: StateFlow<Boolean> = _isTor.asStateFlow()
 
-    /** What the proxy of this process may be told when it asks who we are. */
+    /** The proxy of the app that this process belongs to, which may be told the login that is stored with it. */
     @get:MainThread
-    val proxyLogin: ProxyLogin? get() = (taken as? GeckoRoute.Proxy)?.proxy?.login
+    val appProxy: CustomProxy? get() = (taken as? GeckoRoute.Proxy)?.proxy
 
     /** States the direct route explicitly for a new runtime. */
     internal fun onRuntimeCreated() {
         scope.launch {
-            switching.withLock { if (!isTor.value && taken !is GeckoRoute.Proxy) switchTo(ProxyConfig.None) }
+            switching.withLock { if (!isTor.value && taken !is GeckoRoute.Proxy && reserved == null) switchTo(ProxyConfig.None) }
         }
     }
 
@@ -121,10 +124,11 @@ class GeckoRouting internal constructor(
 
     /**
      * Lets an app without a route of its own in. On false it must not even open a session: this process
-     * belongs to the proxy of another app.
+     * belongs to the proxy of another app, or leaves a route that is only [reserve]d, which [enter] waits for.
      */
     @MainThread
     fun enterDirect(): Boolean {
+        if (reserved != null) return false
         if (taken == null) taken = GeckoRoute.Direct
         return taken !is GeckoRoute.Proxy
     }
@@ -149,11 +153,50 @@ class GeckoRouting internal constructor(
         scope.launch(start = CoroutineStart.UNDISPATCHED) { onResult(ensure(route)) }
     }
 
+    /**
+     * For an app that has just started the runtime but is not unlocked yet, or waits for Tor: Gecko sends requests of
+     * its own from the start, and they must not go out directly. Does nothing if another app has decided the route.
+     * The app still has to [enter] before it opens anything. Until then nothing of it can be on its way, so another
+     * app may take the process back to the direct route, and nobody depends on Tor yet.
+     */
+    @MainThread
+    fun reserve(route: GeckoRoute) {
+        if (route == GeckoRoute.Direct || taken != null || isTor.value || reserved == route) return
+        reserved = route
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            switching.withLock { if (reserved == route) applyReservation(route) }
+        }
+    }
+
+    private suspend fun applyReservation(route: GeckoRoute) {
+        val proxy = when (route) {
+            GeckoRoute.Direct -> ProxyConfig.None
+            // Without the port: only [connectTo] knows whether our daemon still holds it, once Tor is entered.
+            GeckoRoute.Tor -> ProxyConfig.Socks5(TOR_HOST, NO_PORT)
+            is GeckoRoute.Proxy -> route.proxy.takeIf { it.isValid }?.toConfig() ?: ProxyConfig.None
+        }
+        // If not even that works, it stays reserved, and the next app has to try again before it gets in.
+        if (!leaveDirect(proxy) && returnToDirect()) reserved = null
+    }
+
+    private suspend fun dropReservation() {
+        if (reserved == null) return
+        take(if (returnToDirect()) GeckoRoute.Direct else UNUSABLE)
+    }
+
+    private fun take(route: GeckoRoute) {
+        taken = route
+        reserved = null
+    }
+
     /** [isTor] once every switch that was requested so far has finished. */
     suspend fun settledIsTor(): Boolean = switching.withLock { isTor.value }
 
     private suspend fun ensure(route: GeckoRoute): RouteEntry = when (route) {
-        GeckoRoute.Direct -> if (enterDirect()) RouteEntry.READY else RouteEntry.TAKEN
+        GeckoRoute.Direct -> {
+            if (reserved != null) switching.withLock { dropReservation() }
+            if (enterDirect()) RouteEntry.READY else RouteEntry.TAKEN
+        }
         GeckoRoute.Tor -> switching.withLock { ensureTor() }
         is GeckoRoute.Proxy -> switching.withLock { ensureProxy(route) }
     }
@@ -163,7 +206,7 @@ class GeckoRouting internal constructor(
         if (!isTor.value) {
             _isTor.value = leaveDirect(ProxyConfig.Socks5(TOR_HOST, torPort))
             // Plain apps may have come in meanwhile: they are on Tor now too, or stay where they were.
-            if (isTor.value) taken = GeckoRoute.Tor else returnToDirect()
+            if (isTor.value) take(GeckoRoute.Tor) else if (returnToDirect()) reserved = null
         }
         return if (isTor.value) RouteEntry.READY else RouteEntry.REFUSED
     }
@@ -175,7 +218,7 @@ class GeckoRouting internal constructor(
             current != null -> RouteEntry.TAKEN
             !route.proxy.isValid -> RouteEntry.REFUSED
             else -> {
-                taken = route
+                take(route)
                 if (leaveDirect(route.proxy.toConfig())) return RouteEntry.READY
                 // With settings that may still be half applied, no other app must get in either.
                 if (returnToDirect()) taken = null else taken = UNUSABLE
@@ -284,13 +327,19 @@ class GeckoRouting internal constructor(
             "network.proxy.allow_bypass" to false,
         ) + bypassPrefs(isAllowed = false) + (PROXY_TYPE to PROXY_TYPE_MANUAL)
 
-        // All of these go around a proxy: Gecko sends UDP to none, and it leaves HLS streams to an Android player
-        // with connections of its own. Without that player, pages load a stream through Gecko, as in Firefox on a PC.
+        /** What would reach the internet without the proxy of Gecko, which has all of it on by itself. */
         private fun bypassPrefs(isAllowed: Boolean): List<Pair<String, Any>> = listOf(
+            // Gecko sends UDP to no proxy.
             "media.peerconnection.enabled" to isAllowed,
             "network.webtransport.enabled" to isAllowed,
             "network.http.http3.enable" to isAllowed,
+            // Gecko hands the address of an HLS stream to ExoPlayer, which is Java and does not know its proxy.
+            // Without it, pages load a stream through Gecko, as in Firefox on a PC.
             "media.hls.enabled" to isAllowed,
+            // The text goes to the speech engine of the device, another app that may send it to its own server.
+            "media.webspeech.synth.enabled" to isAllowed,
+            // Android fetches the certificate that DRM needs by itself. NotificationDelegateFactory refuses DRM anyway.
+            "media.eme.enabled" to isAllowed,
         )
     }
 }

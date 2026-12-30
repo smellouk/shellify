@@ -16,6 +16,7 @@ import io.shellify.app.domain.usecase.DeleteWebAppUseCase
 import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetWebAppsUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +47,7 @@ class HomeViewModel(
     private val deleteWebApp: DeleteWebAppUseCase,
     getCategories: GetCategoriesUseCase,
     private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     private val dataCleaner: IsolatedDataCleaner,
     private val context: Context,
     private val pwaAnalyzer: PwaAnalyzer,
@@ -123,7 +125,7 @@ class HomeViewModel(
     }
 
     fun assignCategory(app: WebApp, categoryId: Long?) = viewModelScope.launch {
-        saveWebApp(app.copy(categoryId = categoryId))
+        updateWebApp(app.id) { it.copy(categoryId = categoryId) }
     }
 
     fun clearData(app: WebApp) = viewModelScope.launch {

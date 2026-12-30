@@ -37,6 +37,7 @@ import io.shellify.app.domain.usecase.GetCategoriesUseCase
 import io.shellify.app.domain.usecase.GetWebAppByIdUseCase
 import io.shellify.app.domain.usecase.GetWebAppByNameUseCase
 import io.shellify.app.domain.usecase.SaveWebAppUseCase
+import io.shellify.app.domain.usecase.UpdateWebAppUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -116,6 +117,7 @@ class AddViewModel(
     private val getWebAppById: GetWebAppByIdUseCase,
     private val getWebAppByName: GetWebAppByNameUseCase,
     private val saveWebApp: SaveWebAppUseCase,
+    private val updateWebApp: UpdateWebAppUseCase,
     getCategories: GetCategoriesUseCase,
     private val analyzer: PwaAnalyzer,
     private val faviconFetcher: FaviconFetcher,
@@ -140,13 +142,10 @@ class AddViewModel(
     val categories: StateFlow<List<Category>> = getCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private var originalApp: WebApp? = null
-
     init {
         if (appId != 0L) {
             viewModelScope.launch {
                 val app = getWebAppById(appId) ?: return@launch
-                originalApp = app
                 _state.update {
                     it.copy(
                         isLoading = false,
@@ -459,7 +458,7 @@ class AddViewModel(
     fun onPreviewed() = _state.update { it.copy(previewUrl = null) }
 
     fun markShortcutCreated(app: WebApp) = viewModelScope.launch {
-        saveWebApp(app.copy(hasLauncherShortcut = true))
+        updateWebApp(app.id) { it.copy(hasLauncherShortcut = true) }
     }
 
     // ── Icon pack picker ──────────────────────────────────────────────────────
@@ -514,13 +513,15 @@ class AddViewModel(
     }
 
     private suspend fun persistApp(url: String): Long {
-        val app = buildApp(url)
-        return saveWebApp(app)
+        if (appId == 0L) return saveWebApp(buildApp(url))
+        updateWebApp(appId) { stored -> buildApp(url, stored) }
+        return appId
     }
 
-    private fun buildApp(url: String): WebApp {
+    /** The form over [stored], which may have settings that the form does not show and that are newer than it. */
+    private fun buildApp(url: String, stored: WebApp? = null): WebApp {
         val s = _state.value
-        return (originalApp ?: WebApp(name = "", url = "", isolationId = s.isolationId)).copy(
+        return (stored ?: WebApp(name = "", url = "", isolationId = s.isolationId)).copy(
             id = appId,
             name = s.name.trim(),
             url = url,
@@ -542,7 +543,7 @@ class AddViewModel(
             uaMode = s.uaMode,
             engineType = s.engineType,
             notificationPermission = if (!s.notificationsEnabled) NotificationPermission.DENIED
-            else originalApp?.notificationPermission ?: NotificationPermission.NOT_ASKED,
+            else stored?.notificationPermission ?: NotificationPermission.NOT_ASKED,
             lockType = s.lockType,
             wipeOnFailedAttempts = s.wipeOnFailedAttempts,
         )
