@@ -100,9 +100,43 @@ class DownloadControllerTest {
     fun `end of a download stays visible as a notification`() {
         coEvery { store.save(request, any()) } returns "report (1).pdf" andThenThrows IOException("offline")
         controller.start(request)
-        verify { notifications.showSaved("report (1).pdf") }
+        verify { notifications.showSaved("report (1).pdf", isPrivate = false) }
         controller.start(request)
-        verify { notifications.showFailed("report.pdf") }
+        verify { notifications.showFailed("report.pdf", isPrivate = false) }
+    }
+
+    @Test
+    fun `download is private until it is known that its app is not`() {
+        val answer = CompletableDeferred<Boolean>()
+        coEvery { store.save(request, any()) } coAnswers { CompletableDeferred<String>().await() }
+
+        controller.start(request) { answer.await() }
+        assertTrue(controller.running.value.single().isPrivate)
+
+        answer.complete(false)
+        assertFalse(controller.running.value.single().isPrivate)
+    }
+
+    @Test
+    fun `end of a download follows a lock that was set meanwhile`() {
+        val saved = CompletableDeferred<String>()
+        coEvery { store.save(request, any()) } coAnswers { saved.await() } andThenThrows IOException("offline")
+        var isLocked = false
+        controller.start(request) { isLocked }
+        assertFalse(controller.running.value.single().isPrivate)
+
+        isLocked = true
+        saved.complete("report.pdf")
+        verify { notifications.showSaved("report.pdf", isPrivate = true) }
+        controller.start(request) { isLocked }
+        verify { notifications.showFailed("report.pdf", isPrivate = true) }
+    }
+
+    @Test
+    fun `unreadable app counts as private and does not stop the download`() {
+        coEvery { store.save(request, any()) } returns "report.pdf"
+        controller.start(request) { error("database closed") }
+        verify { notifications.showSaved("report.pdf", isPrivate = true) }
     }
 
     @Test

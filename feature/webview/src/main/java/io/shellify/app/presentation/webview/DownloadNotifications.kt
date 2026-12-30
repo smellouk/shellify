@@ -15,10 +15,14 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.shellify.core.ui.R
+import java.util.UUID
 
 private const val PERCENT = 100
 
-/** The progress of all running downloads in one notification, and one for each download that ended. */
+/**
+ * The progress of all running downloads in one notification, and one for each download that ended.
+ * For private apps they do not name the file and stay off the lock screen.
+ */
 class DownloadNotifications(context: Context) {
     private val context = context.applicationContext
     private val manager = NotificationManagerCompat.from(this.context)
@@ -26,9 +30,10 @@ class DownloadNotifications(context: Context) {
     fun progress(downloads: List<RunningDownload>): Notification {
         val written = downloads.sumOf { it.written }
         val total = if (downloads.any { it.total == null }) null else downloads.sumOf { it.total ?: 0 }
-        val title = downloads.singleOrNull()?.fileName
+        val isPrivate = downloads.any { it.isPrivate }
+        val title = downloads.singleOrNull()?.takeUnless { isPrivate }?.fileName
             ?: context.resources.getQuantityString(R.plurals.webview_download_count, downloads.size, downloads.size)
-        val builder = builder(title)
+        val builder = builder(title, isPrivate)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .setOngoing(true)
             // Android 12 and later would otherwise wait up to 10 seconds before they show it.
@@ -45,26 +50,32 @@ class DownloadNotifications(context: Context) {
 
     fun showProgress(downloads: List<RunningDownload>) = notify(tag = null, PROGRESS_ID, progress(downloads))
 
-    fun showSaved(fileName: String) {
+    fun showSaved(fileName: String, isPrivate: Boolean) {
         val openDownloads = PendingIntent.getActivity(
             context,
             0,
             Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        showEnd(fileName, R.string.webview_download_notification_saved, openDownloads)
+        showEnd(fileName, isPrivate, R.string.webview_download_notification_saved, openDownloads)
     }
 
-    fun showFailed(fileName: String) = showEnd(fileName, R.string.webview_download_notification_failed, tapIntent = null)
+    fun showFailed(fileName: String, isPrivate: Boolean) =
+        showEnd(fileName, isPrivate, R.string.webview_download_notification_failed, tapIntent = null)
 
-    private fun showEnd(fileName: String, text: Int, tapIntent: PendingIntent?) = notify(
-        // Names in the Downloads folder are unique, so files do not replace each other here.
-        tag = fileName,
-        END_ID,
-        builder(fileName).setContentText(context.getString(text)).setContentIntent(tapIntent).setAutoCancel(true).build(),
-    )
+    private fun showEnd(fileName: String, isPrivate: Boolean, textRes: Int, tapIntent: PendingIntent?) {
+        val text = context.getString(textRes)
+        val builder = if (isPrivate) builder(text, isPrivate) else builder(fileName, isPrivate).setContentText(text)
+        notify(
+            // Names in the Downloads folder are unique, so files do not replace each other here.
+            // Apps that may read notifications see the tag too.
+            tag = if (isPrivate) UUID.randomUUID().toString() else fileName,
+            END_ID,
+            builder.setContentIntent(tapIntent).setAutoCancel(true).build(),
+        )
+    }
 
-    private fun builder(title: String): NotificationCompat.Builder {
+    private fun builder(title: String, isPrivate: Boolean): NotificationCompat.Builder {
         val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManager.IMPORTANCE_LOW)
             .setName(context.getString(R.string.webview_download_channel))
             .build()
@@ -73,6 +84,7 @@ class DownloadNotifications(context: Context) {
             .setSmallIcon(R.drawable.ic_app_logo_fg)
             .setContentTitle(title)
             .setOnlyAlertOnce(true)
+            .setVisibility(if (isPrivate) NotificationCompat.VISIBILITY_SECRET else NotificationCompat.VISIBILITY_PRIVATE)
     }
 
     private fun sizeOf(bytes: Long): String = Formatter.formatShortFileSize(context, bytes)

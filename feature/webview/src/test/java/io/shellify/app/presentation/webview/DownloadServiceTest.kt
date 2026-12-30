@@ -76,9 +76,9 @@ class DownloadServiceTest {
     @Test
     fun `end of a download can be tapped and swiped away`() {
         val notifications = DownloadNotifications(app)
-        notifications.showSaved("a.zip")
-        notifications.showSaved("b.zip")
-        notifications.showFailed("c.zip")
+        notifications.showSaved("a.zip", isPrivate = false)
+        notifications.showSaved("b.zip", isPrivate = false)
+        notifications.showFailed("c.zip", isPrivate = false)
 
         val shown = manager.activeNotifications.associate { it.tag to it.notification }
         assertEquals(setOf("a.zip", "b.zip", "c.zip"), shown.keys)
@@ -89,9 +89,45 @@ class DownloadServiceTest {
     }
 
     @Test
+    fun `one private download hides the names in the bar`() {
+        app.running.value = listOf(RunningDownload(1, "a.zip", written = 50, total = 200, isPrivate = true))
+        service.startCommand(0, 1)
+        assertEquals(app.resources.getQuantityString(R.plurals.webview_download_count, 1, 1), foreground().title())
+        assertEquals(25, foreground().extras.getInt(Notification.EXTRA_PROGRESS))
+        assertEquals(Notification.VISIBILITY_SECRET, foreground().visibility)
+
+        app.running.value += RunningDownload(2, "b.zip", written = 0, total = 200)
+        idle()
+        assertEquals(Notification.VISIBILITY_SECRET, shown().visibility)
+
+        app.running.value = listOf(RunningDownload(2, "b.zip", written = 0, total = 200))
+        idle()
+        assertEquals("b.zip", shown().title())
+        assertEquals(Notification.VISIBILITY_PRIVATE, shown().visibility)
+    }
+
+    @Test
+    fun `ended private downloads are shown one by one without a name`() {
+        val notifications = DownloadNotifications(app)
+        notifications.showSaved("a.zip", isPrivate = true)
+        notifications.showSaved("b.zip", isPrivate = true)
+        notifications.showFailed("c.zip", isPrivate = true)
+
+        val shown = manager.activeNotifications
+        val saved = app.getString(R.string.webview_download_notification_saved)
+        val failed = app.getString(R.string.webview_download_notification_failed)
+        assertEquals(listOf(failed, saved, saved).sorted(), shown.map { it.notification.title() }.sorted())
+        shown.forEach {
+            assertFalse("${it.tag} ${it.notification.extras}".contains(".zip"))
+            assertEquals(Notification.VISIBILITY_SECRET, it.notification.visibility)
+        }
+        assertEquals(2, shown.count { it.notification.contentIntent != null })
+    }
+
+    @Test
     fun `nothing is posted without the permission`() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        DownloadNotifications(app).showSaved("a.zip")
+        DownloadNotifications(app).showSaved("a.zip", isPrivate = false)
         assertEquals(0, manager.activeNotifications.size)
     }
 

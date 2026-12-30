@@ -43,7 +43,7 @@ This includes:
 - **Downloaded icons**: PWA favicons stored as image files
 - **Optional icon packs**: Simple Icons brand logo data downloaded on demand and stored locally for display purposes; these icons are trademarks of their respective owners
 
-Files you download from a website are the exception: they are saved to your device's public Downloads folder, are not encrypted by Shellify, and remain there until you delete them, including files downloaded in incognito mode.
+Files you download from a website are the exception: they are saved to your device's public Downloads folder, are not encrypted by Shellify, and remain there until you delete them, including files downloaded in incognito mode. Android's notifications show the name of the file and the progress. Android and apps to which you gave access to notifications can read them. For web apps that are locked, always incognito or use Tor, the name is left out, and nothing is shown on the lock screen.
 
 When you allow notifications for a web app, their title and text appear in Android's notifications together with the icon of the web app. Android and apps to which you gave access to notifications can read them. For web apps that are locked, always incognito or use Tor, only a neutral text is shown, and not on the lock screen. Android's notification settings list web apps by name.
 

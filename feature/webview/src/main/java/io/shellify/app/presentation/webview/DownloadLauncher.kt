@@ -16,25 +16,30 @@ internal class DownloadLauncher(
     private val activity: ComponentActivity,
     private val downloads: () -> DownloadController,
 ) {
-    private val waiting = mutableListOf<DownloadRequest>()
+    private class Waiting(val request: DownloadRequest, val isPrivate: suspend () -> Boolean)
+
+    private val waiting = mutableListOf<Waiting>()
 
     private val permission = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         val requests = waiting.toList()
         waiting.clear()
-        requests.forEach { if (isGranted) downloads().start(it) else downloads().onPermissionDenied(it) }
+        requests.forEach {
+            if (isGranted) downloads().start(it.request, it.isPrivate) else downloads().onPermissionDenied(it.request)
+        }
     }
 
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* Later updates check it again. */ }
     private var isNotificationAsked = false
 
-    fun launch(request: DownloadRequest) {
+    /** [isPrivate] can outlive the Activity, so it must not hold it. */
+    fun launch(request: DownloadRequest, isPrivate: suspend () -> Boolean) {
         if (!downloads().isPermissionNeeded) {
-            downloads().start(request)
+            downloads().start(request, isPrivate)
             askForNotifications()
             return
         }
-        waiting += request
+        waiting += Waiting(request, isPrivate)
         if (waiting.size == 1) permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
     }
 

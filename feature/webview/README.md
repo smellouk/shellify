@@ -118,6 +118,8 @@ A private app (`WebApp.isPrivate`: locked, always incognito or Tor) gets a neutr
 
 `DownloadService` is a foreground service (type `dataSync`) that runs while there are downloads. It shows one notification with a progress bar for all of them and keeps Android from freezing or ending the process while another app is in front. The bar only moves back and forth when the site does not say how large the file is. `DownloadNotifications` builds it, and also the notification that stays when a file was saved (a tap opens the Downloads folder) or failed. On Android 13 and later the first download asks for the notification permission; without it the download works the same, only the notifications are missing.
 
+For a private app (`WebApp.isPrivate`: locked, always incognito or Tor) the notifications do not name the file and stay off the lock screen. One private download is enough to hide the names in the shared bar. `DownloadController` asks for this at the start and again at the end, so a lock that was set during the download counts. Toasts still name the file: they are gone after a few seconds and are not kept anywhere.
+
 Files from incognito and Tor apps stay in Downloads after the session ends.
 
 **Background audio**

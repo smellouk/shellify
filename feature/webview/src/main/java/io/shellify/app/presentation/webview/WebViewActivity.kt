@@ -94,6 +94,7 @@ import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.effectiveUaMode
+import io.shellify.app.domain.model.isPrivate
 import io.shellify.app.presentation.components.WebViewPasswordDialog
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.theme.IncognitoPurple
@@ -931,6 +932,13 @@ class WebViewActivity : FragmentActivity() {
         (application as WebViewServiceProvider).getWebAppById(openApp.id)?.let(engine::applyAllowHttp)
     }
 
+    // Reads the stored app, because a lock can be set while this activity stays open.
+    private fun privacyCheck(): suspend () -> Boolean {
+        val openApp = viewModel.uiState.value.app
+        val getWebAppById = (application as WebViewServiceProvider).getWebAppById
+        return { openApp == null || (getWebAppById(openApp.id) ?: openApp).isPrivate }
+    }
+
     private var userAgentCheck: Job? = null
 
     // Settings can change while this activity stays open in the background (launching the app again
@@ -1176,7 +1184,7 @@ class WebViewActivity : FragmentActivity() {
 
             override fun onShowFileChooser(request: FileChooserRequest) = fileChooser.launch(request)
 
-            override fun onDownload(request: DownloadRequest) = downloads.launch(request)
+            override fun onDownload(request: DownloadRequest) = downloads.launch(request, privacyCheck())
 
             override fun onAudioChanged(audio: PageAudio) = this@WebViewActivity.audio.onAudioChanged(audio)
 
