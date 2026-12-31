@@ -230,6 +230,22 @@
 [data-theme="dark"] #audio-music { color-scheme: dark; }
 #audio-video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: var(--radius-md); margin-bottom: 12px; }
 
+/* ── Display and test videos ─────────────────────────── */
+.size-box { overflow: hidden; margin-bottom: 12px; color: var(--text); font-size: 1rem; }
+/* Letters of a fixed width grow evenly. Some system fonts change their spacing with the size. */
+#size-text { display: inline-block; white-space: nowrap; font-family: var(--font-mono); }
+#size-bar { width: 160px; height: 16px; border-radius: var(--radius-sm); background: var(--secondary); }
+.size-choice { display: grid; grid-template-columns: 1fr 3fr 1fr; align-items: center; gap: 10px; margin-bottom: 10px; }
+.size-choice .btn-tool { margin: 0; }
+.size-choice output { text-align: center; font-size: 0.8125rem; font-family: var(--font-mono); color: var(--text); }
+.clip { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius-md); margin-bottom: 12px; }
+.clip:fullscreen { border-radius: 0; }
+#video-empty { display: none; }
+#video-empty:fullscreen {
+  display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px;
+  background: var(--bg); color: var(--text);
+}
+
 /* ── Log console ─────────────────────────────────────── */
 .log-section { margin-top: 8px; }
 .log-header {
@@ -424,7 +440,13 @@
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </span>
-      Audio
+      Audio &amp; Video
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-display" data-tab="display" onclick="switchTab('display')">
+      <span class="tab-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>
+      </span>
+      Display
     </button>
   </div>
 
@@ -998,13 +1020,14 @@
 
   </div><!-- /#panel-leak-check -->
 
-  <!-- ── Audio panel ──────────────────────────────────── -->
+  <!-- ── Audio & Video panel ──────────────────────────── -->
   <div class="tab-panel" id="panel-audio" role="tabpanel">
 
-    <!-- Overall result -->
+    <!-- Section 1: background audio -->
+    <div class="log-header"><h2 class="log-label">Background audio</h2></div>
     <div class="status-pill" id="audio-verdict" role="status">
       <span class="status-dot"></span>
-      <span id="audio-verdict-text">Not tested yet. Start one of the sounds below, then tap Start background test.</span>
+      <span><strong>Background audio:</strong> <span id="audio-verdict-text">Not tested yet. Start one of the sounds below, then tap Start background test.</span></span>
     </div>
 
     <div class="tool-grid">
@@ -1018,11 +1041,11 @@
         </div>
         <ol>
           <li><strong>Turn it on:</strong> if the settings of this app in Shellify have a Background audio switch, turn it on and come back. If there is none, the sound is expected to stop.</li>
-          <li><strong>Start one sound:</strong> the music, the video or the tone.</li>
+          <li><strong>Start one sound:</strong> the music, the YouTube video or the tone.</li>
           <li><strong>Start the test:</strong> tap the button below, then turn off the screen or open another app for at least a minute.</li>
           <li><strong>Come back:</strong> the result is below the button, and the log at the end of the page shows what happened.</li>
         </ol>
-        <p>With the switch on, you should hear the sound all the time. For the music and the video there should also be a media notification with play, pause and stop. The music adds previous and next.</p>
+        <p>With the switch on, you should hear the sound all the time. For the music and the YouTube video there should also be a media notification with play, pause and stop. The music adds previous and next.</p>
         <button class="btn-tool primary" id="audio-test" onclick="toggleAudioTest()">Start background test</button>
         <div class="bg-status audio-readout" id="audio-result">No result yet.</div>
       </div>
@@ -1050,10 +1073,10 @@
           <h3>2. YouTube video</h3>
         </div>
         <p>Big Buck Bunny, a free film of about ten minutes, from the channel of Blender. If an advertisement comes first, wait for the film before you start the test.</p>
-        <p><strong>Load video contacts YouTube (Google)</strong>, which then sees your IP address and the address of this site. Nothing is loaded from there before you tap.</p>
+        <p><strong>Load YouTube video contacts Google</strong>, which then sees your IP address and the address of this site. Nothing is loaded from there before you tap.</p>
         <p>Does the picture turn black after less than a minute, also with the app open? YouTube then does not accept the user agent. Set <em>User agent</em> to <em>System default</em> in the settings of the app.</p>
         <div id="audio-video"></div>
-        <button class="btn-tool primary" id="audio-video-toggle" onclick="toggleVideo()">Load video</button>
+        <button class="btn-tool primary" id="audio-video-toggle" onclick="toggleVideo()">Load YouTube video</button>
       </div>
 
       <div class="tool-card">
@@ -1069,16 +1092,181 @@
 
     </div><!-- /.tool-grid -->
 
+    <!-- Section 2: picture-in-picture -->
+    <div class="log-header"><h2 class="log-label">Picture-in-picture video</h2></div>
+    <div class="status-pill" id="video-verdict" role="status">
+      <span class="status-dot"></span>
+      <span><strong>Picture-in-picture:</strong> <span id="video-verdict-text">Not tested yet. Play a test video in full screen, then leave the app.</span></span>
+    </div>
+
+    <div class="tool-grid">
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="12" width="7" height="5"/></svg>
+          </span>
+          <h3>Does the video float over other apps?</h3>
+        </div>
+        <ol>
+          <li><strong>Switch it on:</strong> turn on <em>Picture-in-picture</em> in the settings of the app. It is off at first.</li>
+          <li><strong>Play:</strong> tap one of the full screen buttons.</li>
+          <li><strong>Leave:</strong> go to the home screen or the recent apps for about 20 seconds. The video should go on in a small window with its shape, wide or tall.</li>
+          <li><strong>Come back:</strong> enlarge the small window. The video is in full screen again, and Back leaves full screen first, not the app.</li>
+          <li><strong>See the result:</strong> it is above, next to Picture-in-picture.</li>
+        </ol>
+        <p>Then repeat it, but close the small window. The video has to stop, also with background audio on. A test video stops the sounds of the background audio part, and the other way round, so that each result is about one of them.</p>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon warn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h3>When there must be no small window</h3>
+        </div>
+        <ol>
+          <li><strong>Switched off:</strong> with <em>Picture-in-picture</em> off, the video stops or goes on without a window.</li>
+          <li><strong>Protected apps:</strong> never for locked, incognito or Tor apps, even if it is on.</li>
+          <li><strong>Paused video,</strong> a video that is not in full screen, or full screen without a video.</li>
+          <li><strong>Screen turned off:</strong> this is not leaving. Turn it on again and the video is still in full screen.</li>
+          <li><strong>GeckoView:</strong> a video without sound does not float. In System WebView it does.</li>
+          <li><strong>Player of another site:</strong> for that, use the YouTube video above in full screen. It has no result here, so look for the small window yourself. System WebView always takes it for a playing, wide video, also when it is paused.</li>
+        </ol>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </span>
+          <h3>Wide test video</h3>
+        </div>
+        <p>One minute, repeats by itself, with a quiet tone.</p>
+        <video class="clip" id="video-wide" src="assets/tools-video-wide.mp4" controls loop playsinline preload="none" aria-label="Wide test video"></video>
+        <button class="btn-tool primary" onclick="playClip('video-wide')">Play wide video in full screen</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          </span>
+          <h3>Tall test video</h3>
+        </div>
+        <p>The same in the shape of a phone, as in short video apps. The small window has to be tall too.</p>
+        <video class="clip" id="video-tall" src="assets/tools-video-tall.mp4" controls loop playsinline preload="none" aria-label="Tall test video"></video>
+        <button class="btn-tool primary" onclick="playClip('video-tall')">Play tall video in full screen</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </span>
+          <h3>Cases without a small window</h3>
+        </div>
+        <p>Turn the sound off here, then play a test video above. Or show a part of the page in full screen that has no video, as games and slides do, and leave the app.</p>
+        <button class="btn-tool secondary" id="video-sound" aria-pressed="false" onclick="toggleClipSound()">Turn sound off for both test videos</button>
+        <button class="btn-tool secondary" onclick="openEmptyFullscreen()">Full screen without a video</button>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
     <!-- Log console -->
     <div class="log-section">
       <div class="log-header">
         <span class="log-label">Console</span>
         <button class="log-clear" onclick="document.getElementById('audio-log').textContent = ''">Clear</button>
       </div>
-      <div id="audio-log">Ready. Start a sound above.</div>
+      <div id="audio-log">Ready. Start a sound or a test video above.</div>
+    </div>
+
+    <div id="video-empty">
+      <strong>Full screen without a video</strong>
+      <span>Leave the app now. There must be no small window.</span>
+      <button class="btn-tool primary" onclick="document.exitFullscreen()">Leave full screen</button>
     </div>
 
   </div><!-- /#panel-audio -->
+
+  <!-- ── Display panel ────────────────────────────────── -->
+  <div class="tab-panel" id="panel-display" role="tabpanel">
+
+    <div class="tool-grid">
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          </span>
+          <h3>Text size</h3>
+        </div>
+        <ol>
+          <li><strong>Remember the size now:</strong> set the text size that this app has in Shellify with &minus; and +, then tap the button.</li>
+          <li><strong>Change it:</strong> set another <em>Text size</em> in the settings of the app and come back.</li>
+          <li><strong>Compare:</strong> set the new size here too. The result shows whether the page follows, without a reload.</li>
+        </ol>
+        <div class="size-box">
+          <span id="size-text">Text to compare the size</span>
+          <div id="size-bar"></div>
+        </div>
+        <div class="size-choice" role="group" aria-label="Text size in the app">
+          <button class="btn-tool secondary" id="size-down" aria-label="Smaller">&minus;</button>
+          <output id="size-choice">In the app: 100 %</output>
+          <button class="btn-tool secondary" id="size-up" aria-label="Larger">+</button>
+        </div>
+        <button class="btn-tool primary" id="size-remember">Remember the size now</button>
+        <div class="bg-status audio-readout" id="size-result">Nothing remembered yet.</div>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon warn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h3>What to expect from the text size</h3>
+        </div>
+        <ol>
+          <li><strong>System WebView:</strong> only the text grows. The bar below the text keeps its size.</li>
+          <li><strong>GeckoView:</strong> the whole page grows or shrinks, the bar too. It does so in steps, so the size can be a few percent off.</li>
+          <li><strong>The font size of the phone</strong> comes on top. If you change that one, remember the size again.</li>
+          <li><strong>Other apps</strong> in Shellify keep their own text size.</li>
+        </ol>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>
+          </span>
+          <h3>Page theme</h3>
+        </div>
+        <p>What the app asks this page for. Change <em>Page theme</em> in the settings of the app, or the dark theme of the phone if it is <em>Same as phone</em>, and come back.</p>
+        <div class="bg-status audio-readout" id="scheme-result"></div>
+        <p style="margin-top:16px;">These tools have a dark theme of their own, so you cannot see here whether the app darkens a page. The light page has none. It shows a picture, a video, icons, background pictures, a dialog, a full screen part and a switch for its own dark theme.</p>
+        <button class="btn-tool secondary" onclick="location.href = 'tools-light.html'">Open the light page</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon warn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <h3>What to expect from the page theme</h3>
+        </div>
+        <ol>
+          <li><strong>Same as phone:</strong> sites with a dark theme follow the phone. The light page always stays light.</li>
+          <li><strong>Light:</strong> sites are asked for their light theme, also when the phone is dark.</li>
+          <li><strong>Dark:</strong> sites are asked for their dark theme. Pages without one, such as the light page, are darkened. Pictures and videos keep their colors.</li>
+          <li><strong>No reload:</strong> the page ID stays the same with every change.</li>
+          <li><strong>Known limits in GeckoView:</strong> a page can be light for a moment while it loads, frames of another site keep their colors, and background pictures from a style sheet are inverted.</li>
+        </ol>
+      </div>
+
+    </div><!-- /.tool-grid -->
+
+  </div><!-- /#panel-display -->
 
 </div><!-- /.wrap -->
 </main>
@@ -2107,7 +2295,7 @@ let toneContext = null;
 
 const audioSources = [
   { name: 'Music', isOn: () => !music.paused, position: () => music.currentTime },
-  { name: 'Video', isOn: () => videoFrame !== null && videoInfo.state === 1, position: () => videoInfo.position },
+  { name: 'YouTube', isOn: () => videoFrame !== null && videoInfo.state === 1, position: () => videoInfo.position },
   { name: 'Tone', isOn: () => toneContext !== null, position: () => toneContext ? toneContext.currentTime : 0 },
 ].map(source => ({ ...source, last: 0, movedAt: Date.now(), played: 0 }));
 const musicSource = audioSources[0];
@@ -2214,7 +2402,7 @@ function toggleAudioTest() {
   if (audioTest) { finishAudioTest(); return; }
   const check = startAudioCheck();
   if (!check.items.length) {
-    setAudioVerdict('err', 'Nothing plays. Start the music, the video or the tone first.');
+    setAudioVerdict('err', 'No sound of this part plays. Start the music, the YouTube video or the tone first.');
     return;
   }
   audioTest = check;
@@ -2236,7 +2424,7 @@ function finishAudioTest() {
   } else if (result.style === 'ok') {
     setAudioVerdict('ok', 'The sound went on during the whole test. If you did not hear it, check the volume.');
   } else if (result.style === 'warn') {
-    setAudioVerdict('warn', isVideoError ? 'YouTube ended the video, not the phone. See the note at the video about the user agent.'
+    setAudioVerdict('warn', isVideoError ? 'YouTube ended the video, not the phone. See the note at the YouTube video about the user agent.'
       : 'The sound stopped, probably through a media button or because another app took over.');
   } else {
     setAudioVerdict('err', 'The sound stopped during the test. See the result below.');
@@ -2265,6 +2453,22 @@ document.addEventListener('visibilitychange', () => {
   }, 1000);
 });
 ['freeze', 'resume'].forEach(type => document.addEventListener(type, () => { if (audioBeatTimer !== null) alog('Page event: ' + type); }));
+
+// The two parts of the tab take turns, so that neither result is about a sound of the other part.
+let isClipPartInUse = false; // whether the test videos were used last, not the background audio
+function useAudioPart() {
+  isClipPartInUse = false;
+  if (videoReturnTimer === null) videoLeave = null;
+  CLIPS.forEach(video => video.pause());
+}
+function useClipPart() {
+  isClipPartInUse = true;
+  if (audioTest) finishAudioTest(); // before the sound is stopped here
+  music.pause();
+  if (toneContext) toggleTone();
+  if (videoFrame && [1, 3].includes(videoInfo.state)) sendToYouTube({ event: 'command', func: 'pauseVideo', args: [] });
+  releaseMediaSession();
+}
 
 // ── Audio: music ───────────────────────────────────────
 function makeTrack({ noteSeconds, notes }) {
@@ -2316,6 +2520,15 @@ function seekMusic(seconds) {
   restartMeasure(musicSource);
 }
 
+const MEDIA_ACTIONS = ['play', 'pause', 'previoustrack', 'nexttrack', 'stop', 'seekto'];
+// Otherwise the media buttons for a test video would start and stop the music.
+function releaseMediaSession() {
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.metadata = null;
+  navigator.mediaSession.playbackState = 'none';
+  MEDIA_ACTIONS.forEach(name => { try { navigator.mediaSession.setActionHandler(name, null); } catch (e) {} });
+  try { navigator.mediaSession.setPositionState(); } catch (e) {}
+}
 function updateMediaSession() {
   if (!('mediaSession' in navigator)) return;
   if (window.MediaMetadata) {
@@ -2350,6 +2563,7 @@ function updateMediaPosition() {
 }
 
 music.addEventListener('play', () => {
+  useAudioPart();
   startAudioBeat();
   updateMediaSession();
   document.getElementById('audio-toggle').textContent = 'Pause music';
@@ -2357,7 +2571,7 @@ music.addEventListener('play', () => {
 music.addEventListener('pause', () => { document.getElementById('audio-toggle').textContent = 'Play music'; });
 ['play', 'pause'].forEach(type => music.addEventListener(type, () => {
   alog('Music: ' + type + ' at ' + music.currentTime.toFixed(1) + ' s');
-  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = type === 'play' ? 'playing' : 'paused';
+  if ('mediaSession' in navigator && !isClipPartInUse) navigator.mediaSession.playbackState = type === 'play' ? 'playing' : 'paused';
 }));
 ['playing', 'seeked'].forEach(type => music.addEventListener(type, updateMediaPosition));
 music.addEventListener('seeking', () => restartMeasure(musicSource));
@@ -2377,7 +2591,7 @@ function toggleVideo() {
   if (videoFrame) {
     videoFrame.remove();
     videoFrame = null;
-    alog('Video removed');
+    alog('YouTube: video removed');
   } else {
     videoFrame = document.createElement('iframe');
     videoFrame.title = 'YouTube video: Big Buck Bunny';
@@ -2390,23 +2604,25 @@ function toggleVideo() {
     startAudioBeat();
     alog('Loading the video from YouTube. Tap play in it');
   }
-  document.getElementById('audio-video-toggle').textContent = videoFrame ? 'Remove video' : 'Load video';
+  document.getElementById('audio-video-toggle').textContent = videoFrame ? 'Remove YouTube video' : 'Load YouTube video';
+}
+function sendToYouTube(message) {
+  videoFrame.contentWindow.postMessage(JSON.stringify({ id: 'audio-video', channel: 'widget', ...message }), VIDEO_ORIGIN);
 }
 function askVideo() {
-  const send = message => videoFrame.contentWindow.postMessage(JSON.stringify({ id: 'audio-video', channel: 'widget', ...message }), VIDEO_ORIGIN);
   try {
-    send({ event: 'listening' });
-    send({ event: 'command', func: 'addEventListener', args: ['onError'] });
-  } catch (e) { alog('Video: ' + e.message, 'err'); }
+    sendToYouTube({ event: 'listening' });
+    sendToYouTube({ event: 'command', func: 'addEventListener', args: ['onError'] });
+  } catch (e) { alog('YouTube: ' + e.message, 'err'); }
 }
 addEventListener('message', event => {
   if (!videoFrame || event.source !== videoFrame.contentWindow || event.origin !== VIDEO_ORIGIN) return;
   let data;
   try { data = JSON.parse(event.data); } catch (e) { return; }
-  if (!videoInfo.hasAnswered) alog('Video: player answers', 'ok');
+  if (!videoInfo.hasAnswered) alog('YouTube: player answers', 'ok');
   videoInfo.hasAnswered = true;
   if (data.event === 'onError') {
-    alog('Video: error ' + data.info, 'err');
+    alog('YouTube: error ' + data.info, 'err');
     [audioTest, audioHidden].forEach(check => { if (check) check.videoError = data.info; });
     return;
   }
@@ -2415,7 +2631,8 @@ addEventListener('message', event => {
   if (typeof info.currentTime === 'number') videoInfo.position = info.currentTime;
   if (typeof info.playerState === 'number' && info.playerState !== videoInfo.state) {
     videoInfo.state = info.playerState;
-    alog('Video: ' + (VIDEO_STATES[info.playerState] || info.playerState) + ' at ' + videoInfo.position.toFixed(1) + ' s');
+    if (videoInfo.state === 1) useAudioPart();
+    alog('YouTube: ' + (VIDEO_STATES[info.playerState] || info.playerState) + ' at ' + videoInfo.position.toFixed(1) + ' s');
   }
 });
 
@@ -2440,6 +2657,7 @@ function toggleTone() {
     oscillator.start();
     context.onstatechange = () => alog('Tone: ' + context.state);
     context.resume().catch(e => alog('Tone: ' + e.message, 'err'));
+    useAudioPart();
     toneContext = context;
     restartMeasure(audioSources[2]);
     startAudioBeat();
@@ -2447,6 +2665,250 @@ function toggleTone() {
     alog('Tone: started');
   } catch (e) { alog('Web Audio is not available: ' + e.message, 'err'); }
 }
+
+// ── Display ────────────────────────────────────────────
+const isGecko = CSS.supports('-moz-appearance', 'none');
+
+// Sizes in real pixels: System WebView makes the text wider, GeckoView makes each CSS pixel larger.
+(function () {
+  const SIZE_KEY = 'shellify-tools-text-size';
+  // Fonts and page zoom are rounded to whole pixels. The next size of the app is always further away.
+  const TOLERANCE = 0.05;
+  // Buttons and not a list, because GeckoView does not open one unless the app shows it.
+  const SIZES = [50, 75, 90, 100, 110, 125, 150, 175, 200];
+  let chosen = 100;
+  const textLine = document.getElementById('size-text');
+  const bar = document.getElementById('size-bar');
+  let remembered = null;
+  try { remembered = JSON.parse(localStorage.getItem(SIZE_KEY)); } catch (e) {}
+
+  const measure = () => ({
+    text: textLine.getBoundingClientRect().width * devicePixelRatio,
+    bar: bar.getBoundingClientRect().width * devicePixelRatio,
+  });
+  const isNear = (value, expected, tolerance) => Math.abs(value / expected - 1) <= tolerance;
+  // GeckoView splits a CSS pixel into 60 units and gives each real pixel a whole number of them. So both the
+  // remembered size and the new one can be off by half a unit, which is several percent on a sharp screen.
+  const geckoTolerance = () => Math.max(TOLERANCE, (0.5 + 0.5 * remembered.size / chosen) * devicePixelRatio / 60 + 0.01);
+
+  function render() {
+    const now = measure();
+    if (!remembered || !now.text) return;
+    const text = now.text / remembered.text * remembered.size;
+    const page = now.bar / remembered.bar * 100;
+    const tolerance = isGecko ? geckoTolerance() : TOLERANCE;
+    const isTextRight = isNear(text, chosen, tolerance);
+    const isPageRight = isNear(page, isGecko ? chosen / remembered.size * 100 : 100, tolerance);
+    const el = document.getElementById('size-result');
+    el.className = 'bg-status audio-readout ' + (isTextRight && isPageRight ? 'ok' : 'err');
+    el.textContent = 'Text: ' + Math.round(text) + ' %, expected ' + chosen + ' %\n' +
+      'Bar: ' + Math.round(page) + ' % of the remembered size\n' +
+      (!isTextRight ? 'The text does not have the size set here.'
+        : isPageRight ? 'As expected in ' + (isGecko ? 'GeckoView.' : 'System WebView.')
+          : 'The text is right, but the bar should ' + (isGecko ? 'change with it.' : 'keep its size.'));
+  }
+
+  document.getElementById('size-remember').addEventListener('click', () => {
+    remembered = { ...measure(), size: chosen };
+    try { localStorage.setItem(SIZE_KEY, JSON.stringify(remembered)); } catch (e) {}
+    render();
+  });
+  function choose(step) {
+    const index = SIZES.indexOf(chosen) + step;
+    if (index < 0 || index >= SIZES.length) return;
+    chosen = SIZES[index];
+    document.getElementById('size-choice').textContent = 'In the app: ' + chosen + ' %';
+    render();
+  }
+  document.getElementById('size-down').addEventListener('click', () => choose(-1));
+  document.getElementById('size-up').addEventListener('click', () => choose(1));
+  addEventListener('resize', render);
+  // Also fires when the tab is opened, because the text has no size before.
+  const observer = new ResizeObserver(render);
+  observer.observe(textLine);
+  observer.observe(bar);
+})();
+
+(function () {
+  const dark = window.matchMedia('(prefers-color-scheme: dark)');
+  const pageId = Math.random().toString(36).slice(2, 8);
+  let changes = 0;
+  let changedAt = '';
+  function render() {
+    const el = document.getElementById('scheme-result');
+    el.textContent = 'The app asks for: ' + (dark.matches ? 'dark' : 'light') +
+      '\nChanges without a reload: ' + changes + changedAt +
+      '\nPage ID: ' + pageId + ' (a new one means that the page was loaded again)';
+  }
+  dark.addEventListener('change', () => {
+    changes++;
+    changedAt = ', last at ' + new Date().toLocaleTimeString();
+    render();
+  });
+  render();
+})();
+
+// ── Test videos ────────────────────────────────────────
+// A page is not told about the small window. It only sees that it became small, or hidden, while it was in
+// full screen, and how far the video moved on compared with the clock.
+const CLIPS = ['video-wide', 'video-tall'].map(id => document.getElementById(id));
+const SMALL_WINDOW_SHARE = 0.4;
+// The app may pause the video or leave full screen itself just before the page learns that the user left.
+const LEAVE_GRACE_MS = 1500;
+
+let clip = null;           // the video that was played last
+let clipPlayed = 0;        // seconds really played, over all repeats
+let clipLast = 0;
+let clipMovedAt = 0;
+let clipPausedAt = 0;
+let fullscreenPart = null; // stays set for a moment after full screen
+let fullscreenLeftAt = 0;
+let largestWindow = 0;
+let videoLeave = null;     // from leaving the app to the return
+let videoReturnTimer = null;
+let videoResizeTimer = null;
+
+function setVideoVerdict(style, text) {
+  document.getElementById('video-verdict').className = 'status-pill ' + style;
+  document.getElementById('video-verdict-text').textContent = text;
+}
+
+function measureClip() {
+  if (!clip) return;
+  const now = Date.now();
+  let step = clip.currentTime - clipLast;
+  if (step < 0) step += clip.duration || 0; // the video started again
+  // A jump further than the clock allows is a seek, not playback.
+  if (step > 0 && step <= (now - clipMovedAt) / 1000 + 2) clipPlayed += step;
+  clipLast = clip.currentTime;
+  clipMovedAt = now;
+}
+
+const windowPixels = () => innerWidth * innerHeight * devicePixelRatio ** 2;
+const isRecent = time => Date.now() - time < LEAVE_GRACE_MS;
+function currentFullscreenPart() {
+  return document.fullscreenElement || (isRecent(fullscreenLeftAt) ? fullscreenPart : null);
+}
+
+function startVideoLeave() {
+  measureClip();
+  const part = currentFullscreenPart();
+  const reasons = [];
+  if (!part) reasons.push('nothing was in full screen');
+  else if (part !== clip) reasons.push('there was no video in full screen');
+  else if (clip.paused && !isRecent(clipPausedAt)) reasons.push('the video was paused');
+  else if (isGecko && (clip.muted || clip.volume === 0)) reasons.push('the video had no sound');
+  return { startedAt: Date.now(), playedBefore: clipPlayed, hasFloated: false, reasons };
+}
+
+function finishVideoLeave() {
+  measureClip();
+  const seconds = (Date.now() - videoLeave.startedAt) / 1000;
+  const played = Math.min(clipPlayed - videoLeave.playedBefore, seconds);
+  const isPlaying = seconds - played <= 2 + seconds * 0.03;
+  const { hasFloated, reasons } = videoLeave;
+  const total = clip ? ' It played ' + Math.round(played) + ' of ' + Math.round(seconds) + ' s.' : '';
+  videoLeave = null;
+  let style = 'ok';
+  let text;
+  if (hasFloated && reasons.length) {
+    style = 'err';
+    text = 'There was a small window, although ' + reasons[0] + '.' + total;
+  } else if (hasFloated && isPlaying) {
+    text = 'The video went on in a small window.' + total;
+  } else if (hasFloated) {
+    style = 'warn';
+    text = 'There was a small window, but the video stopped.' + total + ' This is right if you closed or paused it.';
+  } else if (reasons.length) {
+    text = 'No small window, as expected: ' + reasons[0] + '.' + total;
+  } else {
+    style = 'warn';
+    text = 'No small window.' + total + ' This is right if Picture-in-picture is off, for locked, incognito and Tor apps, and if you turned the screen off.';
+  }
+  setVideoVerdict(style, text);
+  alog('Back in the app. ' + text, style === 'warn' ? '' : style);
+}
+
+function watchVideoLeave() {
+  if (!isClipPartInUse) return;
+  const isSmall = windowPixels() < largestWindow * SMALL_WINDOW_SHARE;
+  if (document.visibilityState === 'hidden' || (isSmall && (videoLeave || currentFullscreenPart()))) {
+    clearTimeout(videoReturnTimer);
+    videoReturnTimer = null;
+    if (!videoLeave) videoLeave = startVideoLeave();
+    if (isSmall && !videoLeave.hasFloated) {
+      videoLeave.hasFloated = true;
+      alog('Small window: ' + innerWidth + ' x ' + innerHeight);
+    }
+  } else if (videoLeave && videoReturnTimer === null) {
+    // The window grows in steps, and closing the small one makes the page large before it is hidden.
+    videoReturnTimer = setTimeout(() => { videoReturnTimer = null; finishVideoLeave(); }, 1000);
+  }
+}
+
+function playClip(id) {
+  const video = document.getElementById(id);
+  // Both have to be asked for within the tap.
+  const playing = video.play();
+  const full = video.requestFullscreen ? video.requestFullscreen() : Promise.reject(new Error('not supported here'));
+  playing.catch(e => { if (e.name !== 'AbortError') alog('The video could not start: ' + e.message, 'err'); });
+  full.catch(e => alog('Full screen is not possible: ' + e.message, 'err'));
+}
+function toggleClipSound() { CLIPS.forEach(video => { video.muted = !isClipSoundOff(); }); }
+function isClipSoundOff() { return document.getElementById('video-sound').getAttribute('aria-pressed') === 'true'; }
+function openEmptyFullscreen() {
+  useClipPart();
+  CLIPS.forEach(video => video.pause());
+  const part = document.getElementById('video-empty');
+  if (!part.requestFullscreen) { alog('Full screen is not possible: not supported here', 'err'); return; }
+  part.requestFullscreen().catch(e => alog('Full screen is not possible: ' + e.message, 'err'));
+}
+
+CLIPS.forEach(video => {
+  const name = video.id === 'video-wide' ? 'Wide video' : 'Tall video';
+  video.addEventListener('play', () => {
+    useClipPart();
+    CLIPS.forEach(other => { if (other !== video) other.pause(); });
+    measureClip();
+    clip = video;
+    clipLast = video.currentTime;
+    clipMovedAt = Date.now();
+  });
+  video.addEventListener('timeupdate', () => { if (video === clip) measureClip(); });
+  video.addEventListener('pause', () => { if (video === clip) { measureClip(); clipPausedAt = Date.now(); } });
+  ['play', 'pause'].forEach(type => video.addEventListener(type, () => alog(name + ': ' + type + ' at ' + video.currentTime.toFixed(1) + ' s')));
+  video.addEventListener('volumechange', () => {
+    const isOff = CLIPS.every(other => other.muted);
+    const button = document.getElementById('video-sound');
+    button.setAttribute('aria-pressed', isOff);
+    button.textContent = 'Turn sound ' + (isOff ? 'on' : 'off') + ' for both test videos';
+    alog(name + ': sound ' + (video.muted || video.volume === 0 ? 'off' : 'on'));
+  });
+  video.addEventListener('error', () => alog(name + ': error ' + (video.error ? video.error.code + ' ' + video.error.message : ''), 'err'));
+});
+
+document.addEventListener('fullscreenchange', () => {
+  const part = document.fullscreenElement;
+  if (part && part === videoFrame) useAudioPart();
+  const isOurs = part ? CLIPS.includes(part) || part.id === 'video-empty' : fullscreenPart !== null && fullscreenLeftAt === 0;
+  if (!isOurs) return;
+  if (part) { useClipPart(); fullscreenPart = part; fullscreenLeftAt = 0; } else fullscreenLeftAt = Date.now();
+  alog(part ? 'Full screen: on' : 'Full screen: off');
+});
+document.addEventListener('visibilitychange', () => {
+  if (!isClipPartInUse) return;
+  // The audio part writes it as soon as one of its sounds was used.
+  if (audioBeatTimer === null) alog('visibilitychange: ' + document.visibilityState);
+  watchVideoLeave();
+});
+addEventListener('resize', () => {
+  largestWindow = Math.max(largestWindow, windowPixels());
+  watchVideoLeave();
+  if (!isClipPartInUse) return;
+  clearTimeout(videoResizeTimer);
+  videoResizeTimer = setTimeout(() => alog('Window: ' + innerWidth + ' x ' + innerHeight), 300);
+});
+largestWindow = windowPixels();
 </script>
 </body>
 </html>

@@ -331,7 +331,8 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | **Links** | Address changes without a page load (`pushState`, `replaceState`, hash) for Share / Copy link, and samples that Open link must accept or refuse |
 | **User Agent** | `navigator.userAgent`, platform and client hints as the page sees them, in the page, an iframe and a popup |
 | **Leak Check** | Whether the app can reveal the real IP address behind Tor or a proxy: the address websites see, IPv4 and IPv6 alone, WebRTC, and GeckoView's built-in HLS player. Contacts Cloudflare servers, only after a tap |
-| **Audio** | Whether sound goes on with the screen off or another app open: a two-track music player with Media Session actions, a YouTube video and a Web Audio tone, with a timed background test and a log. Contacts YouTube, only after a tap |
+| **Audio & Video** | Background audio: whether sound goes on with the screen off or another app open, with a two-track music player with Media Session actions, a YouTube video, a Web Audio tone and a timed test. Picture-in-picture: full screen and the small window over other apps, with a wide and a tall video, muted video and full screen without a video. A result for each part and one log. Contacts YouTube, only after a tap |
+| **Display** | The text size and page theme of an app: measures the text against the size set in the app, shows which theme the app asks for and whether it changes without a reload, and opens a light page (`docs/tools-light.html`) to see how pages without a dark theme are darkened |
 
 ### Code Quality
 

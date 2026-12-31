@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Light Page | Shellify Developer Tools</title>
+<meta name="description" content="A page without a dark theme, to test the page theme setting of Shellify.">
+<meta name="theme-color" content="#6200EE">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="assets/site.css">
+<!--
+  This page has to stay light whatever the phone or the app asks for: no color-scheme and no
+  prefers-color-scheme rule. Only so can you see what the app itself does to such a page.
+-->
+<style>
+.light-hero { padding: 48px 0 0; }
+.light-hero h1 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 900; letter-spacing: -0.04em; margin-bottom: 8px; }
+.light-hero p { color: var(--text-muted); font-size: 0.9375rem; margin-bottom: 24px; }
+.readout {
+  font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere;
+  padding: 10px 14px; margin-bottom: 24px;
+  background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius-md);
+}
+.tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 700px) { .tool-grid { grid-template-columns: 1fr; } }
+.tool-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 20px; }
+.tool-card h2 { font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
+.tool-card p { font-size: 0.8125rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 16px; }
+.tool-card p:last-child { margin-bottom: 0; }
+.tool-card img.picture, .tool-card video { display: block; width: 100%; border-radius: var(--radius-md); margin-bottom: 12px; }
+.tool-card video { aspect-ratio: 16 / 9; background: #000; }
+.icon-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; color: var(--text); font-weight: 600; }
+.backdrop { height: 90px; border-radius: var(--radius-md); background-size: cover; background-position: center; margin-bottom: 12px; }
+.backdrop-sheet { background-image: url(assets/tools-picture.jpg); }
+.btn-tool {
+  display: block; width: 100%; padding: 11px 16px; margin-bottom: 8px; text-align: left;
+  font-size: 0.8125rem; font-weight: 600; font-family: var(--font-sans);
+  background: var(--primary); color: #fff; border: 1px solid var(--primary); border-radius: var(--radius-md); cursor: pointer;
+}
+.btn-tool:last-child { margin-bottom: 0; }
+dialog {
+  margin: auto; max-width: min(360px, 90vw); padding: 20px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-xl);
+}
+dialog img { display: block; width: 100%; border-radius: var(--radius-md); margin: 12px 0; }
+#full-part { display: none; }
+#full-part:fullscreen {
+  display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 24px;
+  background: var(--bg); color: var(--text);
+}
+#full-part img { width: 100%; max-width: 360px; border-radius: var(--radius-md); }
+</style>
+</head>
+<body>
+
+<nav class="site-nav" role="navigation" aria-label="Main">
+  <div class="nav-inner">
+    <a href="tools.html#display" class="nav-logo" style="display:flex;align-items:center;gap:8px;">
+      <img src="icon.webp" alt="" width="36" height="36" style="border-radius:8px;">Shellify
+    </a>
+    <div class="nav-links"><a href="tools.html#display">Back to the tools</a></div>
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+  <div class="light-hero">
+    <h1>Light page</h1>
+    <p>This page has no dark theme. With <em>Page theme</em> set to <em>Dark</em>, the app should darken it: dark background, light text, pictures and videos in their real colors.</p>
+  </div>
+
+  <div class="readout" id="readout" role="status"></div>
+
+  <div class="tool-grid">
+
+    <div class="tool-card">
+      <h2>Picture</h2>
+      <img class="picture" src="assets/tools-picture.jpg" alt="A house on a green hill below a light blue sky">
+      <p>The sky stays light blue and the roof dark, also when the page is dark.</p>
+    </div>
+
+    <div class="tool-card">
+      <h2>Video</h2>
+      <video src="assets/tools-video-wide.mp4" controls loop playsinline preload="none" poster="assets/tools-picture.jpg" aria-label="Test video"></video>
+      <p>Keeps its colors here and in full screen, with black bars around it, not white ones.</p>
+    </div>
+
+    <div class="tool-card">
+      <h2>SVG icon and text colors</h2>
+      <div class="icon-row">
+        <img width="32" height="32" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Two clocks
+      </div>
+      <p>The left clock is an image, the right one a part of the page. Both can be seen as well as the text next to them.</p>
+      <p><span style="color:#C00000">Red text stays red</span>, <a href="#readout">a link stays violet</a>, and <code>code</code> can be read.</p>
+    </div>
+
+    <div class="tool-card">
+      <h2>Background pictures</h2>
+      <div class="backdrop" style="background-image:url(assets/tools-picture.jpg)"></div>
+      <div class="backdrop backdrop-sheet"></div>
+      <p>The first is set in the element and keeps its colors. The second is set in a style sheet: in GeckoView its colors are inverted, which is a known limit.</p>
+    </div>
+
+    <div class="tool-card">
+      <h2>Dialog and full screen</h2>
+      <p>The dialog turns dark with the page. In GeckoView the full screen part stays light, because the app leaves full screen alone. After it, the page is dark again.</p>
+      <button class="btn-tool" id="open-dialog">Open dialog</button>
+      <button class="btn-tool" id="open-full">Show full screen part</button>
+    </div>
+
+    <div class="tool-card">
+      <h2>The page's own dark theme</h2>
+      <p>Many sites have their own switch. When it is on, the app must leave the page alone: it stays dark, does not turn light, and looks the same with every <em>Page theme</em>.</p>
+      <button class="btn-tool" id="own-theme" aria-pressed="false">Turn on the page's own dark theme</button>
+    </div>
+
+  </div>
+</div>
+</main>
+
+<dialog id="dialog" aria-label="Test dialog">
+  A dialog above the page.
+  <img src="assets/tools-picture.jpg" alt="">
+  <form method="dialog"><button class="btn-tool">Close</button></form>
+</dialog>
+
+<div id="full-part">
+  <strong>Full screen part, without a video</strong>
+  <img src="assets/tools-picture.jpg" alt="">
+  <button class="btn-tool" id="close-full">Leave full screen</button>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-inner">
+      <span class="footer-logo">Shellify</span>
+      <div class="footer-links"><a href="tools.html#display">Developer Tools</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+const byId = id => document.getElementById(id);
+const root = document.documentElement;
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const pageId = Math.random().toString(36).slice(2, 8);
+let changes = 0;
+
+function render() {
+  byId('readout').textContent = 'The app asks for: ' + (dark.matches ? 'dark' : 'light') +
+    '\nChanges without a reload: ' + changes +
+    '\nPage ID: ' + pageId + ' (a new one means that the page was loaded again)';
+}
+dark.addEventListener('change', () => { changes++; render(); });
+render();
+
+byId('open-dialog').addEventListener('click', () => byId('dialog').showModal());
+byId('open-full').addEventListener('click', () => byId('full-part').requestFullscreen().catch(e => {
+  byId('open-full').textContent = 'Full screen is not possible here: ' + e.message;
+}));
+byId('close-full').addEventListener('click', () => document.exitFullscreen());
+byId('own-theme').addEventListener('click', () => {
+  const isOn = root.dataset.theme !== 'dark';
+  root.dataset.theme = isOn ? 'dark' : 'light';
+  root.style.colorScheme = isOn ? 'dark' : '';
+  byId('own-theme').setAttribute('aria-pressed', isOn);
+  byId('own-theme').textContent = 'Turn ' + (isOn ? 'off' : 'on') + ' the page\'s own dark theme';
+});
+</script>
+</body>
+</html>
