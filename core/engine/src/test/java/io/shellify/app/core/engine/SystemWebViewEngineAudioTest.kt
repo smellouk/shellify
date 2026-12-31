@@ -93,6 +93,18 @@ class SystemWebViewEngineAudioTest {
     }
 
     @Test
+    fun `leaving full screen asks the page, and nothing once it is over`() {
+        var asked = 0
+        val chrome = checkNotNull(open(isOn = false).webChromeClient)
+        engine.exitFullScreen()
+        chrome.onShowCustomView(View(activity)) { asked++ }
+        engine.exitFullScreen()
+        chrome.onHideCustomView()
+        engine.exitFullScreen()
+        assertEquals(1, asked)
+    }
+
+    @Test
     fun `open page has to load again only when the option is switched on`() {
         open(isOn = false)
         val on = app.copy(backgroundAudioEnabled = true)

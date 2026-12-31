@@ -27,6 +27,12 @@ interface BrowserEngine {
     fun applyAllowHttp(app: WebApp) {}
 
     /**
+     * Shows the pages of [app] in its text size and theme, without a reload. To be called whenever the app
+     * comes to the front, because GeckoView has only one of each for all apps.
+     */
+    fun applyDisplay(app: WebApp) {}
+
+    /**
      * Whether this engine takes audio focus itself, so that other apps pause when a page starts to play and
      * the page pauses for a call.
      */
@@ -43,6 +49,12 @@ interface BrowserEngine {
 
     /** While true, the page and its popups are treated as visible even when they are not, so that they play on. */
     fun keepInFront(isKept: Boolean) {}
+
+    /** Pauses the video and sound of the page, as far as it can be reached, with or without background audio. */
+    fun pauseMedia() {}
+
+    /** Asks the page to leave full screen. [BrowserEngineCallback.onHideCustomView] follows. */
+    fun exitFullScreen() {}
 
     fun loadUrl(url: String)
     fun evaluateJavascript(script: String, resultCallback: ((String?) -> Unit)? = null)

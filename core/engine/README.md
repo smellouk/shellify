@@ -43,6 +43,7 @@
 | `GeckoCertificatePromptDelegate` | GeckoView `PromptDelegate` for certificate requests. `GeckoFilePromptDelegate` extends it. |
 | `PasskeySupport` | Turns WebAuthn on for each engine only where Android's Credential Manager can answer. |
 | `PageAudio` / `AudioCommand` | What a page plays, and what can be asked of it, the same for both engines. See *Background audio*. |
+| `FullScreenVideo` | The video that fills the screen: size and whether it plays, the same for both engines. See *Full screen video*. |
 | `PlainHttpGuard` | Keeps one engine from opening plain HTTP pages, unless its app allows it. See *Plain HTTP*. |
 | `UploadCopyStore` | Private, temporary copies of picked files for GeckoView (`cacheDir/webview_uploads/`). |
 | `AdBlocker` | Blocks sub-resources in the System WebView engine. `shouldBlock(request, trackerBlockingEnabled)` returns an empty response for a blocked address, or null. Never blocks the main page. |
@@ -247,9 +248,24 @@ Each provider decides whether it trusts Shellify as a browser. Bitwarden asks th
 
 Gecko 140 does not pass on the tag the site chose, but a hash of origin, context id and tag (or a random id). It is never empty, and the same value means the same notification. Gecko does not say whether the site set `renotify`, so every replacement alerts again. Closing or leaving the page closes no notifications.
 
+## Text size and page theme
+
+`applyDisplay(WebApp)` applies `textSizePercent` and `pageTheme`. Both change an open page at once, without a reload. The code is in the package `core/display/`.
+
+| | System WebView (`WebViewDisplay`) | GeckoView (`GeckoDisplay`) |
+|---|---|---|
+| Text size | `textZoom`, on top of the font size of the phone | `fontSizeFactor`, with the font size of the phone multiplied in |
+| Page asks for the theme | The context of the WebView says light or dark (`WebViewDisplay.wrap`) | `preferredColorScheme`, which belongs to the runtime. That is enough, because one app is in front at a time |
+| Page without a dark theme | Chromium darkens it (`setAlgorithmicDarkeningAllowed`), only with **Dark** | `DarkPageScript` inverts it, only with **Dark** |
+
+- **Auto** follows the phone and never changes the colors of a page.
+- `DarkPageScript` measures how bright the page is, so a site with its own dark theme is left alone. Photos and videos keep their colors, SVG images are inverted with the text. It is off during full screen.
+- It runs as a plain `javascript:` address and a constructed style sheet, because many sites forbid `eval()` and inline styles.
+- **Known limits in GeckoView:** the text size is rounded to the steps of Gecko's page zoom, so it can be a few percent off, a frame of another site keeps its own colors, a background picture that comes from a style sheet is inverted, and a page can be light for a moment while it loads.
+
 ## Background audio
 
-With `WebApp.backgroundAudioEnabled` an engine reports what its page plays (`onAudioChanged(PageAudio)`), takes commands (`controlAudio`), and can keep the page visible while it is out of sight (`keepInFront`). The host decides when, see `feature/webview/README.md`. Without the option nothing of this is attached.
+With `WebApp.backgroundAudioEnabled` an engine reports what its page plays (`onAudioChanged(PageAudio)`), takes commands (`controlAudio`), and can keep the page visible while it is out of sight (`keepInFront`). The host decides when, see `feature/webview/README.md`. Without the option nothing of this is attached, except for the `MediaSession.Delegate`: it also follows full screen videos, and then reports no sound.
 
 | | System WebView | GeckoView 140 |
 |---|---|---|
@@ -267,6 +283,18 @@ Known limits:
 - System WebView needs `DOCUMENT_START_SCRIPT` and `WEB_MESSAGE_LISTENER` (version 88 or so). A player inside a shadow DOM is missed when the user starts it with the browser's own controls.
 - A page trusts nothing here, and neither does Shellify: a page can report any title, so titles are cut and shown as text only.
 - An open System WebView page has to load again after the option is turned on.
+
+## Full screen video
+
+`onFullScreenVideoChanged(FullScreenVideo?)` tells the host which video fills the screen, so that it can float over other apps (see *Picture-in-picture* in `feature/webview/README.md`). `pauseMedia()` pauses the page with or without background audio.
+
+- **System WebView** only says that something fills the screen. `WebViewVideoWatcher` asks the page about once a second what it is, only during full screen and while the page can be seen. So a change can be known up to a second late.
+- **GeckoView** reports the size (`onFullscreen`) and play and pause through the media session, which `GeckoAudio` follows. Every frame around the player reports too, without a size, and those are ignored.
+
+Known limits:
+
+- System WebView: the frame of another site, such as an embedded player, cannot be read. It counts as a 16:9 video that plays, also when it is paused or is a game. `pauseMedia()` reaches it only with background audio; otherwise Chromium pauses it when its window is gone, and it can go on when the app is opened again.
+- GeckoView: a video without sound or shorter than 3 seconds has no media session, so it is not reported.
 
 ## Safe Browsing (GeckoView)
 

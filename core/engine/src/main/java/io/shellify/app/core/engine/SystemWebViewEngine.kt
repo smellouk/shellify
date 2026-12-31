@@ -21,7 +21,9 @@ import io.shellify.app.core.adblock.AdBlocker
 import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.core.audio.SystemWebViewAudio
 import io.shellify.app.core.clientcert.ClientCertificateSession
+import io.shellify.app.core.display.WebViewDisplay
 import io.shellify.app.core.download.SystemWebViewDownloads
+import io.shellify.app.core.video.WebViewVideoWatcher
 import io.shellify.app.core.webview.WebViewManager
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
@@ -89,9 +91,12 @@ class SystemWebViewEngine internal constructor(
     private val downloads = SystemWebViewDownloads(httpGuard::isBlocked) { storedCallback?.onDownload(it) ?: it.discard() }
     private var isPageScriptInstalled = false
     private val audio = SystemWebViewAudio { storedCallback?.onAudioChanged(it) }
+    private val display = WebViewDisplay()
+    private val video = WebViewVideoWatcher { storedCallback?.onFullScreenVideoChanged(it) }
     private var hasBackgroundAudio = false
     private var isKeptInFront = false
     private var fullScreenFrame: FullScreenFrame? = null
+    private var fullScreenExit: WebChromeClient.CustomViewCallback? = null
     private var certificates: WebViewClientCertificates? = null
 
     // Read on WebView's own threads, while the user changes the switches.
@@ -105,12 +110,14 @@ class SystemWebViewEngine internal constructor(
         this.certificates = certificates
         applyAdBlock(app)
         applyAllowHttp(app)
+        applyDisplay(app)
         hasBackgroundAudio = app.backgroundAudioEnabled
         val gate = PullToRefreshGate(ViewConfiguration.get(context).scaledTouchSlop.toFloat())
         pullGate = gate
-        val wv = PullAwareWebView(context, gate)
+        val wv = PullAwareWebView(display.wrap(context), gate)
         userAgent = app.uaMode ?: userAgent
         WebViewManager.configure(wv, userAgent)
+        display.install(wv)
 
         wv.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -181,10 +188,15 @@ class SystemWebViewEngine internal constructor(
             override fun onReceivedTitle(view: WebView, title: String) =
                 callback.onTitleChanged(title)
 
-            override fun onShowCustomView(view: View, cb: CustomViewCallback) =
+            override fun onShowCustomView(view: View, cb: CustomViewCallback) {
+                fullScreenExit = cb
                 callback.onShowCustomView(if (hasBackgroundAudio) frameOf(view) else view, cb)
+                webView?.let(video::start)
+            }
 
             override fun onHideCustomView() {
+                video.stop()
+                fullScreenExit = null
                 callback.onHideCustomView()
                 fullScreenFrame?.removeAllViews()
                 fullScreenFrame = null
@@ -236,6 +248,7 @@ class SystemWebViewEngine internal constructor(
     private fun createPopupWebView(context: Context, app: WebApp, callback: BrowserEngineCallback): FontScaledWebView {
         val popup = FontScaledWebView(context)
         WebViewManager.configure(popup, userAgent)
+        display.install(popup)
         popup.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                 blockPlainHttp(request) ?: filter(request) ?: certificates?.blockForeignAnswer(request.url)
@@ -339,6 +352,8 @@ class SystemWebViewEngine internal constructor(
         httpGuard.isAllowed = app.allowHttp
     }
 
+    override fun applyDisplay(app: WebApp) = display.apply(app, listOfNotNull(webView) + popups)
+
     override val hasOwnAudioFocus = true
 
     override fun applyBackgroundAudio(app: WebApp): Boolean {
@@ -355,6 +370,16 @@ class SystemWebViewEngine internal constructor(
     }
 
     override fun controlAudio(command: AudioCommand) = audio.control(command)
+
+    override fun pauseMedia() {
+        // This also reaches the players in frames of other sites, but only with background audio.
+        audio.control(AudioCommand.PAUSE)
+        webView?.evaluateJavascript(WebViewVideoWatcher.PAUSE_SCRIPT, null)
+    }
+
+    override fun exitFullScreen() {
+        fullScreenExit?.onCustomViewHidden()
+    }
 
     override fun keepInFront(isKept: Boolean) {
         isKeptInFront = isKept
@@ -428,6 +453,7 @@ class SystemWebViewEngine internal constructor(
     override fun canScrollUp(): Boolean = pullGate?.isHeldByPage == true || super.canScrollUp()
 
     override fun destroy() {
+        video.stop()
         certificates?.release()
         certificates = null
         (popups + listOfNotNull(webView)).forEach(audio::forget)

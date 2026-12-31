@@ -5,6 +5,7 @@ import android.view.View
 import io.shellify.app.core.audio.PageAudio
 import io.shellify.app.core.clientcert.ClientCertificateRequest
 import io.shellify.app.core.download.DownloadRequest
+import io.shellify.app.core.video.FullScreenVideo
 
 interface BrowserEngineCallback {
     fun onPageStarted(url: String?)
@@ -39,6 +40,9 @@ interface BrowserEngineCallback {
 
     /** What the page and its popups play has changed. Only for apps with background audio. */
     fun onAudioChanged(audio: PageAudio) {}
+
+    /** The page shows [video] in full screen, or it was paused or goes on. Null once there is none any more. */
+    fun onFullScreenVideoChanged(video: FullScreenVideo?) {}
 
     /**
      * A page opened a new window (`window.open()` / `target="_blank"`), typically an OAuth /

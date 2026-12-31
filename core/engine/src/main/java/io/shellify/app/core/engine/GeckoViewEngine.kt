@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import io.shellify.app.core.audio.AudioCommand
 import io.shellify.app.core.audio.GeckoAudio
+import io.shellify.app.core.display.GeckoDisplay
 import io.shellify.app.core.download.toDownloadRequest
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.UserAgentMode
@@ -107,7 +108,12 @@ class GeckoViewEngine(
     private var geckoScrollY: Int = 0
     private var pullGate: PullToRefreshGate? = null
     private val httpGuard = PlainHttpGuard()
-    private val audio = GeckoAudio { callback?.onAudioChanged(it) }
+    private val display = GeckoDisplay()
+    private val audio = GeckoAudio(
+        onChanged = { callback?.onAudioChanged(it) },
+        // Only the page itself is shown in full screen by the host, not a popup.
+        onVideoChanged = { from, video -> if (from === session) callback?.onFullScreenVideoChanged(video) },
+    )
     private var isKeptInFront = false
 
     // For crash recovery
@@ -136,6 +142,8 @@ class GeckoViewEngine(
         this.lastApp = app
         this.contextId = app.isolationId
         applyAllowHttp(app)
+        applyDisplay(app)
+        audio.isReported = app.backgroundAudioEnabled
 
         userAgent = app.uaMode ?: userAgent
 
@@ -180,9 +188,15 @@ class GeckoViewEngine(
             }
 
             override fun onFullScreen(session: GeckoSession, fullScreen: Boolean) {
-                if (fullScreen) cb.onShowCustomView(geckoView, null)
-                else cb.onHideCustomView()
+                if (fullScreen) {
+                    cb.onShowCustomView(geckoView, null)
+                } else {
+                    audio.onFullScreenLeft(session)
+                    cb.onHideCustomView()
+                }
             }
+
+            override fun onFirstContentfulPaint(session: GeckoSession) = display.onPageShown(session)
 
             override fun onExternalResponse(session: GeckoSession, response: WebResponse) =
                 cb.onDownload(response.toDownloadRequest())
@@ -268,6 +282,7 @@ class GeckoViewEngine(
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
+                display.onPageShown(session)
                 cb.onPageFinished(currentUrl)
             }
 
@@ -302,7 +317,7 @@ class GeckoViewEngine(
 
     private fun newSession(settings: GeckoSessionSettings): GeckoSession = KeepableGeckoSession(settings).also {
         it.isKeptInFront = isKeptInFront
-        if (lastApp?.backgroundAudioEnabled == true) audio.listenTo(it)
+        audio.listenTo(it)
     }
 
     // Without a session Gecko opens no window, so nothing empty is left on the screen.
@@ -321,6 +336,7 @@ class GeckoViewEngine(
 
         popupSession.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onCloseRequest(session: GeckoSession) = closePopup(session)
+            override fun onFirstContentfulPaint(session: GeckoSession) = display.onPageShown(session)
             override fun onTitleChange(session: GeckoSession, title: String?) {
                 cb?.onTitleChanged(title)
             }
@@ -467,15 +483,24 @@ class GeckoViewEngine(
         httpGuard.isAllowed = app.allowHttp
     }
 
+    override fun applyDisplay(app: WebApp) =
+        display.apply(app, context.resources.configuration.fontScale, engineManager.getRuntime().settings, allSessions())
+
     override fun applyBackgroundAudio(app: WebApp): Boolean {
         if (lastApp?.backgroundAudioEnabled == app.backgroundAudioEnabled) return false
         lastApp = lastApp?.copy(backgroundAudioEnabled = app.backgroundAudioEnabled) ?: return false
-        allSessions().forEach { if (app.backgroundAudioEnabled) audio.listenTo(it) else audio.forget(it) }
-        // Gecko reports what already plays, so the page can stay.
+        audio.isReported = app.backgroundAudioEnabled
+        // What already plays is known, so the page can stay.
         return false
     }
 
     override fun controlAudio(command: AudioCommand) = audio.control(command)
+
+    override fun pauseMedia() = audio.pauseAll()
+
+    override fun exitFullScreen() {
+        session?.exitFullScreen()
+    }
 
     override fun keepInFront(isKept: Boolean) {
         isKeptInFront = isKept

@@ -9,6 +9,7 @@ import android.view.View
 import android.webkit.WebView
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
+import io.shellify.app.domain.model.DEFAULT_TEXT_SIZE_PERCENT
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.GeckoView
@@ -27,6 +28,14 @@ import kotlin.math.roundToInt
 internal open class FontScaledWebView(context: Context) : WebView(context) {
     private var fontScale = context.resources.configuration.fontScale
 
+    /** On top of the font size of the phone. */
+    var textSizePercent = DEFAULT_TEXT_SIZE_PERCENT
+        set(value) {
+            if (field == value) return
+            field = value
+            applyTextZoom()
+        }
+
     var isKeptInFront = false
         set(value) {
             if (field == value) return
@@ -41,11 +50,11 @@ internal open class FontScaledWebView(context: Context) : WebView(context) {
         super.onConfigurationChanged(newConfig)
         if (newConfig.fontScale == fontScale) return
         fontScale = newConfig.fontScale
-        settings.textZoom = (DEFAULT_TEXT_ZOOM * fontScale).roundToInt()
+        applyTextZoom()
     }
 
-    private companion object {
-        const val DEFAULT_TEXT_ZOOM = 100
+    private fun applyTextZoom() {
+        settings.textZoom = (textSizePercent * fontScale).roundToInt()
     }
 }
 
