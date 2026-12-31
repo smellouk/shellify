@@ -37,10 +37,11 @@
 | `ChromeUserAgent.kt` | What a System WebView sends for each `UserAgentMode`, and `installedChromeVersion()` for the rest of the app. See [User agent](#user-agent). |
 | `WebViewManager` | Applies Shellify's settings to a `WebView`: JavaScript, storage, user agent, popups, cookies, no mixed content, passkeys. |
 | `FileChooserRequest` | One `<input type="file">` request, engine-neutral: MIME types, single/multiple, and `resolve(uris)` / `cancel()`, which answer the engine exactly once. |
-| `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. Every other prompt type keeps GeckoView's default handling. |
+| `GeckoFilePromptDelegate` | GeckoView `PromptDelegate` for file prompts. The one the engine uses: it extends `GeckoPagePromptDelegate`. |
+| `PagePrompt` / `GeckoPagePromptDelegate` | What a page asks the app to show: lists, messages, dates, times and colors. See *Page prompts (GeckoView)*. |
 | `ClientCertificateManager` | Answers the sites that ask for a client certificate, for both engines. See *Client certificates (mTLS)*. |
 | `WebViewCertificateGuard` | Keeps WebView's process-wide client certificate list to one app at a time. |
-| `GeckoCertificatePromptDelegate` | GeckoView `PromptDelegate` for certificate requests. `GeckoFilePromptDelegate` extends it. |
+| `GeckoCertificatePromptDelegate` | GeckoView `PromptDelegate` for certificate requests. `GeckoPagePromptDelegate` extends it. |
 | `PasskeySupport` | Turns WebAuthn on for each engine only where Android's Credential Manager can answer. |
 | `PageAudio` / `AudioCommand` | What a page plays, and what can be asked of it, the same for both engines. See *Background audio*. |
 | `FullScreenVideo` | The video that fills the screen: size and whether it plays, the same for both engines. See *Full screen video*. |
@@ -172,6 +173,17 @@ Both engines turn a page's file request into a `FileChooserRequest` and hand it 
 - **GeckoView**: `PromptDelegate.onFilePrompt`. Gecko needs real file paths, so the picked files are copied to `cacheDir/webview_uploads/` first. Copies are deleted when the engine is destroyed; leftovers from a killed process are deleted at the next upload.
 
 Not supported: camera capture (`capture`) and folder upload (`webkitdirectory`).
+
+## Page prompts (GeckoView)
+
+System WebView shows `<select>` lists, `alert()` and date pickers itself. GeckoView shows none of them: it asks the app, and a page whose question nobody answers behaves as if the user had cancelled.
+
+`GeckoPagePromptDelegate` turns each question into a `PagePrompt` and hands it to `BrowserEngineCallback.onPagePrompt`. The host shows it and calls `answer(value)` or `dismiss()`; only the first call counts. The default implementation dismisses, so a host without UI never leaves the page waiting. Popup windows use the same path.
+
+- `onPagePromptGone` takes a question back, for example when the page closed its list. The host only hides it.
+- A page can change a list while it is open. Gecko then sends a new prompt: the old one is taken back and the new one shown.
+- Questions of a session that closes or crashes, and all of them when the engine is destroyed, are taken back.
+- Values of dates and times are written the way HTML does (`2026-03-09`, `2026-W11`, `14:05`). An empty answer clears the field.
 
 ## Client certificates (mTLS)
 

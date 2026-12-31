@@ -203,6 +203,7 @@ class GeckoViewEngine(
 
             override fun onCrash(session: GeckoSession) {
                 Log.e(TAG, "GeckoSession crashed: attempting recovery")
+                filePrompts?.abandonPagePrompts(session)
                 cb.onError(-1, "Engine crashed, recovering…")
                 recoverFromCrash()
             }
@@ -406,6 +407,7 @@ class GeckoViewEngine(
         val handle = popups.firstOrNull { it.session === session } ?: return
         popups.remove(handle)
         audio.forget(session)
+        filePrompts?.abandonPagePrompts(session)
         callback?.onClosePopup(handle.view)
         handle.view.releaseSession()
         try {
@@ -605,6 +607,7 @@ class GeckoViewEngine(
         }
         session = null
         filePrompts?.abandonCertificatePrompts()
+        filePrompts?.abandonPagePrompts()
         filePrompts?.release()
         filePrompts = null
         geckoView = null

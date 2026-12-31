@@ -66,6 +66,15 @@ interface BrowserEngineCallback {
     fun onShowFileChooser(request: FileChooserRequest) = request.cancel()
 
     /**
+     * The page or one of its popups asks the user something. The host must answer [prompt], because the
+     * page waits for it. The default closes it without an answer, for hosts without a user watching.
+     */
+    fun onPagePrompt(prompt: PagePrompt<*>) = prompt.dismiss()
+
+    /** The page that asked [prompt] is gone, or asks something else now. The host must hide it. */
+    fun onPagePromptGone(prompt: PagePrompt<*>) {}
+
+    /**
      * A site asks for a client certificate, for the page, one of its resources or a popup. The host
      * must answer [request]: the connection waits for it. The default goes on without a certificate.
      */
