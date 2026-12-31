@@ -11,6 +11,7 @@
             android:documentLaunchMode="intoExisting"
             android:label="@string/webview_task_label"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|colorMode|uiMode|fontScale|keyboard|keyboardHidden|navigation|touchscreen"
+            android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustResize"
             android:theme="@style/Theme.Shellify.WebView" />
     </application>

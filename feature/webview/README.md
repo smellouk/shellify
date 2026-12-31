@@ -137,6 +137,18 @@ For an app with `backgroundAudioEnabled`, sound goes on when the screen is off o
 - **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`WebApp.isPrivate`, `AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text. It has its own id: without the notification permission Android shows only media notifications, and the title of the last app would stay. A proxy alone does not count as private: it says how an app connects, not that its use is secret. It is never named.
 - A tap opens the Activity through `launchIntent`, so an app that has to be unlocked still asks for it.
 
+**Picture-in-picture**
+
+When the user leaves the app (home or recent apps) while a full screen video plays, the video goes on in a small window over other apps. The user switches it on per app (`pictureInPictureEnabled`, off at first). Android has its own switch too, for Shellify as a whole.
+
+- `WebAppPictureInPicture` decides. Android 12 and later open the window themselves, so its parameters are kept up to date while the video plays (`setAutoEnterEnabled`). Older versions are asked in `onUserLeaveHint`. The shape follows the video, within Android's limit of 2.39 to 1.
+- **Privacy:** never for a private app (`WebApp.isPrivate`: locked, always incognito or Tor). The stored app is followed, so a lock that is set or the switch turned off while the window floats closes it. A preview has no stored app and does not float either. The window also closes when the app leaves its partition or route.
+- In the small window everything over the page is transparent: the App controls button, bars and messages. They come back with the full size, and the video stays in full screen.
+- Closing the small window pauses the page, also with background audio. Android reports that as "no longer in picture-in-picture" with a stopped Activity, before or after `onStop`. Turning the screen off only stops the Activity, so it does not count.
+- Back leaves full screen first (`BrowserEngine.exitFullScreen()`).
+- GeckoView shows full screen in the page's own view, System WebView in an extra one (`fullScreenView`).
+- The small window has no buttons for play and pause.
+
 **Feature toggles applied in `onCreate`**
 
 | Feature | Condition | Call |
@@ -144,6 +156,7 @@ For an app with `backgroundAudioEnabled`, sound goes on when the screen is off o
 | Ad-block | always | `browserEngine.applyAdBlock(webApp)`; see `core/engine/README.md` for what each engine does |
 | Plain HTTP | always | `browserEngine.applyAllowHttp(webApp)`, set by the engine itself in `createView` |
 | Background audio | `webApp.backgroundAudioEnabled` | `browserEngine.applyBackgroundAudio(webApp)`; a change is taken over when the app returns to the front |
+| Text size and page theme | always | `browserEngine.applyDisplay(webApp)`, set by the engine itself in `createView`, and again when the app comes to the front, its settings change or the font size of the phone changes |
 | Translation | `webApp.translationConfig.enabled` | `translateBridge.attach(engineView, targetLanguage)` |
 | Fullscreen | `webApp.fullscreen` | `WindowInsetsControllerCompat.hide(SYSTEM_BARS)` |
 | Engine type | `webApp.engineType == GECKO` | swap `GeckoViewEngine` for `SystemWebViewEngine` |
