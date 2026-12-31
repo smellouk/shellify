@@ -6,12 +6,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationManagerCompat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
@@ -164,7 +166,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", "Body", null, null)
 
         assertTrue(result is DispatchResult.Posted)
-        coVerify(exactly = 1) { mockManager.notify(any<String>(), any(), any()) }
+        coVerify(exactly = 1) { mockManager.notify(any<String>(), PwaNotificationDispatcher.NOTIFICATION_ID, any()) }
     }
 
     @Test
@@ -179,7 +181,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Hello", "World", null, null)
 
         assertTrue(result is DispatchResult.Posted)
-        coVerify(exactly = 1) { mockManager.notify(any<String>(), any(), any()) }
+        coVerify(exactly = 1) { mockManager.notify(any<String>(), PwaNotificationDispatcher.NOTIFICATION_ID, any()) }
         coVerify(exactly = 1) { saveNotification(any()) }
         assertNotNull(notificationSlot.captured)
         assertEquals("Hello", notificationSlot.captured.title)
@@ -227,7 +229,7 @@ class PwaNotificationDispatcherTest {
         val result = dispatcher.dispatch(app, "Title", null, null, null)
 
         assertTrue(result is DispatchResult.Posted)
-        coVerify(exactly = 1) { mockManager.notify(any<String>(), any(), any()) }
+        coVerify(exactly = 1) { mockManager.notify(any<String>(), PwaNotificationDispatcher.NOTIFICATION_ID, any()) }
     }
 
     @Test
@@ -260,7 +262,10 @@ class PwaNotificationDispatcherTest {
 
     // Replacing and closing: against Android's own notification manager, which decides what is on screen.
 
-    private val shown get() = context.getSystemService(NotificationManager::class.java).activeNotifications.toList()
+    private val systemManager get() = context.getSystemService(NotificationManager::class.java)
+    private val shown get() = systemManager.activeNotifications.filterNot { it.isSummary }
+    private val summaries get() = systemManager.activeNotifications.filter { it.isSummary }
+    private val StatusBarNotification.isSummary get() = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0
     private val shownTitles get() = shown.map { it.notification.extras.getString(Notification.EXTRA_TITLE) }.sortedBy { it }
 
     private fun realDispatcher(
@@ -425,5 +430,91 @@ class PwaNotificationDispatcherTest {
         realDispatcher(isPrivateNow = { true }).dispatch(granted, "Secret title", null, null, null)
 
         assertEquals(listOf(context.getString(R.string.notification_private_title)), shownTitles)
+    }
+
+    // Groups: Android's own one opens Shellify and clears the notifications of all apps.
+
+    @Test
+    fun `every app has a group of its own from the first notification on`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "A", null, null, null)
+        dispatcher.dispatch(granted.copy(id = 2L, name = "Other"), "B", null, null, null)
+        dispatcher.dispatch(granted.copy(id = 2L, name = "Other"), "C", null, null, null)
+
+        val groupOf = shown.associate { it.notification.extras.getString(Notification.EXTRA_TITLE) to it.notification.group }
+
+        assertNotEquals(groupOf["A"], groupOf["B"])
+        assertEquals(groupOf["B"], groupOf["C"])
+        assertEquals(
+            mapOf(groupOf["A"] to "Test App", groupOf["B"] to "Other"),
+            summaries.associate { it.notification.group to it.notification.extras.getString(Notification.EXTRA_TITLE) },
+        )
+    }
+
+    @Test
+    fun `a tap on the summary opens the app and leaves the notifications alone`() = runTest {
+        realDispatcher().dispatch(granted, "A", null, null, null)
+
+        val summary = summaries.single().notification
+
+        assertEquals(shown.single().notification.contentIntent, summary.contentIntent)
+        assertEquals(0, summary.flags and Notification.FLAG_AUTO_CANCEL)
+        assertNotEquals(0, shown.single().notification.flags and Notification.FLAG_AUTO_CANCEL)
+        assertEquals(Notification.GROUP_ALERT_CHILDREN, summary.groupAlertBehavior)
+    }
+
+    @Test
+    fun `the summary of a private app is neutral, also after a lock was set later`() = runTest {
+        var isLocked = false
+        val dispatcher = realDispatcher(isPrivateNow = { isLocked })
+        dispatcher.dispatch(granted, "A", null, null, null)
+        isLocked = true
+        dispatcher.dispatch(granted, "B", null, null, null)
+
+        val summary = summaries.single().notification
+
+        assertEquals(context.getString(R.string.notification_private_title), summary.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(Notification.VISIBILITY_SECRET, summary.visibility)
+    }
+
+    @Test
+    fun `the summary goes with the last notification that the site closes`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "A", null, null, "a")
+        dispatcher.dispatch(granted, "B", null, null, "b")
+        dispatcher.dispatch(granted.copy(id = 2L), "Other", null, null, null)
+
+        dispatcher.close(granted.id, "a")
+        assertEquals(2, summaries.size)
+        dispatcher.close(granted.id, "b")
+
+        assertEquals(listOf(shown.single().notification.group), summaries.map { it.notification.group })
+    }
+
+    @Test
+    fun `the summary goes although Android still lists the notifications that were just closed`() = runTest {
+        realDispatcher().dispatch(granted, "A", null, null, "a")
+        realDispatcher().dispatch(granted, "B", null, null, "b")
+        every { mockManager.activeNotifications } returns systemManager.activeNotifications.toList()
+        val dispatcher = buildDispatcher()
+
+        dispatcher.close(granted.id, "a")
+        verify(exactly = 0) { mockManager.cancel(PwaNotificationDispatcher.shadeGroup(granted.id), any()) }
+        dispatcher.close(granted.id, "b")
+
+        verify(exactly = 1) { mockManager.cancel(PwaNotificationDispatcher.shadeGroup(granted.id), any()) }
+    }
+
+    @Test
+    fun `opening the app removes a summary that its last notification left behind`() = runTest {
+        val dispatcher = realDispatcher()
+        dispatcher.dispatch(granted, "A", null, null, "a")
+        dispatcher.onAppOpened(granted.id)
+        assertEquals(1, summaries.size)
+
+        systemManager.cancel(shown.single().tag, PwaNotificationDispatcher.NOTIFICATION_ID)
+        dispatcher.onAppOpened(granted.id)
+
+        assertEquals(0, summaries.size)
     }
 }

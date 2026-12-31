@@ -1540,6 +1540,7 @@ class WebViewActivity : FragmentActivity() {
         }
         // The settings of the app can change while this activity waits in the background.
         if (::engine.isInitialized && ::viewModel.isInitialized) applyAdBlock()
+        (application as? WebViewServiceProvider)?.notificationDispatcher?.let { lifecycleScope.launch { it.onAppOpened(appIdOf(intent)) } }
     }
 
     override fun onDestroy() {

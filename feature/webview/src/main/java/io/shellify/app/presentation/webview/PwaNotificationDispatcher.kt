@@ -1,5 +1,6 @@
 package io.shellify.app.presentation.webview
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -21,6 +22,7 @@ import io.shellify.app.domain.usecase.GetCategoryByIdUseCase
 import io.shellify.app.domain.usecase.IsDndActiveUseCase
 import io.shellify.app.domain.usecase.SaveNotificationUseCase
 import io.shellify.core.ui.R
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.security.MessageDigest
@@ -65,6 +67,9 @@ class PwaNotificationDispatcher(
     // Keeps a close behind the notification it belongs to: posting one waits for the database.
     private val order = Mutex()
 
+    /** Android removes a notification a little later than it is asked to, and lists it until then. */
+    private val closingTags = mutableSetOf<String>()
+
     private val smallIcon: Int get() = R.drawable.ic_app_logo_fg
 
     private val isNightMode: Boolean
@@ -87,6 +92,11 @@ class PwaNotificationDispatcher(
         /** All notifications of sites share this id. Android tells them apart by [notificationTag]. */
         const val NOTIFICATION_ID = 1
 
+        private const val SUMMARY_ID = 2
+
+        /** The first check after a tap would still find the notification that was tapped. */
+        internal const val TAP_SETTLE_MS = 1_000L
+
         const val RATE_LIMIT_PER_DAY = 100
         const val MAX_TITLE_LEN = 256
         const val MAX_BODY_LEN = 1024
@@ -103,8 +113,13 @@ class PwaNotificationDispatcher(
          */
         fun notificationTag(appId: Long, siteTag: String): String {
             val hash = MessageDigest.getInstance("SHA-256").digest(siteTag.toByteArray())
-            return "web:$appId:" + hash.joinToString("") { "%02x".format(it) }
+            return tagPrefix(appId) + hash.joinToString("") { "%02x".format(it) }
         }
+
+        private fun tagPrefix(appId: Long) = "web:$appId:"
+
+        /** Names the group of app [appId] in the notification shade, and tags the summary of that group. */
+        internal fun shadeGroup(appId: Long) = "web-group:$appId"
 
         private const val TAG = "PwaNotifDispatcher"
         @Suppress("MagicNumber")
@@ -150,8 +165,44 @@ class PwaNotificationDispatcher(
 
     /** Removes what app [appId] shows under [tag]. Quiet hours and permissions do not matter: this only takes away. */
     suspend fun close(appId: Long, tag: String) = order.withLock {
-        notificationManagerProvider(context).cancel(notificationTag(appId, tag), NOTIFICATION_ID)
+        val androidTag = notificationTag(appId, tag)
+        notificationManagerProvider(context).cancel(androidTag, NOTIFICATION_ID)
+        closingTags += androidTag
+        removeEmptySummary(appId)
     }
+
+    /**
+     * To be called when app [appId] comes to the front, maybe by a tap on its last notification. Android 11 and
+     * older leave the summary of the group behind then.
+     */
+    suspend fun onAppOpened(appId: Long) {
+        delay(TAP_SETTLE_MS)
+        order.withLock { removeEmptySummary(appId) }
+    }
+
+    private fun removeEmptySummary(appId: Long) {
+        val manager = notificationManagerProvider(context)
+        val shownTags = manager.activeNotifications.mapNotNull { it.tag }
+        closingTags.retainAll(shownTags.toSet())
+        if (shownTags.none { it.startsWith(tagPrefix(appId)) && it !in closingTags }) manager.cancel(shadeGroup(appId), SUMMARY_ID)
+    }
+
+    /**
+     * Without a summary of our own, Android puts the notifications of all apps under one that opens Shellify and
+     * clears them all. This one opens [app] and does not cancel itself, because Android would clear the group with it.
+     */
+    private fun summaryOf(app: WebApp, channelId: String, isPrivate: Boolean): Notification =
+        baseNotification(app, channelId)
+            .apply { if (isPrivate) hideContent() else setContentTitle(app.name) }
+            .setGroupSummary(true)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .build()
+
+    private fun baseNotification(app: WebApp, channelId: String) = NotificationCompat.Builder(context, channelId)
+        .setSmallIcon(smallIcon)
+        .setColor(if (isNightMode) Color.WHITE else Color.BLACK)
+        .setContentIntent(tapIntentProvider(app.id))
+        .setGroup(shadeGroup(app.id))
 
     private suspend fun post(
         app: WebApp,
@@ -225,11 +276,9 @@ class PwaNotificationDispatcher(
         val safeTitle = title.take(MAX_TITLE_LEN)
         val safeBody = (body ?: "").take(MAX_BODY_LEN)
 
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(smallIcon)
-            .setColor(if (isNightMode) Color.WHITE else Color.BLACK)
-            .apply { if (isPrivateNow(app)) hideContent() else showContent(safeTitle, safeBody, app.iconPath) }
-            .setContentIntent(tapIntentProvider(app.id))
+        val isPrivate = isPrivateNow(app)
+        val notification = baseNotification(app, channelId)
+            .apply { if (isPrivate) hideContent() else showContent(safeTitle, safeBody, app.iconPath) }
             .setAutoCancel(true)
             .setOnlyAlertOnce(isSilentUpdate)
             .build()
@@ -237,6 +286,10 @@ class PwaNotificationDispatcher(
         val notificationTag = notificationTag(app.id, tag?.ifEmpty { null } ?: UUID.randomUUID().toString())
         @Suppress("MissingPermission") // POST_NOTIFICATIONS declared in app manifest; gated by checkPostPermission above
         manager.notify(notificationTag, NOTIFICATION_ID, notification)
+        closingTags -= notificationTag
+        // From the first one on: Android 16 groups notifications without a summary itself.
+        @Suppress("MissingPermission") // As above
+        manager.notify(shadeGroup(app.id), SUMMARY_ID, summaryOf(app, channelId, isPrivate))
 
         saveNotification(
             PwaNotification(

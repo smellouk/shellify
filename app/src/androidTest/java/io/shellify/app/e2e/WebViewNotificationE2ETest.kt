@@ -54,7 +54,9 @@ class WebViewNotificationE2ETest {
     @After
     fun tearDown() {
         server.close()
-        ownNotifications().forEach { notifications.cancel(it.tag, it.id) }
+        // By group, which includes the summary.
+        val groups = ownNotifications().map { it.notification.group }.toSet()
+        notifications.activeNotifications.filter { it.notification.group in groups }.forEach { notifications.cancel(it.tag, it.id) }
         if (appId != 0L) runBlocking { app.getWebAppById(appId)?.let { app.deleteWebApp(it) } }
     }
 
