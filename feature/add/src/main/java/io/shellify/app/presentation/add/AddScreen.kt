@@ -100,7 +100,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -122,21 +121,12 @@ import io.shellify.app.domain.model.PwaManifest
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.presentation.components.AppIcon
+import io.shellify.app.presentation.components.ColorPickerDialog
 import io.shellify.app.presentation.components.SimpleIconPickerSheet
 import io.shellify.app.presentation.components.SurfaceCard
 import io.shellify.app.presentation.theme.Dimens
 import io.shellify.app.presentation.webview.WebViewActivity
 import kotlinx.coroutines.launch
-
-// ── Preset colors for the color picker ──────────────────────────────────────
-private val PRESET_COLORS = listOf(
-    "#F44336", "#E91E63", "#9C27B0", "#673AB7",
-    "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4",
-    "#009688", "#4CAF50", "#8BC34A", "#CDDC39",
-    "#FFEB3B", "#FFC107", "#FF9800", "#FF5722",
-    "#795548", "#9E9E9E", "#607D8B", "#000000",
-    "#FFFFFF", "#1976D2", "#388E3C", "#D32F2F",
-)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -831,105 +821,6 @@ private fun ManifestRow(label: String, value: String, maxLines: Int = 1) {
             maxLines = maxLines, overflow = TextOverflow.Ellipsis
         )
     }
-}
-
-// ── Color Picker Dialog ───────────────────────────────────────────────────────
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ColorPickerDialog(
-    current: String?,
-    onColorSelected: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var selected by remember { mutableStateOf(current ?: PRESET_COLORS.first()) }
-    var hexInput by remember { mutableStateOf(current?.removePrefix("#") ?: "") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_pick_color_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Dimens.spaceLg)) {
-                // Preview swatch
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spaceMd)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(Dimens.sizeApp)
-                            .clip(RoundedCornerShape(Dimens.cornerLg))
-                            .background(runCatching {
-                                Color(
-                                    android.graphics.Color.parseColor(
-                                        selected
-                                    )
-                                )
-                            }
-                                .getOrDefault(MaterialTheme.colorScheme.primary))
-                            .border(
-                                Dimens.borderDefault,
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                                RoundedCornerShape(Dimens.cornerLg)
-                            ))
-                    Text(
-                        selected, style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                // Preset grid
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spaceSm),
-                    verticalArrangement = Arrangement.spacedBy(Dimens.spaceSm),
-                ) {
-                    PRESET_COLORS.forEach { hex ->
-                        val color = runCatching { Color(android.graphics.Color.parseColor(hex)) }
-                            .getOrDefault(Color.Gray)
-                        Box(
-                            modifier = Modifier
-                                .size(Dimens.size5xl)
-                                .clip(CircleShape)
-                                .background(color)
-                                .border(
-                                    if (selected.equals(
-                                            hex,
-                                            ignoreCase = true
-                                        )
-                                    ) Dimens.borderSelected else Dimens.borderHair,
-                                    if (selected.equals(hex, ignoreCase = true))
-                                        MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
-                                    CircleShape,
-                                )
-                                .clickable { selected = hex; hexInput = hex.removePrefix("#") },
-                        )
-                    }
-                }
-
-                // Custom hex input
-                OutlinedTextField(
-                    value = hexInput,
-                    onValueChange = { raw ->
-                        val filtered = raw.filter { it.isLetterOrDigit() }.take(6).uppercase()
-                        hexInput = filtered
-                        if (filtered.length == 6) selected = "#$filtered"
-                    },
-                    label = { Text(stringResource(R.string.add_hex_color)) },
-                    prefix = { Text("#") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(Dimens.cornerMd),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onColorSelected(selected); onDismiss() }) { Text(stringResource(R.string.common_ok)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-        },
-    )
 }
 
 // ── Reusable layout components ────────────────────────────────────────────────

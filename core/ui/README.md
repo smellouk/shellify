@@ -25,6 +25,7 @@
 | `Dimens.kt` | Spacing tokens: `4.dp`, `8.dp`, `12.dp`, `16.dp`, `20.dp`, `24.dp`; icon sizes; corner radii. Typography scale definitions. |
 | `SharedComponents.kt` | Reusable Composables: `AppCard`, `IconButton`, `SearchBar`, `BottomNavBar`, `LoadingIndicator`, `EmptyState`. |
 | `PasswordDialogs.kt` | `SinglePasswordDialog` (choose or enter a password) and `WebViewPasswordDialog` (unlock an app). |
+| `ColorPickerDialog.kt` | Preset colors and a hex field. Used for the theme color of an app and for the color fields of a page. |
 | `SectionLabel.kt` | Heading above a group of rows, as in the settings. |
 | `ThemeMode.kt` | `ThemeMode` enum (`SYSTEM`, `LIGHT`, `DARK`): shared between `core:ui` and `core:theme` to avoid circular dependency. |
 | `ThemeRevealAnimation.kt` | Circular reveal clip Composable for animated theme transitions (Material motion spec). |

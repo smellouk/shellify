@@ -7,6 +7,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import io.shellify.app.presentation.components.ColorPickerDialog
 import io.shellify.app.presentation.components.ConfirmDialog
 import io.shellify.app.presentation.components.SurfaceCard
 import androidx.compose.foundation.background
@@ -995,7 +996,7 @@ fun AppSettingsScreen(
         }
 
         if (showColorPicker) {
-            io.shellify.app.presentation.add.ColorPickerDialog(
+            ColorPickerDialog(
                 current = app?.themeColor,
                 onColorSelected = { viewModel.setThemeColor(it) },
                 onDismiss = { showColorPicker = false },

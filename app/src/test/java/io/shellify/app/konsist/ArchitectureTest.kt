@@ -270,7 +270,7 @@ class ArchitectureTest {
         val knownViolations = setOf(
             "AddScreen",       // imports feature:webview.WebViewActivity, tracked in deferred-items
             "HomeScreen",      // imports feature:webview.WebViewActivity, feature:share.AppShareSheet
-            "AppSettingsScreen", // imports feature:share.AppShareSheet, feature:add.ColorPickerDialog
+            "AppSettingsScreen", // imports feature:share.AppShareSheet
             "ShortcutActivity", // imports feature:webview.WebViewActivity
         )
         projectFiles
