@@ -16,6 +16,7 @@ test/
   snapshots/          Roborazzi golden images: commit alongside screen changes
   architecture/       Konsist architecture rule tests
   screenshot/         Robolectric + Roborazzi screenshot tests per screen
+  webview/            Compose behavior of the web app screen that needs a real text field
 ```
 
 Feature and core modules only contain plain JUnit tests, no snapshots directory.

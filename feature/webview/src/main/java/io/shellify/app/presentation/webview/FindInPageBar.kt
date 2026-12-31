@@ -66,23 +66,25 @@ fun FindInPageBar(
                 modifier = Modifier.padding(horizontal = Dimens.spaceSm, vertical = Dimens.spaceXxs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it; onQueryChanged(it) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .focusRequester(focusRequester),
-                    placeholder = { Text(stringResource(R.string.webview_find_in_page)) },
-                    trailingIcon = state.result?.let { { MatchCount(it) } },
-                    singleLine = true,
-                    shape = RoundedCornerShape(Dimens.cornerMd),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onNext(true) }),
-                )
+                PrivateTextInput {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it; onQueryChanged(it) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester),
+                        placeholder = { Text(stringResource(R.string.webview_find_in_page)) },
+                        trailingIcon = state.result?.let { { MatchCount(it) } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(Dimens.cornerMd),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); onNext(true) }),
+                    )
+                }
                 IconButton(onClick = { onNext(false) }, enabled = hasMatches) {
                     Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.webview_find_previous))
                 }

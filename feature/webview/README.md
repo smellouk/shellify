@@ -100,7 +100,7 @@ The control center opens `FindInPageBar` above the page: a text field, the match
 
 - `FindInPageController` is the part of `WebViewViewModel` that decides. It drops answers to an older text, and closes the bar with the page it searched: on a new page, in reading mode, and when the app leaves its partition.
 - `WebViewFindInPage` is the view side. It passes the searches to `BrowserEngine` and moves the page below the bar, so that a match at the top of the page stays visible.
-- The searched text is kept in memory only, never in the saved instance state.
+- The searched text is kept in memory only, never in the saved instance state. For the same reason `PrivateTextInput` asks the keyboard not to learn from it (`IME_FLAG_NO_PERSONALIZED_LEARNING`), in all apps. Whether it obeys is up to the keyboard.
 
 **Plain HTTP**
 
