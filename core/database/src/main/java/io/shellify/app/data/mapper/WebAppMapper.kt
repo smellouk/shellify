@@ -6,7 +6,9 @@ import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.app.domain.model.ProxyType
+import io.shellify.app.domain.model.TEXT_SIZE_CHOICES
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -48,6 +50,9 @@ fun WebAppEntity.toDomain(): WebApp = WebApp(
     backgroundNotificationsEnabled = backgroundNotificationsEnabled,
     swipeToRefreshEnabled = swipeToRefreshEnabled,
     backgroundAudioEnabled = backgroundAudioEnabled,
+    pictureInPictureEnabled = pictureInPictureEnabled,
+    textSizePercent = textSizePercent.coerceIn(TEXT_SIZE_CHOICES.first(), TEXT_SIZE_CHOICES.last()),
+    pageTheme = PageTheme.entries.find { it.name == pageTheme } ?: PageTheme.AUTO,
     stealthMode = stealthMode,
     cookieAutoWipe = cookieAutoWipe,
     alwaysIncognito = alwaysIncognito,
@@ -93,6 +98,9 @@ fun WebApp.toEntity(): WebAppEntity = WebAppEntity(
     backgroundNotificationsEnabled = backgroundNotificationsEnabled,
     swipeToRefreshEnabled = swipeToRefreshEnabled,
     backgroundAudioEnabled = backgroundAudioEnabled,
+    pictureInPictureEnabled = pictureInPictureEnabled,
+    textSizePercent = textSizePercent,
+    pageTheme = pageTheme.name,
     stealthMode = stealthMode,
     cookieAutoWipe = cookieAutoWipe,
     alwaysIncognito = alwaysIncognito,

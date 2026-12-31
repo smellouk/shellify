@@ -65,6 +65,10 @@ data class WebAppEntity(
     @ColumnInfo(name = "swipe_to_refresh_enabled") val swipeToRefreshEnabled: Boolean = true,
     // Media
     @ColumnInfo(name = "background_audio_enabled") val backgroundAudioEnabled: Boolean = false,
+    @ColumnInfo(name = "picture_in_picture_enabled") val pictureInPictureEnabled: Boolean = false,
+    // Display
+    @ColumnInfo(name = "text_size_percent") val textSizePercent: Int = 100,
+    @ColumnInfo(name = "page_theme") val pageTheme: String = "AUTO",
     // Privacy
     @ColumnInfo(name = "stealth_mode") val stealthMode: Boolean = false,
     @ColumnInfo(name = "cookie_auto_wipe") val cookieAutoWipe: Boolean = false,

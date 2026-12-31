@@ -19,6 +19,7 @@ import io.shellify.app.data.local.entity.NetworkRequestLogEntity
 import io.shellify.app.data.local.entity.NotificationEntity
 import io.shellify.app.data.local.entity.WebAppEntity
 import io.shellify.app.data.local.migration.MIGRATION_10_11
+import io.shellify.app.data.local.migration.MIGRATION_11_12
 import io.shellify.app.data.local.migration.MIGRATION_1_2
 import io.shellify.app.data.local.migration.MIGRATION_2_3
 import io.shellify.app.data.local.migration.MIGRATION_3_4
@@ -38,7 +39,7 @@ import java.io.File
         NetworkRequestLogEntity::class,
         ClientCertificateEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true,
 )
 @TypeConverters(IconSourceConverter::class)
@@ -81,7 +82,7 @@ abstract class AppDatabase : RoomDatabase() {
                 .openHelperFactory(EncryptedOpenHelperFactory(context, crypto))
                 .addMigrations(
                     MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8,
-                    MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11,
+                    MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
                 )
                 .build()
         }

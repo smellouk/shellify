@@ -126,3 +126,11 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
         db.execSQL("ALTER TABLE web_apps ADD COLUMN background_audio_enabled INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN text_size_percent INTEGER NOT NULL DEFAULT 100")
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN page_theme TEXT NOT NULL DEFAULT 'AUTO'")
+        db.execSQL("ALTER TABLE web_apps ADD COLUMN picture_in_picture_enabled INTEGER NOT NULL DEFAULT 0")
+    }
+}

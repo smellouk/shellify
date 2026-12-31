@@ -33,6 +33,8 @@ Centralise all SQLite I/O behind typed DAOs, enforce foreign-key constraints, an
 | `web_apps.allow_http` (v9) | Whether the app may use plain HTTP; off for the apps that were there before |
 | `web_apps.custom_proxy_*` (v10) | Type (`NONE`, `SOCKS5`, `HTTP`), address and login of the proxy of an app. Anything unreadable becomes an unusable proxy, never none, so the app is refused instead of connecting directly |
 | `web_apps.background_audio_enabled` (v11) | Whether the sound of the app goes on in the background; off for the apps that were there before |
+| `web_apps.picture_in_picture_enabled` (v12) | Whether a full screen video floats when the user leaves; off for the apps that were there before |
+| `web_apps.text_size_percent`, `web_apps.page_theme` (v12) | How the pages of an app look. The apps that were there before keep 100 and `AUTO`, which change nothing |
 | `ClientCertificateRepositoryImpl` | Implements `ClientCertificateRepository`; a choice for an app that no longer exists is dropped |
 | `IconSourceConverter` | `@TypeConverter`: serialises/deserialises the `IconSource` sealed class to/from JSON |
 | `WebAppRepositoryImpl` | Implements `WebAppRepository`; delegates to `WebAppDao` + `WebAppMapper` |

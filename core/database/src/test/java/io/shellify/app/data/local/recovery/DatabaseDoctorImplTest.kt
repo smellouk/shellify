@@ -15,6 +15,7 @@ import io.shellify.app.data.local.entity.ClientCertificateEntity
 import io.shellify.app.data.local.entity.NotificationEntity
 import io.shellify.app.data.local.entity.WebAppEntity
 import io.shellify.app.data.local.migration.MIGRATION_10_11
+import io.shellify.app.data.local.migration.MIGRATION_11_12
 import io.shellify.app.data.local.migration.MIGRATION_7_8
 import io.shellify.app.data.local.migration.MIGRATION_8_9
 import io.shellify.app.data.local.migration.MIGRATION_9_10
@@ -245,7 +246,9 @@ class DatabaseDoctorImplTest {
         val definitions = db.rawQuery("SELECT sql FROM sqlite_master WHERE tbl_name = 'web_apps' ORDER BY type DESC", null).use {
             generateSequence { if (it.moveToNext()) it.getString(0) else null }.toList()
         }
-        val newer = Regex("allow_http|custom_proxy_\\w+|background_audio_enabled")
+        val newer = Regex(
+            "allow_http|custom_proxy_\\w+|background_audio_enabled|picture_in_picture_enabled|text_size_percent|page_theme",
+        )
         val columns = db.rawQuery("SELECT * FROM web_apps LIMIT 0", null).use { it.columnNames.toList() }
         val kept = columns.filterNot { it.matches(newer) }.joinToString()
         db.execSQL("CREATE TABLE saved AS SELECT $kept FROM web_apps")
@@ -287,7 +290,7 @@ class DatabaseDoctorImplTest {
 
         override fun openRoom(): AppDatabase = room ?: Room.databaseBuilder(context, AppDatabase::class.java, NAME)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-            .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
             .build().also { room = it }
 
         override fun closeRoom() {

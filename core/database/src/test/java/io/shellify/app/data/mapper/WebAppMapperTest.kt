@@ -5,6 +5,7 @@ import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
 import io.shellify.app.domain.model.IconSource
 import io.shellify.app.domain.model.LockType
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.TranslateLanguage
 import io.shellify.app.domain.model.UserAgentMode
@@ -365,6 +366,23 @@ class WebAppMapperTest {
         listOf(true, false).forEach {
             assertEquals(it, baseApp().copy(backgroundAudioEnabled = it).toEntity().toDomain().backgroundAudioEnabled)
         }
+    }
+
+    @Test
+    fun `picture-in-picture is off unless it was stored as on`() {
+        assertEquals(false, baseEntity().toDomain().pictureInPictureEnabled)
+        listOf(true, false).forEach {
+            assertEquals(it, baseApp().copy(pictureInPictureEnabled = it).toEntity().toDomain().pictureInPictureEnabled)
+        }
+    }
+
+    @Test
+    fun `text size and theme survive a round trip, and stored nonsense does not break the app`() {
+        val changed = baseApp().copy(textSizePercent = 150, pageTheme = PageTheme.DARK).toEntity().toDomain()
+        assertEquals(150 to PageTheme.DARK, changed.textSizePercent to changed.pageTheme)
+
+        val odd = baseEntity().copy(textSizePercent = 0, pageTheme = "NEON").toDomain()
+        assertEquals(50 to PageTheme.AUTO, odd.textSizePercent to odd.pageTheme)
     }
 
     // ── Custom proxy ──────────────────────────────────────────────────────────
