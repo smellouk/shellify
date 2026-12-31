@@ -20,7 +20,7 @@ Every other module depends on `core:domain`, either to consume its models or to 
 
 | Class | Description |
 |---|---|
-| `WebApp` | Primary entity: `name`, `url`, `isolationId` (UUID), fullscreen flags, ad-block settings, background audio, translation config, `LockType`, `UserAgentMode`, theme colors, `EngineType` |
+| `WebApp` | Primary entity: `name`, `url`, `isolationId` (UUID), fullscreen flags, ad-block settings, background audio, text size, page theme, translation config, `LockType`, `UserAgentMode`, theme colors, `EngineType` |
 | `PwaManifest` | Parsed PWA manifest: icon list, display mode, colors; `bestIconUrl()` prefers maskable → any → largest |
 | `CustomProxy` | Proxy of one app: `ProxyType`, host, port and login. Its `toString` never names the login |
 | `Category` | Groups of web apps: `id`, `name`, `color` |

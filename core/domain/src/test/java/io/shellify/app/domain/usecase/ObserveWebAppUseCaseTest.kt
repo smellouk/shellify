@@ -40,7 +40,8 @@ class ObserveWebAppUseCaseTest {
     }
 
     @Test
-    fun `background audio is off unless switched on`() = assertFalse(app.backgroundAudioEnabled)
+    fun `background audio and picture-in-picture are off unless switched on`() =
+        assertFalse(app.backgroundAudioEnabled || app.pictureInPictureEnabled)
 
     private fun assertEmits(vararg expected: WebApp?, changes: () -> Unit) = runTest {
         val emitted = mutableListOf<WebApp?>()

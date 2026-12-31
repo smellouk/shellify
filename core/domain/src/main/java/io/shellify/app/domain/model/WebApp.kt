@@ -47,6 +47,12 @@ data class WebApp(
     val swipeToRefreshEnabled: Boolean = true,
     /** Keeps the sound of this app playing while the screen is off or another app is in front. */
     val backgroundAudioEnabled: Boolean = false,
+    /** Floats a playing full screen video over other apps when the user leaves. Never for a [isPrivate] app. */
+    val pictureInPictureEnabled: Boolean = false,
+    // Display
+    /** In percent, on top of the text size of the phone. */
+    val textSizePercent: Int = DEFAULT_TEXT_SIZE_PERCENT,
+    val pageTheme: PageTheme = PageTheme.AUTO,
     // Privacy
     val stealthMode: Boolean = false,
     val cookieAutoWipe: Boolean = false,
@@ -76,6 +82,14 @@ data class WebApp(
 val WebApp.isPrivate: Boolean get() = lockType != LockType.NONE || alwaysIncognito || useTor
 
 fun WebApp.effectiveUaMode(globalDefault: UserAgentMode): UserAgentMode = uaMode ?: globalDefault
+
+const val DEFAULT_TEXT_SIZE_PERCENT = 100
+
+/** The text sizes offered for an app, in percent. */
+val TEXT_SIZE_CHOICES = listOf(50, 75, 90, DEFAULT_TEXT_SIZE_PERCENT, 110, 125, 150, 175, 200)
+
+/** How the pages of an app look: [AUTO] follows the phone, [DARK] also darkens websites that have no dark theme. */
+enum class PageTheme { AUTO, LIGHT, DARK }
 
 enum class LockType { NONE, PASSWORD, SYSTEM }
 
