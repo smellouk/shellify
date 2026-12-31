@@ -27,6 +27,7 @@ import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationChannelId
 import io.shellify.app.domain.model.NotificationPermission
 import io.shellify.app.domain.model.TranslateLanguage
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.model.Category
@@ -218,6 +219,10 @@ class AppSettingsViewModel(
     fun toggleControlCenter() = flip { copy(showControlCenter = !it.showControlCenter) }
     fun toggleSwipeToRefresh() = flip { copy(swipeToRefreshEnabled = !it.swipeToRefreshEnabled) }
     fun toggleBackgroundAudio() = flip { copy(backgroundAudioEnabled = !it.backgroundAudioEnabled) }
+    fun togglePictureInPicture() = flip { copy(pictureInPictureEnabled = !it.pictureInPictureEnabled) }
+
+    fun setTextSize(percent: Int) = update { it.copy(textSizePercent = percent) }
+    fun setPageTheme(theme: PageTheme) = update { it.copy(pageTheme = theme) }
 
     // ── Privacy ───────────────────────────────────────────────────────────────
 

@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.shellify.app.R
 import io.shellify.app.core.engine.GeckoEngineManager
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.core.ui.R as CoreUiR
 import io.shellify.app.core.engine.GeckoInstallState
 import io.shellify.app.domain.model.ClientCertificateChoice
@@ -147,7 +148,7 @@ class AppSettingsScreenTest {
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_proxy_password)).assertDoesNotExist()
     }
 
-    // ─── Background audio ─────────────────────────────────────────────────────
+    // ─── Background audio and picture-in-picture ──────────────────────────────
 
     @Test
     fun backgroundAudio_isShownAndCanBeToggled() {
@@ -159,6 +160,34 @@ class AppSettingsScreenTest {
         composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).performClick()
         verify(exactly = 1) { viewModel.toggleBackgroundAudio() }
+    }
+
+    @Test
+    fun pictureInPicture_isShownAndCanBeToggled() {
+        val viewModel = buildViewModel(AppSettingsUiState(app = FakeData.webApp(), isLoading = false))
+        composeTestRule.setContent {
+            ShellifyTheme { AppSettingsScreen(viewModel = viewModel, onBack = {}, onDeleted = {}) }
+        }
+        val label = context.getString(CoreUiR.string.settings_picture_in_picture)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).performClick()
+        verify(exactly = 1) { viewModel.togglePictureInPicture() }
+    }
+
+    // ─── Page appearance ──────────────────────────────────────────────────────
+
+    @Test
+    fun pageTheme_canBeChanged() {
+        val viewModel = buildViewModel(AppSettingsUiState(app = FakeData.webApp(), isLoading = false))
+        composeTestRule.setContent {
+            ShellifyTheme { AppSettingsScreen(viewModel = viewModel, onBack = {}, onDeleted = {}) }
+        }
+        val label = context.getString(CoreUiR.string.settings_page_theme)
+        val change = context.getString(CoreUiR.string.common_change)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(hasText(change) and hasAnyAncestor(hasText(label))).performClick()
+        composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_page_theme_dark)).performClick()
+        verify(exactly = 1) { viewModel.setPageTheme(PageTheme.DARK) }
     }
 
     // ─── Client certificates ──────────────────────────────────────────────────

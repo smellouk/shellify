@@ -16,6 +16,7 @@ import io.shellify.app.core.pwa.FaviconFetcher
 import io.shellify.app.core.pwa.PwaAnalyzer
 import io.shellify.app.core.security.PasswordManager
 import io.shellify.app.domain.model.ClientCertificateChoice
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.app.domain.model.WebApp
 import io.shellify.app.domain.usecase.DeleteWebAppUseCase
 import io.shellify.app.domain.usecase.ExportNetworkLogsUseCase
@@ -150,6 +151,25 @@ class AppSettingsViewModelPrivacyTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.app?.backgroundAudioEnabled ?: false)
         coVerify(exactly = 1) { saveWebApp(match { it.backgroundAudioEnabled }) }
+    }
+
+    @Test
+    fun `togglePictureInPicture flips pictureInPictureEnabled and saves`() = runTest {
+        assertFalse(viewModel.uiState.value.app?.pictureInPictureEnabled ?: true)
+        viewModel.togglePictureInPicture()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.app?.pictureInPictureEnabled ?: false)
+        coVerify(exactly = 1) { saveWebApp(match { it.pictureInPictureEnabled }) }
+    }
+
+    @Test
+    fun `text size and page theme are shown and saved`() = runTest {
+        viewModel.setTextSize(150)
+        viewModel.setPageTheme(PageTheme.DARK)
+        advanceUntilIdle()
+        assertEquals(150 to PageTheme.DARK, viewModel.uiState.value.app?.let { it.textSizePercent to it.pageTheme })
+        coVerify(exactly = 1) { saveWebApp(match { it.textSizePercent == 150 }) }
+        coVerify(exactly = 1) { saveWebApp(match { it.pageTheme == PageTheme.DARK }) }
     }
 
     @Test

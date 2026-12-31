@@ -3,13 +3,12 @@ package io.shellify.app.screenshot
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -24,6 +23,7 @@ import io.shellify.app.domain.model.Category
 import io.shellify.app.domain.model.ClientCertificateChoice
 import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.EngineType
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.UserAgentMode
 import io.shellify.app.domain.model.WebApp
@@ -205,6 +205,47 @@ class AppSettingsScreenScreenshotTest {
     }
 
     @Test
+    fun pictureInPictureToggle_enabled() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(
+                            app = app("Videos", "https://videos.example").copy(pictureInPictureEnabled = true),
+                            isLoading = false,
+                        )
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val label = ApplicationProvider.getApplicationContext<Context>().getString(CoreUiR.string.settings_picture_in_picture)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNode(isToggleable() and hasParent(hasText(label))).assertIsOn()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
+    fun pageAppearance_changed() {
+        composeTestRule.setContent {
+            ShellifyTheme {
+                AppSettingsScreen(
+                    viewModel = buildVm(
+                        AppSettingsUiState(
+                            app = app("News", "https://news.example").copy(textSizePercent = 125, pageTheme = PageTheme.DARK),
+                            isLoading = false,
+                        )
+                    ),
+                    onBack = {}, onDeleted = {},
+                )
+            }
+        }
+        val label = ApplicationProvider.getApplicationContext<Context>().getString(CoreUiR.string.settings_page_theme)
+        composeTestRule.onNodeWithText(label).performScrollTo().assertIsDisplayed()
+        composeTestRule.onRoot().captureRoboImage(roborazziOptions = screenshotOptions)
+    }
+
+    @Test
     fun torSection_useTorEnabled_geckoView() {
         composeTestRule.setContent {
             ShellifyTheme {
@@ -374,7 +415,8 @@ class AppSettingsScreenScreenshotTest {
         }
         val context = ApplicationProvider.getApplicationContext<Context>()
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_network_log)).performScrollTo()
-        composeTestRule.onAllNodesWithText(context.getString(CoreUiR.string.common_change)).onFirst().performClick()
+        val change = hasText(context.getString(CoreUiR.string.common_change))
+        composeTestRule.onNode(change and hasAnyAncestor(hasText(context.getString(CoreUiR.string.settings_user_agent)))).performClick()
         composeTestRule.onNodeWithText(context.getString(CoreUiR.string.settings_user_agent_hint)).assertIsDisplayed()
         composeTestRule.onNode(isDialog()).captureRoboImage(roborazziOptions = screenshotOptions)
     }

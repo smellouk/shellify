@@ -45,7 +45,10 @@ class AppSettingsViewModel(
 | **Always incognito** | `update { it.copy(alwaysIncognito = !it.alwaysIncognito) }`: every launch uses an ephemeral session |
 | **Tracker blocking** | `update { it.copy(trackerBlockingEnabled = !it.trackerBlockingEnabled) }`: enables EasyPrivacy domain list in `AdBlocker`. Hidden for GeckoView apps, where the ad-block switch also blocks trackers |
 | **Background audio** | `toggleBackgroundAudio()`: sound goes on with the screen off or behind another app. An open app takes it over on return |
+| **Picture-in-picture** | `togglePictureInPicture()`: a full screen video goes on in a small window when the user leaves. Never for locked, incognito or Tor apps, which the text of the switch says |
 | **Allow HTTP** | `toggleAllowHttp()`: lets the app use plain HTTP. An open app takes it over on return or Retry |
+| **Text size** | `setTextSize(percent)`: one of `TEXT_SIZE_CHOICES`, on top of the font size of the phone |
+| **Page theme** | `setPageTheme(theme)`: same as phone, light or dark. Dark also darkens pages without a dark theme |
 
 ### Privacy section in `AppSettingsScreen` (Phase 2)
 
@@ -56,6 +59,10 @@ A new **Privacy** section was inserted between the **Control center** section an
 3. Allow HTTP: `Icons.Default.Http`
 
 `WebApp.stealthMode` is stored but has no row and no effect yet.
+
+### Page appearance
+
+`DisplayCard` (`DisplaySettings.kt`) holds the rows for text size and page theme. They open a `ChoiceSheet`, the bottom sheet with one choice that `UserAgentSheet` uses too.
 
 ### Client certificates
 
