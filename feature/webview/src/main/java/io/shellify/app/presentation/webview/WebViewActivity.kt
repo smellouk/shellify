@@ -78,6 +78,7 @@ import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.core.engine.BrowserEngineCallback
 import io.shellify.app.core.engine.FileChooserRequest
 import io.shellify.app.core.engine.GeckoViewEngine
+import io.shellify.app.core.engine.PagePrompt
 import io.shellify.app.core.engine.geckoRoute
 import io.shellify.app.core.engine.SystemWebViewEngine
 import io.shellify.app.core.isolation.IsolationManager
@@ -178,6 +179,7 @@ class WebViewActivity : FragmentActivity() {
     private lateinit var engine: BrowserEngine
     private lateinit var audio: WebAppAudio
     private lateinit var pictureInPicture: WebAppPictureInPicture
+    private lateinit var pagePrompts: WebViewPagePrompts
     private lateinit var progressBar: ProgressBar
     private lateinit var container: FrameLayout
     @VisibleForTesting
@@ -405,6 +407,7 @@ class WebViewActivity : FragmentActivity() {
         }
         audio = WebAppAudio(engine, app.backgroundAudio, appId, pwaApp, sessionIsolationId)
         pictureInPicture = WebAppPictureInPicture(this, engine::pauseMedia)
+        pagePrompts = WebViewPagePrompts(this, viewModel, app.themeManager)
         if (appId != -1L && webAppOverride == null) {
             // Not only while started: the settings change, and apps are deleted, while this one plays in the background.
             lifecycleScope.launch {
@@ -660,6 +663,7 @@ class WebViewActivity : FragmentActivity() {
         WebViewFindInPage(this, viewModel, app.themeManager, engine).attach(container)
         addNetworkLogOverlay(app)
         addPermissionDialogOverlay(app)
+        pagePrompts.attach(container)
         addTorConnectingOverlay(app, pwaApp)
     }
 
@@ -1202,6 +1206,10 @@ class WebViewActivity : FragmentActivity() {
 
             override fun onShowFileChooser(request: FileChooserRequest) = fileChooser.launch(request)
 
+            override fun onPagePrompt(prompt: PagePrompt<*>) = pagePrompts.ask(prompt)
+
+            override fun onPagePromptGone(prompt: PagePrompt<*>) = pagePrompts.withdraw(prompt)
+
             override fun onDownload(request: DownloadRequest) = downloads.launch(request, privacyCheck())
 
             override fun onAudioChanged(audio: PageAudio) = this@WebViewActivity.audio.onAudioChanged(audio)
@@ -1483,6 +1491,7 @@ class WebViewActivity : FragmentActivity() {
     // The App controls button, bars and messages would cover the small window. Not with their visibility,
     // which each of them changes on its own meanwhile.
     private fun showOnlyPage(isOnlyPage: Boolean) {
+        pagePrompts.onFloatingChanged(isOnlyPage)
         val page = fullScreenView ?: engine.getView()
         container.children.forEach { it.alpha = if (isOnlyPage && it !== page) 0f else 1f }
     }

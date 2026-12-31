@@ -137,6 +137,13 @@ For an app with `backgroundAudioEnabled`, sound goes on when the screen is off o
 - **Privacy:** locked, always-incognito and Tor apps get a neutral text without name, title and icon (`WebApp.isPrivate`, `AudioSession.of`). Their notification has no media style and is secret, so it is not on the lock screen. The media session of Android gets the same neutral text. It has its own id: without the notification permission Android shows only media notifications, and the title of the last app would stay. A proxy alone does not count as private: it says how an app connects, not that its use is secret. It is never named.
 - A tap opens the Activity through `launchIntent`, so an app that has to be unlocked still asks for it.
 
+**What a page asks (GeckoView)**
+
+`WebViewPagePrompts` shows the `PagePrompt`s of the engine, one at a time and in order (`PagePromptQueue`). Lists open as a bottom sheet (`PageChoiceSheet`), everything else as a dialog (`PagePromptDialog`, `PageDateTimeDialog`). System WebView brings its own dialogs.
+
+- They stay hidden, and unanswered, while the app is locked or its video floats in a small window.
+- `PageDateTime` holds the rules of the date and time fields: limits, first page of the calendar and the text the page gets. A week is chosen by one of its days.
+
 **Picture-in-picture**
 
 When the user leaves the app (home or recent apps) while a full screen video plays, the video goes on in a small window over other apps. The user switches it on per app (`pictureInPictureEnabled`, off at first). Android has its own switch too, for Shellify as a whole.
