@@ -73,6 +73,14 @@ class WebViewPagePromptScreenshotTest {
     fun time() = capture(PagePrompt.DateTime(null, Type.TIME, "14:05") {})
 
     @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun date_landscape() = capture(PagePrompt.DateTime(null, Type.DATE, "2026-03-09") {})
+
+    @Test
+    @Config(qualifiers = LANDSCAPE)
+    fun time_landscape() = capture(PagePrompt.DateTime(null, Type.TIME, "14:05") {})
+
+    @Test
     fun color() = capture(PagePrompt.Color(null, "#3f51b5", emptyList()) {})
 
     private fun capture(prompt: PagePrompt<*>) {
@@ -85,5 +93,6 @@ class WebViewPagePromptScreenshotTest {
 
     private companion object {
         const val SETTLE_MS = 1_000L
+        const val LANDSCAPE = "w820dp-h380dp-land"
     }
 }
