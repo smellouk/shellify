@@ -86,9 +86,11 @@ You can switch between these files later: install the other one over it, and you
 - **Home-screen shortcuts** with the site's icon, a brand icon or your own image
 - **Notifications** per app, with quiet hours and a history
 - **Background audio** per app: music, radio and podcasts go on with the screen off, with buttons in the notification. Off by default
+- **Picture-in-picture**: switch it on for an app, leave it while a video plays in full screen, and it goes on in a small window. Never for locked, incognito or Tor apps
 - **Downloads with a progress notification, and file uploads**
 - **Links**: share, copy or open one, continue a page in your browser, or send a link from another app to the matching web app
 - **Find in page** with the number of matches
+- **Text size and dark mode** per app: make the text of a site larger or smaller, and darken sites that have no dark theme
 - **Reading mode, fullscreen and pull to refresh**
 - **Translation** into 18 languages with Google Translate. Off by default, because the text of the page is sent to Google
 - **User agent** per app: the browser engine's own (default), Chrome mobile, Chrome desktop or Safari

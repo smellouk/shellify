@@ -37,8 +37,8 @@
 
 - [ ] **PROD-01**: User can write custom JavaScript that is injected into every page load for a given PWA
 - [ ] **PROD-02**: User can write custom CSS that is applied to every page for a given PWA
-- [ ] **PROD-03**: User can enable forced dark mode per PWA (CSS color inversion for sites without native dark support)
-- [ ] **PROD-04**: User can set a custom font size scale per PWA (text zoom override)
+- [x] **PROD-03**: User can enable forced dark mode per PWA (CSS color inversion for sites without native dark support)
+- [x] **PROD-04**: User can set a custom font size scale per PWA (text zoom override)
 - [x] **PROD-05**: User can download files encountered while browsing a PWA (download manager integration)
 
 ### Analytics
@@ -139,8 +139,8 @@
 | TOR-05 | Phase 2 | Done |
 | PROD-01 | Phase 3 | Pending |
 | PROD-02 | Phase 3 | Pending |
-| PROD-03 | Phase 3 | Pending |
-| PROD-04 | Phase 3 | Pending |
+| PROD-03 | Phase 3 | Complete |
+| PROD-04 | Phase 3 | Complete |
 | PROD-05 | Phase 3 | Done |
 | ANLT-01 | Phase 3 | Pending |
 | ANLT-02 | Phase 3 | Pending |

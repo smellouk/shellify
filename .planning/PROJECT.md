@@ -46,9 +46,11 @@ Each PWA runs in its own isolated, locked, privacy-hardened container: users get
 - [ ] Open in browser, and share the plain website address from the home screen: 1.6.0
 - [ ] Notifications close and update when the website does so: 1.6.0
 - [ ] Background audio playback for media PWAs: 1.6.0
+- [ ] Text size and dark mode per app: 1.6.0
+- [ ] Picture-in-picture for full screen video: 1.6.0
 - [ ] Stealth mode and cookie auto-wipe: stored in the database, no setting and no effect yet
 - [ ] "Open with" Shellify for general web links
-- [ ] Productivity layer: per-app custom JS/CSS injection, force dark mode, font size
+- [ ] Productivity layer: per-app custom JS/CSS injection
 - [ ] On-device analytics: session tracking, usage insights, ads-blocked stats
 - [ ] Launcher mode: Shellify as Android home screen with native app drawer
 - [ ] Home screen widget (4×2 PWA icon grid)

@@ -44,7 +44,7 @@ In order of work. No target date is set.
 |---|-------|------|--------------|--------|-----------|
 | 1 | Web Integration | Shellify as the default web handler | INTG-01–09 (9) | Complete, gaps below | 2026-05-21 |
 | 2 | Privacy & Tor | Per-app privacy controls and anonymous browsing via Tor | PRIV-01–05, TOR-01–05 (10) | Complete, gaps below | 2026-05-25 |
-| 3 | Productivity & Insights | Power-user tooling and on-device usage awareness | PROD-01–05, ANLT-01–07 (12) | Partly done: downloads (1.5.0) | - |
+| 3 | Productivity & Insights | Power-user tooling and on-device usage awareness | PROD-01–05, ANLT-01–07 (12) | Partly done: downloads (1.5.0), text size and dark mode (for 1.6.0) | - |
 | 4 | Platform & Discovery | Shellify as a full Android citizen | PLAT-01–06, DISC-01–03 (9) | Not started | - |
 | 5 | E2E Test Migration | Replace Espresso E2E tests with Maestro | TEST-01–05 (5) | Not started | - |
 | 6 | PWA Notification Handling | Complete in-app notification experience for PWAs | NOTF-01–04 (4) | Complete, gap below | 2026-05-24 |
@@ -53,7 +53,7 @@ In order of work. No target date is set.
 | 9 | Inject JS Script to Website for PWA Editing | Allow users to inject custom JavaScript into any PWA for per-app page customisation | TBD | Not started | - |
 | 10 | Browser Fingerprint Hard Ghosting | Spoof or randomise browser fingerprint signals per PWA to prevent cross-site tracking | TBD | Not started | - |
 | 11 | Web Casting Support | Cast media from any PWA to Chromecast or other casting targets | TBD | Not started | - |
-| 12 | Picture-in-Picture Video | Float a video from any PWA over other apps while multitasking | TBD | Not started | - |
+| 12 | Picture-in-Picture Video | Float a video from any PWA over other apps while multitasking | TBD | In progress for 1.6.0 | - |
 | 13 | App Shortcuts (Long-Press Icon) | Android adaptive shortcuts menu per PWA for quick in-app actions | TBD | Not started | - |
 | 14 | Notification Badges | Show unread count on PWA home screen icons | TBD | Not started | - |
 | 15 | Find in Page | In-page text search triggered from the control center | TBD | In progress for 1.6.0 | - |
