@@ -2,6 +2,8 @@ package io.shellify.app.screenshot
 
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.dropbox.differ.SimpleImageComparator
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.shellify.app.core.engine.PagePrompt
 import io.shellify.app.core.engine.PagePrompt.Choice.Group
@@ -81,18 +83,26 @@ class WebViewPagePromptScreenshotTest {
     fun time_landscape() = capture(PagePrompt.DateTime(null, Type.TIME, "14:05") {})
 
     @Test
-    fun color() = capture(PagePrompt.Color(null, "#3f51b5", emptyList()) {})
+    fun color() = capture(PagePrompt.Color(null, "#3f51b5", emptyList()) {}, colorOptions)
 
-    private fun capture(prompt: PagePrompt<*>) {
+    private fun capture(prompt: PagePrompt<*>, options: RoborazziOptions = screenshotOptions) {
         // A field that takes the focus has a blinking cursor; a stopped clock keeps it out of the diff.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent { ShellifyTheme { PagePromptDialog(prompt, onDone = {}) } }
         composeTestRule.mainClock.advanceTimeBy(SETTLE_MS)
-        composeTestRule.onNode(isDialog()).captureRoboImage(roborazziOptions = screenshotOptions)
+        composeTestRule.onNode(isDialog()).captureRoboImage(roborazziOptions = options)
     }
 
     private companion object {
         const val SETTLE_MS = 1_000L
         const val LANDSCAPE = "w820dp-h380dp-land"
+
+        // The edges of the many round swatches get slightly other colors on Linux than on macOS.
+        val colorOptions = RoborazziOptions(
+            compareOptions = RoborazziOptions.CompareOptions(
+                changeThreshold = 0.005f,
+                imageComparator = SimpleImageComparator(maxDistance = 0.03f),
+            ),
+        )
     }
 }
