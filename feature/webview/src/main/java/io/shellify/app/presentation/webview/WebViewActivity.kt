@@ -418,6 +418,7 @@ class WebViewActivity : FragmentActivity() {
                     audio.onAppChanged(stored)
                     pictureInPicture.onAppChanged(stored)
                     storedApp = stored
+                    stored?.let(viewModel::onNotificationSettingsRead)
                     applyDisplayInFront()
                 }
             }

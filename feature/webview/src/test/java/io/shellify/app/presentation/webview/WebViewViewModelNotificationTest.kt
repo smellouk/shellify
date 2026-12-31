@@ -90,6 +90,35 @@ class WebViewViewModelNotificationTest {
     }
 
     @Test
+    fun `notification settings changed while the app is open apply at once and leave the rest`() = runTest {
+        val vm = vmWith(deniedApp)
+
+        vm.onNotificationSettingsRead(grantedApp.copy(name = "Renamed", dndStartHour = 22, dndEndHour = 7))
+
+        var callbackResult: Boolean? = null
+        vm.onNotificationPermissionRequested { granted -> callbackResult = granted }
+        assertEquals(true, callbackResult)
+        assertEquals(grantedApp.copy(dndStartHour = 22, dndEndHour = 7), vm.uiState.value.app)
+        coVerify(exactly = 0) { repository.save(any()) }
+    }
+
+    @Test
+    fun `a question answered in the settings closes and is not saved again`() = runTest {
+        val vm = vmWith(notAskedApp)
+        var callbackResult: Boolean? = null
+        vm.onNotificationPermissionRequested { granted -> callbackResult = granted }
+
+        vm.onNotificationSettingsRead(notAskedApp.copy(dndStartHour = 22))
+        assertTrue(vm.permissionDialog.value is PermissionDialogState.Shown)
+        assertEquals(null, callbackResult)
+
+        vm.onNotificationSettingsRead(grantedApp)
+        assertTrue(vm.permissionDialog.value is PermissionDialogState.Hidden)
+        assertEquals(true, callbackResult)
+        coVerify(exactly = 0) { repository.save(any()) }
+    }
+
+    @Test
     fun `onNotificationPermissionRequested when not asked shows dialog`() = runTest {
         val vm = vmWith(notAskedApp)
         var callbackInvoked = false

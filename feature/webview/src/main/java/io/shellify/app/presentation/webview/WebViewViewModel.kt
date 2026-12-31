@@ -626,6 +626,23 @@ class WebViewViewModel(
         }
     }
 
+    /** Takes over the notification settings of the [stored] app, which can change while this one is open. */
+    fun onNotificationSettingsRead(stored: WebApp) {
+        _uiState.update {
+            it.copy(
+                app = (it.app ?: initialApp).copy(
+                    notificationPermission = stored.notificationPermission,
+                    dndStartHour = stored.dndStartHour,
+                    dndEndHour = stored.dndEndHour,
+                ),
+            )
+        }
+        // The open question was answered in the settings instead.
+        if (stored.notificationPermission != NotificationPermission.NOT_ASKED) {
+            closePermissionDialog(stored.notificationPermission == NotificationPermission.GRANTED)
+        }
+    }
+
     /**
      * Called by the Activity when the user taps Allow or Not Now in the permission dialog.
      * No-ops if the dialog is not currently shown: guards against double-invocation when
@@ -633,10 +650,14 @@ class WebViewViewModel(
      */
     fun onPermissionDialogResult(granted: Boolean) {
         if (_permissionDialog.value !is PermissionDialogState.Shown) return
-        val cb = pendingPermissionResult
-        pendingPermissionResult = null
         val newPermission = if (granted) NotificationPermission.GRANTED else NotificationPermission.DENIED
         changeApp { it.copy(notificationPermission = newPermission) }
+        closePermissionDialog(granted)
+    }
+
+    private fun closePermissionDialog(granted: Boolean) {
+        val cb = pendingPermissionResult
+        pendingPermissionResult = null
         cb?.invoke(granted)
         _permissionDialog.value = PermissionDialogState.Hidden
     }
@@ -738,7 +759,7 @@ class WebViewViewModel(
 
     /**
      * Changes the open app and, separately, the stored one, whose other settings may be newer by now.
-     * The running page does not take those over.
+     * The running page takes over only some of those, such as the notification settings.
      */
     private fun changeApp(change: (WebApp) -> WebApp) {
         val updated = change(currentApp())

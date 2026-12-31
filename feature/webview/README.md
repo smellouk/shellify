@@ -297,7 +297,7 @@ Both new sessions resolve the user agent again before their first load. A user a
 
 ### Control center rows
 
-A setting changed here, the notification permission and *wipe and unlock* are saved with `UpdateWebAppUseCase`: one change at a time, in the order they were made, and only that field. The open app is an older copy, so saving it whole would undo what the settings screens saved meanwhile, a lock included.
+A setting changed here, the notification permission and *wipe and unlock* are saved with `UpdateWebAppUseCase`: one change at a time, in the order they were made, and only that field. The open app is an older copy, so saving it whole would undo what the settings screens saved meanwhile, a lock included. The notification permission and quiet hours changed in the settings apply to the open app at once (`WebViewViewModel.onNotificationSettingsRead`).
 
 `WebViewControlCenterSheet` gained a new row:
 - **Open incognito**: clickable row (no Switch), callback `onOpenIncognito` → `startActivity(incognitoIntent(context, pwaApp.url))` in the Activity.
