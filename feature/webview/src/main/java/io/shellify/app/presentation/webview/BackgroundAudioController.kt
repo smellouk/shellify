@@ -124,6 +124,11 @@ class BackgroundAudioController(
         current?.takeIf { it.usesPartition(isolationId) }?.let(::stop)
     }
 
+    /** What the service showed before the user allowed notifications was dropped, so it has to show it again. */
+    fun onNotificationsAllowed() {
+        if (current != null) startService()
+    }
+
     /** Without the service Android would freeze the page at some point, in the middle of the sound. */
     fun onServiceRefused() = pauseAndEnd()
 

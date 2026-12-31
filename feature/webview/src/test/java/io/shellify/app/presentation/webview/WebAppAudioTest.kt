@@ -21,7 +21,8 @@ class WebAppAudioTest {
     private val engine = mockk<BrowserEngine>(relaxed = true)
     private val controller = mockk<BackgroundAudioController>(relaxed = true)
     private val app = WebApp(id = 5, name = "Radio", url = "https://radio.test", isolationId = "iso", backgroundAudioEnabled = true)
-    private val audio = WebAppAudio(engine, controller, appId = 5, app, sessionIsolationId = "cat_1")
+    private var requests = 0
+    private val audio = WebAppAudio(engine, controller, appId = 5, app, sessionIsolationId = "cat_1") { requests++ }
     private val playing = PageAudio(AudioStatus.PLAYING)
 
     @Test
@@ -31,6 +32,23 @@ class WebAppAudioTest {
         audio.onAudioChanged(playing)
         verify(exactly = 1) { controller.onAudioChanged(audio, playing) }
         verify(exactly = 1) { controller.stop(audio) }
+    }
+
+    @Test
+    fun `only a private app that plays asks for notifications, also when it became private later`() {
+        audio.onAudioChanged(playing)
+        assertEquals(0, requests)
+
+        audio.onAppChanged(app.copy(alwaysIncognito = true))
+        audio.onAudioChanged(PageAudio(AudioStatus.PAUSED))
+        assertEquals(0, requests)
+
+        audio.onAudioChanged(playing)
+        assertEquals(1, requests)
+
+        audio.close()
+        audio.onAudioChanged(playing)
+        assertEquals(1, requests)
     }
 
     @Test
@@ -48,7 +66,7 @@ class WebAppAudioTest {
     fun `the page gets the stop command before it is closed or no longer listened to`() {
         val interruptions = mockk<AudioInterruptions>(relaxed = true) { every { onPlaying(any()) } returns true }
         val real = BackgroundAudioController(mockk(relaxed = true), startService = { true }) { _, _ -> interruptions }
-        fun play() = WebAppAudio(engine, real, appId = 5, app, sessionIsolationId = "iso").also { it.onAudioChanged(playing) }
+        fun play() = WebAppAudio(engine, real, appId = 5, app, sessionIsolationId = "iso") {}.also { it.onAudioChanged(playing) }
 
         val off = app.copy(backgroundAudioEnabled = false)
         play().onAppChanged(off)

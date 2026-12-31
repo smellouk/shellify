@@ -235,4 +235,14 @@ class BackgroundAudioControllerTest {
         assertNull(shown)
         assertEquals(listOf(AudioCommand.STOP), radio.commands)
     }
+
+    @Test
+    fun `once notifications are allowed the service shows what plays again`() {
+        controller.onNotificationsAllowed()
+        assertEquals("Nothing plays", 0, starts)
+
+        controller.onAudioChanged(Host(1), PageAudio(AudioStatus.PLAYING))
+        controller.onNotificationsAllowed()
+        assertEquals(2, starts)
+    }
 }

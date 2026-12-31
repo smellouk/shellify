@@ -1,9 +1,11 @@
 package io.shellify.app.presentation.webview
 
 import io.shellify.app.core.audio.AudioCommand
+import io.shellify.app.core.audio.AudioStatus
 import io.shellify.app.core.audio.PageAudio
 import io.shellify.app.core.engine.BrowserEngine
 import io.shellify.app.domain.model.WebApp
+import io.shellify.app.domain.model.isPrivate
 
 /** Connects the page of one open web app with the [controller] that all of them share. */
 internal class WebAppAudio(
@@ -12,6 +14,7 @@ internal class WebAppAudio(
     override val appId: Long,
     app: WebApp,
     private val sessionIsolationId: String,
+    private val askForNotifications: () -> Unit,
 ) : AudioHost {
     override var app: WebApp = app
         private set
@@ -29,7 +32,10 @@ internal class WebAppAudio(
     override fun usesPartition(isolationId: String): Boolean = isolationId == sessionIsolationId || isolationId == app.isolationId
 
     fun onAudioChanged(audio: PageAudio) {
-        if (!isClosed) controller.onAudioChanged(this, audio)
+        if (isClosed) return
+        controller.onAudioChanged(this, audio)
+        // Android shows media controls without the permission, but a private app has only a plain notification.
+        if (audio.status == AudioStatus.PLAYING && app.isPrivate) askForNotifications()
     }
 
     /** Takes over the settings as saved now, or null for a deleted app. Turning the option on waits for the next visit. */

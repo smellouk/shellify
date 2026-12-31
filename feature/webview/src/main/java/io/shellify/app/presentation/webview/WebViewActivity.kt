@@ -231,7 +231,10 @@ class WebViewActivity : FragmentActivity() {
         Toast.makeText(this, R.string.webview_file_chooser_unavailable, Toast.LENGTH_LONG).show()
     }
     private lateinit var certificates: ClientCertificateLauncher
-    private val downloads = DownloadLauncher(this) { (applicationContext as WebViewServiceProvider).downloads }
+    private val notificationRequest = NotificationPermissionRequest(this) {
+        (applicationContext as WebViewServiceProvider).backgroundAudio.onNotificationsAllowed()
+    }
+    private val downloads = DownloadLauncher(this, notificationRequest) { (applicationContext as WebViewServiceProvider).downloads }
 
     @VisibleForTesting
     var splashOverlay: View? = null
@@ -405,7 +408,7 @@ class WebViewActivity : FragmentActivity() {
                 GeckoViewEngine(this, app.geckoEngineManager)
             else -> SystemWebViewEngine(app.adBlocker)
         }
-        audio = WebAppAudio(engine, app.backgroundAudio, appId, pwaApp, sessionIsolationId)
+        audio = WebAppAudio(engine, app.backgroundAudio, appId, pwaApp, sessionIsolationId, notificationRequest::askOnce)
         pictureInPicture = WebAppPictureInPicture(this, engine::pauseMedia)
         pagePrompts = WebViewPagePrompts(this, viewModel, app.themeManager)
         if (appId != -1L && webAppOverride == null) {
