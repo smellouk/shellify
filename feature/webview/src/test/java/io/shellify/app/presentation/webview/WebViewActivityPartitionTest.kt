@@ -22,6 +22,7 @@ import io.shellify.app.core.theme.ThemeMode
 import io.shellify.app.domain.model.CustomProxy
 import io.shellify.app.domain.model.LockType
 import io.shellify.app.domain.model.NotificationPermission
+import io.shellify.app.domain.model.PageTheme
 import io.shellify.app.domain.model.ProxyType
 import io.shellify.app.domain.model.SessionPartition
 import io.shellify.app.domain.model.UserAgentMode
@@ -119,6 +120,38 @@ class WebViewActivityPartitionTest {
         settle()
         assertEquals(true, provider.backgroundAudio.session.value?.isPlaying)
         verify(exactly = 0) { engines.single().destroy() }
+    }
+
+    @Test
+    fun `an app whose address was changed opens it once when the user returns`() {
+        val engine = engines.single()
+        every { engine.getCurrentUrl() } returns APP.url
+        provider.stored.value = APP.copy(url = NEW_URL)
+        settle()
+        verify(exactly = 0) { engine.loadUrl(NEW_URL) }
+
+        returnToApp()
+        returnToApp()
+        verify(exactly = 1) { engine.loadUrl(NEW_URL) }
+        verify(exactly = 0) { engine.reload() }
+    }
+
+    @Test
+    fun `an app keeps its page when anything but the address was changed`() {
+        val engine = engines.single()
+        every { engine.getCurrentUrl() } returns APP.url
+        provider.stored.value = APP.copy(name = "Renamed", textSizePercent = 150, pageTheme = PageTheme.DARK, isFullscreen = true)
+
+        returnToApp()
+        verify(exactly = 1) { engine.loadUrl(any()) }
+        verify(exactly = 0) { engine.reload() }
+    }
+
+    private fun returnToApp() {
+        controller.start().resume()
+        settle()
+        controller.pause().stop()
+        settle()
     }
 
     private fun play(start: SessionPartition) {
@@ -249,6 +282,7 @@ class WebViewActivityPartitionTest {
             notificationPermission = NotificationPermission.GRANTED,
             backgroundAudioEnabled = true,
         )
+        const val NEW_URL = "https://new.test/"
         val PLAYING = PageAudio(AudioStatus.PLAYING)
         val PROXY = CustomProxy(ProxyType.SOCKS5, "proxy.test", 1080)
         const val TIMEOUT_NS = 10_000_000_000L

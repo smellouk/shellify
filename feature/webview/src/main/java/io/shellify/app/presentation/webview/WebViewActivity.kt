@@ -974,6 +974,7 @@ class WebViewActivity : FragmentActivity() {
             engine.applyAllowHttp(stored)
             val isUserAgentNew = applyUserAgent(stored)
             val isReloadNeeded = engine.applyBackgroundAudio(stored) || isUserAgentNew
+            if (viewModel.onAddressRead(stored.url)) return@launch
             if (isReloadNeeded && engine.getCurrentUrl() != null && viewModel.onUserAgentChanged()) engine.reload()
         }
     }

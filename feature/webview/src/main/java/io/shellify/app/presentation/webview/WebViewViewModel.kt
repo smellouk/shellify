@@ -117,6 +117,9 @@ class WebViewViewModel(
 
     // Set once the current Activity is unlocked and its engine may load.
     private var readyApp: WebApp? = null
+
+    // The address the user gave the app after the Activity had read it.
+    private var changedAddress: String? = null
     private var firstLoadJob: Job? = null
 
     // A Tor app whose page is held back until Tor is connected.
@@ -257,6 +260,24 @@ class WebViewViewModel(
         return true
     }
 
+    /**
+     * Compares the stored [address] of the app with the one this session uses, whenever the user returns to
+     * it. Returns whether the new one is about to be loaded, so that nobody else reloads the old page.
+     */
+    fun onAddressRead(address: String): Boolean {
+        // The settings save every letter, so an address can be left half typed.
+        val isUsable = parseWebLink(address) is WebLinkResult.Valid
+        if (isPartitionLeft || address == currentApp().url || !isUsable) return false
+        changedAddress = address
+        _uiState.update { it.copy(app = currentApp().copy(url = address)) }
+        // Still locked, or a link is about to load: neither may be overtaken.
+        val app = readyApp ?: return false
+        if (pendingLink != null) return false
+        openedLink = null
+        onAppReady(app)
+        return true
+    }
+
     fun toggleReadingMode() {
         val nowActive = !_uiState.value.isReadingModeActive
         _uiState.update { it.copy(isReadingModeActive = nowActive) }
@@ -343,6 +364,7 @@ class WebViewViewModel(
         // Left the partition and came back to it before the restart: the page was closed all the same.
         val linkToOpen = link ?: linkForNextSession.takeIf { isPartitionLeft }
         isPartitionLeft = false
+        changedAddress = null
         dropWaitingLoad()
         storeLink(linkToOpen)
     }
@@ -420,9 +442,12 @@ class WebViewViewModel(
      *
      * Tor apps load nothing before Tor is connected (T-02-23).
      */
-    fun onAppReady(app: WebApp) {
+    fun onAppReady(readApp: WebApp) {
         if (isPartitionLeft) return
+        // Read when the Activity was created, which can be long before the user has unlocked it.
+        val app = readApp.copy(url = changedAddress ?: readApp.url)
         readyApp = app
+        _uiState.update { state -> state.copy(app = state.app?.copy(url = app.url)) }
         firstLoadJob?.cancel()
         if (!app.useTor) {
             firstLoadJob = viewModelScope.launch { emitFirstLoad(app) }

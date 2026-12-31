@@ -27,6 +27,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -427,6 +428,115 @@ class WebViewViewModelPendingLinkTest {
         second.cancel()
     }
 
+    // ── The address of the app is changed while it is open ────────────────────────
+
+    @Test
+    fun `a changed address is loaded once and used from then on`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, LINK)
+        vm.onAppReady(app)
+        runCurrent()
+        assertTrue(vm.onAddressRead(NEW_HOME))
+        assertFalse(vm.onAddressRead(NEW_HOME))
+        runCurrent()
+        assertEquals(listOf(LINK, NEW_HOME), loaded)
+        assertNull("The link is no longer what the app shows", vm.linkForNextSession)
+        coVerify(exactly = 0) { repository.save(any()) }
+
+        vm.onClearData()
+        runCurrent()
+        assertEquals(listOf(LINK, NEW_HOME, NEW_HOME), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `an unchanged or unusable address loads nothing`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        listOf(HOME, "", "https://", "javascript:alert(1)").forEach { assertFalse(it, vm.onAddressRead(it)) }
+        runCurrent()
+        assertEquals(listOf(HOME), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `an address changed while the app is locked is its first page`() = scope.runTest {
+        val vm = createViewModel(app.copy(lockType = LockType.SYSTEM))
+        val activity = startActivity(vm, link = null)
+        assertFalse(vm.onAddressRead(NEW_HOME))
+        runCurrent()
+        assertTrue(loaded.isEmpty())
+
+        vm.onAppReady(app)
+        runCurrent()
+        assertEquals(listOf(NEW_HOME), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `a waiting link goes before a changed address`() = scope.runTest {
+        val vm = createViewModel(app)
+        val before = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        before.cancel()
+        vm.onLinkReceived(LINK)
+        assertFalse(vm.onAddressRead(NEW_HOME))
+        val after = launchCollector(vm)
+        runCurrent()
+        assertEquals(listOf(HOME, LINK), loaded)
+        after.cancel()
+    }
+
+    @Test
+    fun `a changed address of a Tor app waits for Tor`() = scope.runTest {
+        torState.value = TorState.Ready
+        val vm = createViewModel(torApp)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(torApp)
+        runCurrent()
+        torState.value = TorState.Stopped
+        assertTrue(vm.onAddressRead(NEW_HOME))
+        runCurrent()
+        assertEquals(listOf(HOME), loaded)
+
+        torState.value = TorState.Ready
+        runCurrent()
+        assertEquals(listOf(HOME, NEW_HOME), loaded)
+        activity.cancel()
+    }
+
+    @Test
+    fun `a recreated Activity opens the address it has read`() = scope.runTest {
+        val vm = createViewModel(app)
+        val first = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        first.cancel()
+
+        val second = startActivity(vm, link = null)
+        vm.onAppReady(app.copy(url = NEW_HOME))
+        assertFalse(vm.onAddressRead(NEW_HOME))
+        runCurrent()
+        assertEquals(listOf(HOME, NEW_HOME), loaded)
+        second.cancel()
+    }
+
+    @Test
+    fun `a changed address does not load in a partition the app has left`() = scope.runTest {
+        val vm = createViewModel(app)
+        val activity = startActivity(vm, link = null)
+        vm.onAppReady(app)
+        runCurrent()
+        vm.onPartitionLeft()
+        assertFalse(vm.onAddressRead(NEW_HOME))
+        runCurrent()
+        assertEquals(listOf(HOME), loaded)
+        activity.cancel()
+    }
+
     // ── The app moves to another partition ───────────────────────────────────────
 
     @Test
@@ -606,6 +716,7 @@ class WebViewViewModelPendingLinkTest {
 
     private companion object {
         const val HOME = "https://example.com/"
+        const val NEW_HOME = "https://new.example.com/"
         const val LINK = "https://example.com/article?id=7#part"
         const val OTHER_LINK = "https://example.com/other"
         const val SAVE_TIMEOUT_MS = 2_000L

@@ -45,6 +45,10 @@ To open a page in a saved app always use `openLinkIntent`. `previewIntent` knows
 - `commands` replays its last value when the Activity returns to the foreground. `onLoadHandled` clears a `LoadUrl` from it for the same reason, and `onPageCommandHandled` a `Reload` or `LoadReadingMode`.
 - If the app no longer exists, the Activity says so and closes with its task.
 
+**A changed address**
+
+The settings can change the address of an app while it is open. The Activity compares the stored address with its own each time it returns to the front (`onAddressRead`) and loads a new one once, through the same gate as the first page. Other changes never cause this. It does not follow the address live, because the settings save every letter while the user types. A locked app opens at the new address after unlocking, and a link that is still waiting goes first. Something that is not an http or https address is ignored.
+
 **Lifecycle responsibilities**
 
 | Lifecycle method | Action |
