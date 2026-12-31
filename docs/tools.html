@@ -44,40 +44,69 @@
   margin-bottom: 32px;
 }
 
-/* ── Tab bar ─────────────────────────────────────────── */
-.tab-bar {
+/* ── Tool picker ─────────────────────────────────────── */
+/* Not a <select>: GeckoView opens no native lists in Shellify versions before 1.6.0. */
+.tool-picker { position: relative; margin-bottom: 32px; }
+.tool-picker-btn {
   display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 32px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
 }
-.tab-bar::-webkit-scrollbar { display: none; }
+.tool-picker-btn[aria-expanded="true"] { border-color: var(--primary); }
+.tool-picker-current { display: inline-flex; align-items: center; gap: 10px; flex: 1; }
+.tool-picker-current .tab-icon { color: var(--primary); }
+.tool-picker-arrow { color: var(--text-muted); transition: transform 0.15s ease; }
+.tool-picker-btn[aria-expanded="true"] .tool-picker-arrow { transform: rotate(180deg); }
+.tool-picker-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  max-height: 65vh;
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+.tool-picker-list[hidden] { display: none; }
 .tab-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
+  min-height: 44px;
+  padding: 8px 10px;
   border: none;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 600;
   font-family: var(--font-sans);
+  text-align: left;
   cursor: pointer;
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color 0.15s ease, border-color 0.15s ease;
-  white-space: nowrap;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
-.tab-btn:hover { color: var(--text); background: var(--surface); }
-.tab-btn.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
-  background: transparent;
-}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--primary); }
+.tab-icon { display: inline-flex; flex-shrink: 0; }
 .tab-btn .tab-icon { opacity: 0.7; }
 .tab-btn.active .tab-icon { opacity: 1; }
 
@@ -368,102 +397,108 @@
     <p>In-app test utilities. Serve this file via <code>adb reverse tcp:8080 tcp:8080</code> and load <code>http://localhost:8080/tools.html</code> inside Shellify.</p>
   </div>
 
-  <!-- Tab bar -->
-  <div class="tab-bar" role="tablist">
-    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-notifications" data-tab="notifications" onclick="switchTab('notifications')">
+  <!-- Tool picker -->
+  <div class="tool-picker" id="tool-picker">
+    <button type="button" class="tool-picker-btn" id="tool-picker-btn" aria-expanded="false" aria-controls="tool-picker-list">
+      <span class="tool-picker-current" id="tool-picker-current"></span>
+      <svg class="tool-picker-arrow" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="tool-picker-list" id="tool-picker-list" hidden>
+    <button type="button" class="tab-btn active" aria-current="true" data-tab="notifications" onclick="switchTab('notifications')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
       </span>
       Notifications
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-popups" data-tab="popups" onclick="switchTab('popups')">
+    <button type="button" class="tab-btn" data-tab="popups" onclick="switchTab('popups')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
       </span>
       Popups
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-scrolling" data-tab="scrolling" onclick="switchTab('scrolling')">
+    <button type="button" class="tab-btn" data-tab="scrolling" onclick="switchTab('scrolling')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><line x1="12" y1="3" x2="12" y2="21"/><polyline points="7 16 12 21 17 16"/></svg>
       </span>
       Scrolling
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-files" data-tab="files" onclick="switchTab('files')">
+    <button type="button" class="tab-btn" data-tab="files" onclick="switchTab('files')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </span>
       Files
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-state" data-tab="state" onclick="switchTab('state')">
+    <button type="button" class="tab-btn" data-tab="state" onclick="switchTab('state')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
       </span>
       Page State
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-shared-storage" data-tab="shared-storage" onclick="switchTab('shared-storage')">
+    <button type="button" class="tab-btn" data-tab="shared-storage" onclick="switchTab('shared-storage')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
       </span>
       Cookie Sharing
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-links" data-tab="links" onclick="switchTab('links')">
+    <button type="button" class="tab-btn" data-tab="links" onclick="switchTab('links')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       </span>
       Links
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-downloads" data-tab="downloads" onclick="switchTab('downloads')">
+    <button type="button" class="tab-btn" data-tab="downloads" onclick="switchTab('downloads')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       </span>
       Downloads
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-useragent" data-tab="useragent" onclick="switchTab('useragent')">
+    <button type="button" class="tab-btn" data-tab="useragent" onclick="switchTab('useragent')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
       </span>
       User Agent
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-passkeys" data-tab="passkeys" onclick="switchTab('passkeys')">
+    <button type="button" class="tab-btn" data-tab="passkeys" onclick="switchTab('passkeys')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
       </span>
       Passkeys
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-client-certificate" data-tab="client-certificate" onclick="switchTab('client-certificate')">
+    <button type="button" class="tab-btn" data-tab="client-certificate" onclick="switchTab('client-certificate')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
       </span>
       Client Certificate
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-content-filter" data-tab="content-filter" onclick="switchTab('content-filter')">
+    <button type="button" class="tab-btn" data-tab="content-filter" onclick="switchTab('content-filter')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       </span>
       Content Filter
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-leak-check" data-tab="leak-check" onclick="switchTab('leak-check')">
+    <button type="button" class="tab-btn" data-tab="leak-check" onclick="switchTab('leak-check')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </span>
       Leak Check
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-audio" data-tab="audio" onclick="switchTab('audio')">
+    <button type="button" class="tab-btn" data-tab="audio" onclick="switchTab('audio')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </span>
       Audio &amp; Video
     </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-display" data-tab="display" onclick="switchTab('display')">
+    <button type="button" class="tab-btn" data-tab="display" onclick="switchTab('display')">
       <span class="tab-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>
       </span>
       Display
     </button>
+    </div>
   </div>
 
   <!-- ── Notifications panel ──────────────────────────── -->
-  <div class="tab-panel active" id="panel-notifications" role="tabpanel">
+  <div class="tab-panel active" id="panel-notifications">
 
     <div class="tool-grid">
 
@@ -534,7 +569,7 @@
   </div><!-- /#panel-notifications -->
 
   <!-- ── Popups panel ─────────────────────────────────── -->
-  <div class="tab-panel" id="panel-popups" role="tabpanel">
+  <div class="tab-panel" id="panel-popups">
 
     <div class="tool-grid">
 
@@ -630,7 +665,7 @@
   </div><!-- /#panel-popups -->
 
   <!-- ── Scrolling panel ──────────────────────────────── -->
-  <div class="tab-panel" id="panel-scrolling" role="tabpanel">
+  <div class="tab-panel" id="panel-scrolling">
 
     <div class="status-pill ok">
       <span class="status-dot"></span>
@@ -665,7 +700,7 @@
   </div><!-- /#panel-scrolling -->
 
   <!-- ── Files panel ──────────────────────────────────── -->
-  <div class="tab-panel" id="panel-files" role="tabpanel">
+  <div class="tab-panel" id="panel-files">
 
     <div class="tool-grid">
 
@@ -699,7 +734,7 @@
   </div><!-- /#panel-files -->
 
   <!-- ── Page state panel ─────────────────────────────── -->
-  <div class="tab-panel" id="panel-state" role="tabpanel">
+  <div class="tab-panel" id="panel-state">
     <div class="tool-grid">
       <div class="tool-card">
         <div class="tool-card-header">
@@ -718,7 +753,7 @@
 
   <!-- ── Cookie Sharing panel ─────────────────────────── -->
   <!-- Not "panel-cookies": ad blockers hide that id as a cookie banner. -->
-  <div class="tab-panel" id="panel-shared-storage" role="tabpanel">
+  <div class="tab-panel" id="panel-shared-storage">
 
     <!-- Verdict pill -->
     <div class="status-pill" id="share-verdict">
@@ -759,7 +794,7 @@
            3. In <strong>App B</strong>: set a different name, tap <em>Check marker</em> → expect <span style="color:var(--secondary)">SHARED ✓</span> (written by "App A").</p>
         <p style="margin-top:12px"><strong>Isolated (control):</strong></p>
         <p>4. Open an app <em>not</em> in that category (or a category with Shared space off) and tap <em>Check marker</em> → expect <span style="color:#FF6B6B">NOT SHARED ✗</span> (no marker).</p>
-        <p style="margin-top:12px;color:var(--text-subtle)">Note: this probes first-party storage sharing. OAuth/SSO also needs third-party cookies; see the Popups tab.</p>
+        <p style="margin-top:12px;color:var(--text-subtle)">Note: this probes first-party storage sharing. OAuth/SSO also needs third-party cookies; see the Popups tool.</p>
       </div>
 
     </div><!-- /.tool-grid -->
@@ -776,7 +811,7 @@
   </div><!-- /#panel-shared-storage -->
 
   <!-- ── Links panel ──────────────────────────────────── -->
-  <div class="tab-panel" id="panel-links" role="tabpanel">
+  <div class="tab-panel" id="panel-links">
 
     <div class="status-pill ok">
       <span class="status-dot"></span>
@@ -814,7 +849,7 @@
   </div><!-- /#panel-links -->
 
   <!-- ── Downloads panel ──────────────────────────────── -->
-  <div class="tab-panel" id="panel-downloads" role="tabpanel">
+  <div class="tab-panel" id="panel-downloads">
 
     <div class="tool-grid">
 
@@ -843,7 +878,7 @@
   </div><!-- /#panel-downloads -->
 
   <!-- ── User agent panel ─────────────────────────────── -->
-  <div class="tab-panel" id="panel-useragent" role="tabpanel">
+  <div class="tab-panel" id="panel-useragent">
     <div class="tool-grid">
       <div class="tool-card">
         <div class="tool-card-header">
@@ -860,7 +895,7 @@
   </div><!-- /#panel-useragent -->
 
   <!-- ── Passkeys panel ───────────────────────────────── -->
-  <div class="tab-panel" id="panel-passkeys" role="tabpanel">
+  <div class="tab-panel" id="panel-passkeys">
 
     <div class="tool-grid">
 
@@ -894,7 +929,7 @@
   </div><!-- /#panel-passkeys -->
 
   <!-- ── Client certificate panel ─────────────────────── -->
-  <div class="tab-panel" id="panel-client-certificate" role="tabpanel">
+  <div class="tab-panel" id="panel-client-certificate">
 
     <div class="status-pill">
       <span class="status-dot"></span>
@@ -963,7 +998,7 @@
 
   <!-- ── Content filter panel ─────────────────────────── -->
   <!-- No "ad" in the ids: ad blockers would hide the tab itself. -->
-  <div class="tab-panel" id="panel-content-filter" role="tabpanel">
+  <div class="tab-panel" id="panel-content-filter">
 
     <div class="tool-grid">
 
@@ -994,7 +1029,7 @@
   </div><!-- /#panel-content-filter -->
 
   <!-- ── Leak check panel ─────────────────────────────── -->
-  <div class="tab-panel" id="panel-leak-check" role="tabpanel">
+  <div class="tab-panel" id="panel-leak-check">
 
     <!-- Overall result -->
     <div class="status-pill" id="leak-verdict" role="status">
@@ -1085,7 +1120,7 @@
   </div><!-- /#panel-leak-check -->
 
   <!-- ── Audio & Video panel ──────────────────────────── -->
-  <div class="tab-panel" id="panel-audio" role="tabpanel">
+  <div class="tab-panel" id="panel-audio">
 
     <!-- Section 1: background audio -->
     <div class="log-header"><h2 class="log-label">Background audio</h2></div>
@@ -1255,7 +1290,7 @@
   </div><!-- /#panel-audio -->
 
   <!-- ── Display panel ────────────────────────────────── -->
-  <div class="tab-panel" id="panel-display" role="tabpanel">
+  <div class="tab-panel" id="panel-display">
 
     <div class="tool-grid">
 
@@ -1382,7 +1417,7 @@
   btn.addEventListener('click', () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
 })();
 
-// ── Tab switching (persists the selection across reloads / back-navigation) ──
+// ── Switching between the tools (persists the selection across reloads / back-navigation) ──
 const TAB_KEY = 'shellify-tools-tab';
 
 function switchTab(id, persist = true) {
@@ -1390,16 +1425,44 @@ function switchTab(id, persist = true) {
   const btn = document.querySelector('.tab-btn[data-tab="' + id + '"]');
   if (!panel || !btn) return;
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.removeAttribute('aria-current'); });
   panel.classList.add('active');
   btn.classList.add('active');
-  btn.setAttribute('aria-selected', 'true');
+  btn.setAttribute('aria-current', 'true');
+  document.getElementById('tool-picker-current').innerHTML = btn.innerHTML;
   if (persist) {
     try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
     // Reflect the tab in the URL hash so the browser's back/forward restores it too.
     if (('#' + id) !== location.hash) history.replaceState(null, '', '#' + id);
   }
 }
+
+// ── Tool picker ────────────────────────────────────────
+(function () {
+  const picker = document.getElementById('tool-picker');
+  const button = document.getElementById('tool-picker-btn');
+  const list = document.getElementById('tool-picker-list');
+  function setOpen(isOpen) {
+    list.hidden = !isOpen;
+    button.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) list.querySelector('.active').focus();
+  }
+  button.addEventListener('click', () => setOpen(list.hidden));
+  list.addEventListener('click', event => {
+    if (!event.target.closest('.tab-btn')) return;
+    setOpen(false);
+    button.focus();
+  });
+  document.addEventListener('click', event => { if (!picker.contains(event.target)) setOpen(false); });
+  picker.addEventListener('focusout', event => {
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) setOpen(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || list.hidden) return;
+    setOpen(false);
+    button.focus();
+  });
+})();
 
 // ── Page state (lives only in this document, so a restart is visible) ──
 let stateTaps = 0;
@@ -1444,7 +1507,7 @@ function openUserAgentPopup() {
   const id = (fromHash && document.getElementById('panel-' + fromHash)) ? fromHash
            : (saved && document.getElementById('panel-' + saved)) ? saved
            : null;
-  if (id) switchTab(id, false);
+  switchTab(id || 'notifications', false);
 })();
 
 // ── Log helpers ───────────────────────────────────────

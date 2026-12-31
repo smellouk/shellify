@@ -315,9 +315,9 @@ adb reverse tcp:8080 tcp:8080
 python3 -m http.server 8080 --directory docs
 ```
 
-Then open `http://localhost:8080/tools.html` as a Shellify web app. Available tabs:
+Then open `http://localhost:8080/tools.html` as a Shellify web app. Pick a tool from the list at the top:
 
-| Tab | What it tests |
+| Tool | What it tests |
 |---|---|
 | **Notifications** | `ShellifyBridge` dispatch, rate limit and truncation (System WebView), Web `Notification` permission flow and 10-second background timer (GeckoView) |
 | **Popups** | `window.open()` / `target="_blank"` overlays, self-closing popups, the OAuth `postMessage` round-trip, and what a page asks the app to show: lists, messages, date, time and color pickers |

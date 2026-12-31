@@ -10,8 +10,8 @@ Key files:
 
 - `demo.gif`: Animated walkthrough of the Shellify UI; embedded in the root `README.md` near the top
 - `assets/app-screenshot-light.png`, `assets/app-screenshot-dark.png`: Home screen in both themes, used by the website and the root `README.md`
-- `tools.html`: Developer tools, a page to test features by hand inside Shellify; its tabs are listed in the root `README.md`
-- `tools-light.html`: A page without a dark theme, opened from the Display tab of the developer tools; it must never get one
+- `tools.html`: Developer tools, a page to test features by hand inside Shellify; its tools are listed in the root `README.md`
+- `tools-light.html`: A page without a dark theme, opened from the Display tool of the developer tools; it must never get one
 - `legal/privacy.md`: Privacy policy; describes Shellify's local-first data handling, lists every outbound network call, and declares that no personal data is collected or transmitted to Shellify-owned infrastructure
 - `legal/terms.md`: Terms of service; acceptable-use rules and liability disclaimers
 
