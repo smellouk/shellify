@@ -320,7 +320,7 @@ Then open `http://localhost:8080/tools.html` as a Shellify web app. Available ta
 | Tab | What it tests |
 |---|---|
 | **Notifications** | `ShellifyBridge` dispatch, rate limit and truncation (System WebView), Web `Notification` permission flow and 10-second background timer (GeckoView) |
-| **Popups** | `window.open()` / `target="_blank"` overlays, self-closing popups, and the OAuth `postMessage` round-trip |
+| **Popups** | `window.open()` / `target="_blank"` overlays, self-closing popups, the OAuth `postMessage` round-trip, and what a page asks the app to show: lists, messages, date, time and color pickers |
 | **Downloads** | Same-origin files, page-made files (`blob:`, `data:`), new-window downloads and a failing one, saved to the Downloads folder |
 | **Files** | `<input type="file">` picker: single, multiple, `accept` filters, cancel-then-retry, and from a popup window |
 | **Passkeys** | Passkey support check, registration and sign-in through the system prompt |

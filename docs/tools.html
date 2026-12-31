@@ -237,6 +237,18 @@
 #size-bar { width: 160px; height: 16px; border-radius: var(--radius-sm); background: var(--secondary); }
 .size-choice { display: grid; grid-template-columns: 1fr 3fr 1fr; align-items: center; gap: 10px; margin-bottom: 10px; }
 .size-choice .btn-tool { margin: 0; }
+.ask-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: 0.8125rem; font-weight: 600; }
+.ask-field select, .ask-field input {
+  width: 58%;
+  min-height: 42px;
+  padding: 8px 10px;
+  font: inherit;
+  font-weight: 400;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
 .size-choice output { text-align: center; font-size: 0.8125rem; font-family: var(--font-mono); color: var(--text); }
 .clip { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius-md); margin-bottom: 12px; }
 .clip:fullscreen { border-radius: 0; }
@@ -552,6 +564,58 @@
         <button class="btn-tool primary" onclick="oauthRoundTrip()">Run OAuth popup round-trip</button>
       </div>
 
+      <!-- What the app has to show for a page -->
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+          <h3>Lists</h3>
+        </div>
+        <p>System WebView shows these itself. GeckoView asks the app to, so a tap without a list means that nobody answered.</p>
+        <label class="ask-field">One choice
+          <select id="ask-one"><option>Any fruit</option><optgroup label="In season"><option selected>Apple</option><option>Pear</option><option disabled>Plum (sold out)</option></optgroup><optgroup label="Imported"><option>Mango</option><option>Papaya</option></optgroup></select>
+        </label>
+        <label class="ask-field">Several choices
+          <select id="ask-many" multiple size="1"><option selected>Red</option><option>Green</option><option selected>Blue</option></select>
+        </label>
+        <label class="ask-field">Long list
+          <select id="ask-long"></select>
+        </label>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon teal">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </span>
+          <h3>Messages</h3>
+        </div>
+        <p>The page waits until the message is answered. The console shows what came back.</p>
+        <button class="btn-tool primary"   onclick="askAlert()">alert()</button>
+        <button class="btn-tool secondary" onclick="askConfirm()">confirm()</button>
+        <button class="btn-tool secondary" onclick="askPrompt()">prompt()</button>
+        <button class="btn-tool secondary" onclick="askTwice()">Two in a row</button>
+        <button class="btn-tool accent"    onclick="askBeforeLeaving()">Reload with a question first</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </span>
+          <h3>Date, time and color</h3>
+        </div>
+        <p>Each field opens its own picker. The second date only accepts the next 30 days.</p>
+        <label class="ask-field">Date <input type="date" id="ask-date" value="2026-03-09"></label>
+        <label class="ask-field">Date with limits <input type="date" id="ask-date-limits"></label>
+        <label class="ask-field">Month <input type="month" id="ask-month"></label>
+        <label class="ask-field">Week <input type="week" id="ask-week"></label>
+        <label class="ask-field">Time <input type="time" id="ask-time"></label>
+        <label class="ask-field">Date and time <input type="datetime-local" id="ask-date-time"></label>
+        <label class="ask-field">Color <input type="color" id="ask-color" value="#3f51b5"></label>
+      </div>
+
     </div><!-- /.tool-grid -->
 
     <!-- Log console -->
@@ -560,7 +624,7 @@
         <span class="log-label">Console</span>
         <button class="log-clear" onclick="clearPopupLog()">Clear</button>
       </div>
-      <div id="popup-log">Ready. Tap a button above to test popups.</div>
+      <div id="popup-log">Ready. Tap a button or field above.</div>
     </div>
 
   </div><!-- /#panel-popups -->
@@ -1646,6 +1710,51 @@ function oauthRoundTrip() {
   }, 5000);
 }
 
+// Lists, messages and pickers: what a page cannot show by itself.
+(function () {
+  const pad = n => String(n).padStart(2, '0');
+  const day = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const long = document.getElementById('ask-long');
+  for (let i = 1; i <= 100; i++) long.add(new Option('Entry ' + i, i, i === 60, i === 60));
+  const limited = document.getElementById('ask-date-limits');
+  const last = new Date();
+  last.setDate(last.getDate() + 30);
+  limited.min = day(new Date());
+  limited.max = day(last);
+
+  document.querySelectorAll('.ask-field select, .ask-field input').forEach(field => {
+    field.addEventListener('change', () => {
+      const name = field.parentElement.firstChild.textContent.trim();
+      const chosen = field.tagName === 'SELECT'
+        ? Array.from(field.selectedOptions, o => o.text).join(', ')
+        : field.value;
+      plog('✓ ' + name + ': ' + (chosen || '(empty)'), 'ok');
+    });
+  });
+})();
+
+// A message that nobody shows comes back at once. No one can read and answer it that fast.
+function asked(name, ask) {
+  const start = performance.now();
+  const answer = ask();
+  const ms = Math.round(performance.now() - start);
+  const text = document.createElement('i');
+  text.textContent = String(answer);
+  if (ms < 100) plog('✗ ' + name + ' came back after ' + ms + ' ms: not shown', 'err');
+  else plog('✓ ' + name + ' answered after ' + ms + ' ms: ' + text.innerHTML, 'ok');
+}
+function askAlert()   { asked('alert()',   () => alert('This is a message from the page.')); }
+function askConfirm() { asked('confirm()', () => confirm('Do you want to go on?')); }
+function askPrompt()  { asked('prompt()',  () => prompt('What is your name?', 'Sam')); }
+function askTwice()   { askAlert(); askConfirm(); }
+function askBeforeLeaving() {
+  const ask = e => { e.preventDefault(); e.returnValue = ''; };
+  window.addEventListener('beforeunload', ask);
+  plog('Reloading: a question should come first. "Stay" keeps this line.');
+  location.reload();
+  setTimeout(() => window.removeEventListener('beforeunload', ask), 1000);
+}
+
 // ── Scrolling ──────────────────────────────────────────
 // Counted per session so an unwanted pull-to-refresh is visible even after the page reloads.
 const loadCount = (() => {
@@ -2674,7 +2783,7 @@ const isGecko = CSS.supports('-moz-appearance', 'none');
   const SIZE_KEY = 'shellify-tools-text-size';
   // Fonts and page zoom are rounded to whole pixels. The next size of the app is always further away.
   const TOLERANCE = 0.05;
-  // Buttons and not a list, because GeckoView does not open one unless the app shows it.
+  // Buttons and not a list, because one tap is enough and app versions without lists for GeckoView can use them.
   const SIZES = [50, 75, 90, 100, 110, 125, 150, 175, 200];
   let chosen = 100;
   const textLine = document.getElementById('size-text');
